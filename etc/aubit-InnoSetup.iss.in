@@ -146,7 +146,7 @@ Name: "autoexec"; Description: "Add &PATH to autoexec.bat"; GroupDescription: "O
 ;task flag not valid here
 ;Filename: "{app}\INIT.EXE"; Parameters: "/x"
 ;FIXME: convert do DOS format first:
-Filename: "{app}\README.txt"; Description: "View the README file"; Flags: postinstall shellexec skipifsilent unchecked
+Filename: "{app}\README.md"; Description: "View the README file"; Flags: postinstall shellexec skipifsilent unchecked
 ;Filename: "{app}\MYPROG.EXE"; Description: "Launch application"; Flags: postinstall nowait skipifsilent unchecked
 ;Components: SQLITEODBC;
 Filename: "{app}\bin\inst.exe"; Description: "Run SQLite ODBC installer"; StatusMsg: "Installing SQLite ODBC driver..."; Flags: postinstall; Check: GetSQLiteODBCinstalled

@@ -150,7 +150,7 @@ ln -sf libLEX_C.so %{buildroot}%{_libdir}/%{name}/plugins-%{latestversion}/libLE
 
 # docs are installed in the system location
 rm -rf %{buildroot}%{_libdir}/%{name}/docs
-rm -f %{buildroot}%{_libdir}/%{name}/README.txt
+rm -f %{buildroot}%{_libdir}/%{name}/README.md
 
 
 %check
@@ -161,7 +161,7 @@ make -C tools/test
 %files
 %license COPYING LICENSE
 %doc docs/CREDITS
-%doc README.txt
+%doc README.md
 %doc tools/examples
 %dir %{_libdir}/%{name}
 %dir %{_libdir}/%{name}/plugins-%{latestversion}

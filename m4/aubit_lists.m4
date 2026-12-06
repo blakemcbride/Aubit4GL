@@ -411,8 +411,9 @@ XDRPACKER_struct_form XDRPACKER_report XDRPACKER_module XDRPACKER_module_definit
   AC_SUBST([ALL_SH])
   AUBIT_LIST_DIR([ETC_FILES],     [etc])
   dnl Files copied to the top of the install tree. The old configure.in set
-  dnl this to README.txt (ROOT_FILES_DOC); empty made "cp <dest>" fail.
-  ROOT_FILES=`for f in README.txt; do test -f "$srcdir/$f" && printf '%s ' "$f"; done`
+  dnl this to README.txt (ROOT_FILES_DOC), now README.md; empty made
+  dnl "cp <dest>" fail.
+  ROOT_FILES=`for f in README.md; do test -f "$srcdir/$f" && printf '%s ' "$f"; done`
   AC_SUBST([ROOT_FILES])
   AUBIT_LIST_DIR([IMPORT_FILES],  [etc/import])
   AUBIT_LIST_DIR([CONVSQL_FILES], [etc/convertsql])

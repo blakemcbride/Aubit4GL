@@ -10357,7 +10357,7 @@ XDRPACKER_struct_form XDRPACKER_report XDRPACKER_module XDRPACKER_module_definit
   ETC_FILES=`cd "$srcdir/etc" 2>/dev/null && ls -p 2>/dev/null \
     | grep -v '/$' | grep -v CVS | grep -v '~$' | tr '\n' ' '`
 
-      ROOT_FILES=`for f in README.txt; do test -f "$srcdir/$f" && printf '%s ' "$f"; done`
+        ROOT_FILES=`for f in README.md; do test -f "$srcdir/$f" && printf '%s ' "$f"; done`
 
   IMPORT_FILES=`cd "$srcdir/etc/import" 2>/dev/null && ls -p 2>/dev/null \
     | grep -v '/$' | grep -v CVS | grep -v '~$' | tr '\n' ' '`
