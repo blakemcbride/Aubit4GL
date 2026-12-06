@@ -167,6 +167,28 @@ at run time from `plugins-<version>/`.
 | `adbschema` | Writes the schema of a database as SQL, like `dbschema` |
 | `afinderr` | Looks up error messages, like `finderr` |
 
+## Documentation
+
+The manuals from the original project are in [`manuals/`](manuals). They
+date mostly from 2002 to 2006, so some details are out of date, such as
+getting the source from CVS. Most of what they say about the language, the
+tools and configuration still applies.
+
+- [`manuals/aubman-0.59-21.pdf`](manuals/aubman-0.59-21.pdf): the Aubit4GL
+  manual, 124 pages, from 2006. It covers installation, compiling programs
+  and forms, configuration, the help system, SQL conversion, the utilities,
+  the extension libraries, Aubit4GL's extensions to 4GL, ACE, logical and
+  PDF reports, the GUI, and debugging.
+- [`manuals/aubitqref-0.59-21.pdf`](manuals/aubitqref-0.59-21.pdf): a
+  six-page quick reference.
+- [`manuals/aubit4gldoc/`](manuals/aubit4gldoc): the documentation section of
+  the old web site, aubit4gl.sourceforge.net, as saved by the Internet
+  Archive. Open `index.html` in a browser, or `manual/index.html` for the HTML
+  manual. It also has manuals for the companion libraries and tools the site
+  hosted: POWER-4GL (`lib4gl-manual`), a C function library
+  (`lib4glc-manual`), Doc4GL, FGLBLD and 4glWorks. The site's copy of
+  Informix's own 4GL Reference Manual is not included.
+
 ## Repository layout
 
 | Directory | Contents |
@@ -177,6 +199,7 @@ at run time from `plugins-<version>/`.
 | `common/dataio/` | Definitions of the parsed-program data structures |
 | `dotnet/` | The C# back end and .NET runtime (see [`dotnet/README.md`](dotnet/README.md)) |
 | `node/` | The web user interface (see [`node/README.md`](node/README.md)) |
+| `manuals/` | The original project's manuals (see [Documentation](#documentation)) |
 | `docs/` | Credits, icons and older notes |
 
 ## Authors
