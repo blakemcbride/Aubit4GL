@@ -3871,12 +3871,12 @@ static Bool sql_columns(SQLHDBC hdbc, char *tabname, char *colname,
             bindStatus =
                    chk_rc(SQLBindCol(ci->hstmt, 3, SQL_C_CHAR, ci->bd.tn, sizeof(ci->bd.tn)-1, &ci->bd.len_tn), ci->hstmt, "SQLBindCol(3)")
                 && chk_rc(SQLBindCol(ci->hstmt, 4, SQL_C_CHAR, ci->bd.cn, sizeof(ci->bd.cn)-1, &ci->bd.len_cn), ci->hstmt, "SQLBindCol(4)")
-                && chk_rc(SQLBindCol(ci->hstmt, 5, SQL_C_LONG, &ci->bd.dt, sizeof(ci->bd.dt), &ci->bd.len_dt), ci->hstmt, "SQLBindCol(5)")
+                && chk_rc(SQLBindCol(ci->hstmt, 5, SQL_C_SHORT, &ci->bd.dt, sizeof(ci->bd.dt), &ci->bd.len_dt), ci->hstmt, "SQLBindCol(5)")
                 && chk_rc(SQLBindCol(ci->hstmt, 7, SQL_C_LONG, &ci->bd.prec, sizeof(ci->bd.prec), &ci->bd.len_prec), ci->hstmt, "SQLBindCol(7)")
                 && chk_rc(SQLBindCol(ci->hstmt, 8, SQL_C_LONG, &ci->bd.buflen, sizeof(ci->bd.buflen), &ci->bd.len_buflen), ci->hstmt, "SQLBindCol(8)")
-                && chk_rc(SQLBindCol(ci->hstmt, 9, SQL_C_LONG, &ci->bd.scale, sizeof(ci->bd.scale), (void*)&ci->bd.len_scale), ci->hstmt, "SQLBindCol(9)")
-                && chk_rc(SQLBindCol(ci->hstmt, 10, SQL_C_LONG, &ci->bd.radix, sizeof(ci->bd.radix), &ci->bd.len_radix), ci->hstmt, "SQLBindCol(10)")
-                && chk_rc(SQLBindCol(ci->hstmt, 11, SQL_C_LONG, &ci->bd.nullable, sizeof(ci->bd.nullable), &ci->bd.len_nullable), ci->hstmt, "SQLBindCol(11)")
+                && chk_rc(SQLBindCol(ci->hstmt, 9, SQL_C_SHORT, &ci->bd.scale, sizeof(ci->bd.scale), &ci->bd.len_scale), ci->hstmt, "SQLBindCol(9)")
+                && chk_rc(SQLBindCol(ci->hstmt, 10, SQL_C_SHORT, &ci->bd.radix, sizeof(ci->bd.radix), &ci->bd.len_radix), ci->hstmt, "SQLBindCol(10)")
+                && chk_rc(SQLBindCol(ci->hstmt, 11, SQL_C_SHORT, &ci->bd.nullable, sizeof(ci->bd.nullable), &ci->bd.len_nullable), ci->hstmt, "SQLBindCol(11)")
                 && chk_rc(SQLBindCol(ci->hstmt, 12, SQL_C_CHAR, ci->bd.remarks, sizeof(ci->bd.remarks)-1, &ci->bd.len_remarks), ci->hstmt, "SQLBindCol(12)"); 
             if (!bindStatus)
                 retfail("sql_columns: binding failed");
