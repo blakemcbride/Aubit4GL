@@ -6,6 +6,9 @@ Informix ESQL/C, and the system C compiler then builds native programs.
 Programs can use PostgreSQL, SQLite, MySQL/MariaDB, ODBC or Informix databases,
 and run in a curses text UI, on a plain console, or in a web browser.
 
+Aubit4GL was created by **Mike Aubury**, who wrote most of it, with
+**Andrej Falout** and the Aubit Development Team. See [Authors](#authors).
+
 Version 1.9.0. Only Linux x86_64 has been tested. The build also supports
 macOS, FreeBSD and Windows (MinGW-w64).
 
@@ -176,11 +179,31 @@ at run time from `plugins-<version>/`.
 | `node/` | The web user interface (see [`node/README.md`](node/README.md)) |
 | `docs/` | Credits, icons and older notes |
 
-## History
+## Authors
 
-Aubit4GL was started in 2000 by Mike Aubury and the Aubit Development Team
-(see [`docs/CREDITS`](docs/CREDITS)), and was developed on
+Aubit4GL was begun in 2000 by the Aubit Development Team and developed on
 [SourceForge](https://aubit4gl.sourceforge.net/).
+
+- **Mike Aubury** created Aubit4GL. He designed and wrote the original
+  language implementation and most of the rest, including the GTK user
+  interface, and has led its development ever since. His revisions in this
+  tree date from 2002 to 2026.
+- **Andrej Falout** was the other core developer. He managed the project and
+  wrote the manual and documentation. He also ran the CVS development
+  environment, the binary distributions and the web site, and wrote the Jabber
+  and HTML library extensions, CGI compilation and the `amake` build front end.
+
+Major contributors:
+
+- **Sergio Alexandre Ferreira**: the autoconf build, compiler warning fixes and
+  the Doxygen source documentation.
+- **Jonathan Leffler**: mentoring and advice, the Solaris port, IDE 4GL code,
+  and makefile templates for Four Js and Informix 4GL.
+- **Brett Geer**: the AIX port.
+- **Carlos Alberto Correa Fayad**: the Spanish translation of the manual.
+
+**Chad Lemmen** maintained the Fedora RPM packaging. The full list is in
+[`docs/CREDITS`](docs/CREDITS).
 
 ## License
 
