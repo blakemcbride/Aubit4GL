@@ -642,7 +642,8 @@ ac_includes_default="\
 #endif"
 
 ac_header_c_list=
-ac_subst_vars='LTLIBOBJS
+ac_subst_vars='AUBIT_REPORT_URL
+LTLIBOBJS
 LIBOBJS
 aubitdir
 AUBITDIR
@@ -1049,6 +1050,7 @@ with_perl
 with_python
 with_java
 with_rpc
+enable_usage_report
 '
       ac_precious_vars='build_alias
 host_alias
@@ -1728,6 +1730,9 @@ Optional Features:
   --disable-debug         build without -DDEBUG tracing (default: enabled)
   --enable-optimised      add -O2 and build without tracing (implies
                           --disable-debug)
+  --enable-usage-report   report this build to the project
+                          (version/OS/backends only); --disable-usage-report
+                          to never ask
 
 Optional Packages:
   --with-PACKAGE[=ARG]    use PACKAGE [ARG=yes]
@@ -6126,6 +6131,9 @@ else case e in #(
   e) with_rpc=none ;;
 esac
 fi
+
+
+
 
 
 
@@ -11853,7 +11861,93 @@ echo "  Python:         no (object(python) unavailable - install python3-dev to 
 fi
 echo ""
 
-AUBIT_USAGE_REPORT
+
+# Check whether --enable-usage-report was given.
+if test ${enable_usage_report+y}
+then :
+  enableval=$enable_usage_report; aubit_usage_report=$enableval
+else case e in #(
+  e) aubit_usage_report=ask ;;
+esac
+fi
+
+
+if test "x$DO_NOT_TRACK" != "x" && test "x$DO_NOT_TRACK" != "x0"; then
+  aubit_usage_report=no
+fi
+
+if test "x$aubit_usage_report" = "xask"; then
+                if test -c /dev/tty && ( exec 9</dev/tty ) 2>/dev/null; then
+    :
+  else
+    aubit_usage_report=no
+  fi
+fi
+
+AUBIT_REPORT_URL="https://aubit.com/usage-report.php"
+
+aubit_rep_sqlb=`echo $A4GL_SQLTYPE_DETECTED | sed 's/^ *//; s/ *$//; s/  */,/g'`
+aubit_rep_uib=`echo $A4GL_UI_DETECTED       | sed 's/^ *//; s/ *$//; s/  */,/g'`
+aubit_rep_pdfb=`echo $A4GL_PDFTYPE_DETECTED | sed 's/^ *//; s/ *$//; s/  */,/g'`
+aubit_rep_rpcb=`echo $A4GL_RPCTYPE_DETECTED | sed 's/^ *//; s/ *$//; s/  */,/g'`
+aubit_rep_cc=`echo $CC | sed 's/[^a-zA-Z0-9._-].*//'`
+
+AUBIT_REPORT_DATA="version=$AUBIT_VERSION.$AUBIT_BUILD&os=$AUBIT_HOST_OS&cpu=$AUBIT_HOST_CPU&cc=$aubit_rep_cc&sql=$A4GL_SQLTYPE&sql_built=$aubit_rep_sqlb&ui=$A4GL_UI&ui_built=$aubit_rep_uib&pdf=$A4GL_PDFTYPE&pdf_built=$aubit_rep_pdfb&rpc=$A4GL_RPCTYPE&rpc_built=$aubit_rep_rpcb"
+
+if test "x$aubit_usage_report" = "xask"; then
+  echo ""
+  echo "  ----------------------------------------------------------------"
+  echo "  Aubit4GL is a volunteer project and we have no idea how many"
+  echo "  people build it. If you are willing, configure can send one line"
+  echo "  to the project saying that a build happened, and on what:"
+  echo ""
+  echo "      Aubit version   $AUBIT_VERSION.$AUBIT_BUILD"
+  echo "      machine         $AUBIT_HOST_OS / $AUBIT_HOST_CPU, $aubit_rep_cc"
+  echo "      SQL default     $A4GL_SQLTYPE"
+  echo "      SQL built       $aubit_rep_sqlb"
+  echo "      UI default      $A4GL_UI"
+  echo "      UI built        $aubit_rep_uib"
+  echo "      PDF built       $aubit_rep_pdfb"
+  echo "      RPC built       $aubit_rep_rpcb"
+  echo ""
+  echo ""
+  echo "  That is the whole message. No host name, no user name, no paths,"
+  echo "  no contents of your programs, and nothing is sent when you build"
+  echo "  or run anything afterwards - only now, when you say yes."
+  echo ""
+  echo "  Say no and nothing will be sent. Use"
+  echo "  --disable-usage-report (or DO_NOT_TRACK=1) to skip this question"
+  echo "  in scripted builds."
+  echo "  ----------------------------------------------------------------"
+  echo ""
+  printf "  Are you happy to send this one line to the project? [y/N] "
+  read aubit_report_answer </dev/tty
+  case "$aubit_report_answer" in
+    [yY]*) aubit_usage_report=yes ;;
+    *)       aubit_usage_report=no ;;
+  esac
+  echo ""
+fi
+
+if test "x$aubit_usage_report" = "xyes"; then
+      { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking sending build report" >&5
+printf %s "checking sending build report... " >&6; }
+  if command -v curl >/dev/null 2>&1; then
+    curl -s -m 5 -o /dev/null "$AUBIT_REPORT_URL?$AUBIT_REPORT_DATA" >/dev/null 2>&1 || true
+    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: done - thank you" >&5
+printf "%s\n" "done - thank you" >&6; }
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -T 5 -t 1 -O /dev/null "$AUBIT_REPORT_URL?$AUBIT_REPORT_DATA" >/dev/null 2>&1 || true
+    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: done - thank you" >&5
+printf "%s\n" "done - thank you" >&6; }
+  else
+    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: skipped (no curl or wget)" >&5
+printf "%s\n" "skipped (no curl or wget)" >&6; }
+  fi
+fi
+
+
+
 
 echo "Run 'make' to build."
 echo ""

@@ -351,6 +351,7 @@ m4_include([m4/aubit_pdf.m4])
 m4_include([m4/aubit_rpc.m4])
 m4_include([m4/aubit_python.m4])
 m4_include([m4/aubit_lists.m4])
+m4_include([m4/aubit_usage_report.m4])
 
 AUBIT_CHECK_TOOLS
 AUBIT_CHECK_HEADERS_FUNCS
