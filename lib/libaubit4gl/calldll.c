@@ -59,7 +59,7 @@
 #endif
 
 #ifdef __DARWIN__
-#define SO_EXT "bundle"
+#define SO_EXT "dylib"
 #endif
 
 #ifdef USE_SHL

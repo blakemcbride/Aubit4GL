@@ -35,7 +35,7 @@ const timer = setTimeout(() => {
 
 socket.on('connect', () => {
     log(`connected ${socket.id}, starting ${cfg.program}`);
-    socket.emit('startProgram', { program: cfg.program, username: USER });
+    require('./login').login(cfg.program).then(token => socket.emit('startProgram', { token }), e => { log(e.message); process.exit(1); });
 });
 
 socket.on('error', e => log(`server error: ${JSON.stringify(e)}`));

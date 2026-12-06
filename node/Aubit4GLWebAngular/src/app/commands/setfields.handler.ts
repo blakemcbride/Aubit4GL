@@ -2,7 +2,8 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
-import { AttributeService } from '../core/attribute.service';
+import { attrToStyle } from '../shared/utils/attr.utils';
+import { log } from '../shared/utils/log';
 
 /**
  * SETFIELDS Command Handler
@@ -22,7 +23,6 @@ import { AttributeService } from '../core/attribute.service';
  */
 export class SetfieldsHandler implements CommandHandler {
   private applicationService?: ApplicationService;
-  private attributeService?: AttributeService;
 
   init(injector: Injector): void {
     try {
@@ -31,7 +31,6 @@ export class SetfieldsHandler implements CommandHandler {
       console.warn('[SetfieldsHandler] ApplicationService not available:', e);
     }
     try {
-      this.attributeService = injector.get(AttributeService as any) as AttributeService;
     } catch (e) {
       console.warn('[SetfieldsHandler] AttributeService not available:', e);
     }
@@ -74,11 +73,12 @@ export class SetfieldsHandler implements CommandHandler {
   }
 
   private setFieldValue(app: Application, windowName: string, fieldName: string, value: string, attr: number): void {
-    console.log('[SetfieldsHandler] Set', fieldName, '=', value);
+    log.debug('[SetfieldsHandler] Set', fieldName, '=', value);
 
     // Prefer ApplicationService (triggers Angular change detection)
     if (this.applicationService) {
       this.applicationService.setFormFieldValue(app, windowName, fieldName, value);
+      this.applicationService.setFieldAttr(app, windowName, fieldName, attrToStyle(attr));
     }
 
     // Also update DOM element directly (for non-reactive components)
@@ -86,9 +86,6 @@ export class SetfieldsHandler implements CommandHandler {
     if (field) {
       (field as any).value = value;
       field.setAttribute('data-touched', 'false');
-      if (attr && this.attributeService) {
-        this.attributeService.applyToElement(field as HTMLElement, attr);
-      }
     }
   }
 

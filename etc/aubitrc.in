@@ -361,17 +361,20 @@ A4GL_ANSI_WARN=Yes
 
 ############
 #FIXME: is not odbc.ini supposed to have default login name and password?
-#Defines username and password for accessing database server via ODBC:
-#needed for DATABASE and DEFINE LIKE statements at compile time, and
-#procedural DATABASE statement ar run-time. You can use OPEN SESSION and
-#supply login information at run-time, but NOT at compile time:
+#Username and password for reaching the database server: needed for the
+#DATABASE and DEFINE LIKE statements at compile time and for the procedural
+#DATABASE statement at run time. OPEN SESSION can supply them at run time,
+#but not at compile time.
+#
+#Deliberately NOT set here, and not written by configure. A password does
+#not belong in a file that ships with the product and is read by every
+#program that starts. Set them in the environment instead, or add the lines
+#below by hand to a copy of this file that you control.
 #Default=<no default value>
 #WARNING!! BE CAREFULL NOT TO HAVE A TAB OR OTHER SPECIAL CHARACTRS
 #IN THE VALUE OF THIS VARIABLES !!!!!!!!!!
-#SQLUID=mydbusername
-#SQLPWD=mydbpassword
-A4GL_SQLUID=@SQLUID@
-A4GL_SQLPWD=@SQLPWD@
+#A4GL_SQLUID=mydbusername
+#A4GL_SQLPWD=mydbpassword
 
 
 ####################

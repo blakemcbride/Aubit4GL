@@ -66,6 +66,7 @@ LIBPACKERGZPACKED_PATH   =libpacker/gzpacked
 
 LIBLEXPERL_PATH		=liblex/lex_perl
 LIBLEXWRITE_PATH		=liblex/lex_write
+LIBLEXNULL_PATH		=liblex/lex_null
 #OBSOLETE - LIBLEXC_PATH   		=liblex/lex_c
 LIBLEXEC_PATH  		=liblex/lex_esqlc
 
@@ -172,6 +173,8 @@ LIBLEXEC_DEPS		=$(wildcard ${LIBLEXEC_PATH}/*.c) $(wildcard ${LIBLEXEC_PATH}/*.h
 					$(wildcard ${LIBLEXEC_PATH}/Makefile) ${ALL_H}
 LIBLEXPERL_DEPS		=$(wildcard ${LIBLEXPERL_PATH}/*.c) $(wildcard ${LIBLEXPERL_PATH}/*.h) ${ROOT}/compilers/4glc/API_lex.h \
 					$(wildcard ${LIBLEXPERL_PATH}/Makefile) ${ALL_H}
+LIBLEXNULL_DEPS		=$(wildcard ${LIBLEXNULL_PATH}/*.c) $(wildcard ${LIBLEXNULL_PATH}/*.h) ${ROOT}/compilers/4glc/API_lex.h \
+					$(wildcard ${LIBLEXNULL_PATH}/Makefile) ${ALL_H}
 LIBLEXWRITE_DEPS		=$(wildcard ${LIBLEXWRITE_PATH}/*.c) $(wildcard ${LIBLEXWRITE_PATH}/*.h) ${ROOT}/compilers/4glc/API_lex.h \
 					$(wildcard ${LIBLEXWRITE_PATH}/Makefile) ${ALL_H}
 					
@@ -300,6 +303,10 @@ endif
 LEX_PERL: ${PLUGINDIR}/libLEX_PERL${SO_EXT}
 ${PLUGINDIR}/libLEX_PERL${SO_EXT}: ${LIBLEXPERL_DEPS}
 	${MAKE} -C ${LIBLEXPERL_PATH}
+
+LEX_NULL: ${PLUGINDIR}/libLEX_NULL${SO_EXT}
+${PLUGINDIR}/libLEX_NULL${SO_EXT}: ${LIBLEXNULL_DEPS}
+	${MAKE} -C ${LIBLEXNULL_PATH}
 
 LEX_WRITE: ${PLUGINDIR}/libLEX_WRITE${SO_EXT}
 ${PLUGINDIR}/libLEX_WRITE${SO_EXT}: ${LIBLEXWRITE_DEPS}
@@ -687,7 +694,7 @@ aubit-config: ${AUBITCONFIG_DEPS}
 loadmap: ${LOADMAP_DEPS}
 	${FAIL_OK}${MAKE} -C ${LOADMAP_PATH}
 
-${4GLC}: ${PLUGINDIR}/libUI_CONSOLE${SO_EXT} ${PLUGINDIR}/libLEX_C${SO_EXT}
+${4GLC}: ${PLUGINDIR}/libUI_CONSOLE${SO_EXT} ${PLUGINDIR}/libLEX_C${SO_EXT} ${PLUGINDIR}/libLEX_NULL${SO_EXT} ${PLUGINDIR}/libLEX_WRITE${SO_EXT}
 	${MAKE} -C ${ROOT}/compilers/4glc
 
 ${4GLPC}: ${4GLC}

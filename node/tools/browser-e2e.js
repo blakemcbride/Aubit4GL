@@ -17,7 +17,7 @@ const fs = require('fs');
 
 const scenario = process.argv[2] || 'prompt';
 const BASE = process.env.TEST_SERVER || 'http://localhost:8080';
-const program = { menu: 'run1', prompt: 'prompt', form: 'jsontest1', construct: 'fgldemo/fgldemo', update: 'fgldemo/fgldemo', oneadd: 'fgldemo/fgldemo', manyadd: 'fgldemo/fgldemo', frontcall: 'fcalltest', orders: 'fgldemo/fgldemo', iarrtest: 'iarrtest', addorder: 'fgldemo/fgldemo', ctrlb: 'fgldemo/fgldemo' }[scenario];
+const program = { menu: 'run1', linetest: 'linetest', attrdisplay: 'attrdisplay', bigarray: 'bigarray', mobile: 'run1', onkey: 'onkeytest', fieldattrs: 'attrtest', busy: 'busytest', stockreports: 'fgldemo/fgldemo', reconnect: 'run1', prompt: 'prompt', form: 'jsontest1', construct: 'fgldemo/fgldemo', update: 'fgldemo/fgldemo', oneadd: 'fgldemo/fgldemo', manyadd: 'fgldemo/fgldemo', frontcall: 'fcalltest', orders: 'fgldemo/fgldemo', iarrtest: 'iarrtest', addorder: 'fgldemo/fgldemo', ctrlb: 'fgldemo/fgldemo' }[scenario];
 
 async function shot(driver, name) {
     const png = await driver.takeScreenshot();
@@ -35,7 +35,10 @@ async function shot(driver, name) {
     let ok = false;
     try {
         console.log(`[${scenario}] loading ${BASE}`);
+        if (scenario === 'mobile') await driver.manage().window().setRect({ width: 400, height: 800 });
         await driver.get(BASE);
+        // the app logs at 'info' by default; the scenarios (and failure dumps) read debug output
+        await driver.executeScript("localStorage.setItem('a4glLog', 'debug')");
         // capture console errors/warnings for diagnosis
         await driver.executeScript(`
             window.__logs = [];
@@ -671,7 +674,331 @@ async function shot(driver, name) {
                 return !src.includes('formonly.code[1]');
             }, 15000, 'window did not close after accept');
             console.log('[iarrtest] accepted; window closed — INPUT ARRAY round trip PASS');
+            // the program DISPLAYs its rows then exits: the exit dialog and the Output
+            // panel must show that captured stdout (it used to say "(no output)")
+            const dlg = await driver.wait(until.elementLocated(By.css('[data-dialog="programstop"]')), 10000, 'program-stop dialog missing');
+            const dlgText = await dlg.getText();
+            if (!/row:1:A1\/First item\/99/.test(dlgText) || !/count:3/.test(dlgText)) {
+                throw new Error('exit dialog does not show DISPLAY output: ' + JSON.stringify(dlgText));
+            }
+            const toggle = await driver.findElement(By.css('.output-toggle'));
+            await toggle.click();
+            const panel = await driver.wait(until.elementLocated(By.css('.console-drawer')), 5000, 'Output panel missing');
+            if (!/count:3/.test(await panel.getText())) throw new Error('Output panel lacks the DISPLAY lines');
+            console.log('[iarrtest] DISPLAY output shown in exit dialog and Output panel — STDOUT PASS');
             await shot(driver, 'iarrtest-5-closed');
+            ok = true;
+        } else if (scenario === 'linetest') {
+            // OPTIONS MESSAGE LINE 6 moves the message line; COMMENT LINE 0 turns comments off
+            const sleep = ms => new Promise(r => setTimeout(r, ms));
+            const fld = n => driver.wait(until.elementLocated(By.css(`[data-field-name$=".${n}"]`)), 20000, 'field ' + n);
+            await driver.wait(until.elementLocated(By.css('.message-line')), 15000, 'message line missing');
+            const rowTop = await driver.executeScript(`
+                const e = document.querySelector('.message-line'); const w = e.closest('.window-container');
+                const fs = parseFloat(getComputedStyle(w).fontSize);
+                return (e.getBoundingClientRect().top - w.getBoundingClientRect().top) / fs;`);
+            console.log('[linetest] message line is', rowTop.toFixed(2), 'em below the window top (row 6 = 5 x 1.8 = 9em)');
+            if (Math.abs(rowTop - 9) > 1) throw new Error('message line not at row 6: ' + rowTop);
+            // the form has code (with COMMENTS) - focusing it must NOT show a comment
+            await (await fld('phone')).click(); await sleep(300);
+            await (await fld('code')).click(); await sleep(400);
+            if ((await driver.findElements(By.css('.comment-line'))).length) throw new Error('comment line shown despite COMMENT LINE 0');
+            console.log('[linetest] moved message line and disabled comment line — OPTIONS LINES PASS');
+            ok = true;
+        } else if (scenario === 'attrdisplay') {
+            // DISPLAY TO ... ATTRIBUTE, ERROR/MESSAGE ... ATTRIBUTE: colours decoded from the driver's
+            // attribute word (colour=(a>>8)&7, reverse 0x1000) and kept as state, not DOM pokes
+            const css = (sel, prop) => driver.executeScript(`const e=document.querySelector(arguments[0]); return e ? getComputedStyle(e)[arguments[1]] : null;`, sel, prop);
+            await driver.wait(until.elementLocated(By.css('[data-field-name$=".code"]')), 20000, 'form did not render');
+            await driver.wait(async () => (await (await driver.findElement(By.css('[data-field-name$=".code"]'))).getAttribute('value')) === 'XYZ', 8000, 'DISPLAY TO value missing');
+            const expectCss = (label, got, want) => { if (got !== want) throw new Error(`${label}: expected ${want}, got ${got}`); console.log(`[attrdisplay] ok: ${label} = ${got}`); };
+            expectCss('DISPLAY TO attribute(red) colour', await css('[data-field-name$=".code"]', 'color'), 'rgb(211, 47, 47)');
+            expectCss('reverse bg (cyan)', await css('[data-field-name$=".yn"]', 'backgroundColor'), 'rgb(0, 131, 143)');
+            expectCss('plain field not coloured', await css('[data-field-name$=".phone"]', 'color') === 'rgb(211, 47, 47)', false);
+            // the field must keep its layout width (old code overwrote the whole inline style)
+            const w = await css('[data-field-name$=".code"]', 'width');
+            if (!(parseFloat(w) > 20)) throw new Error('field lost its width: ' + w);
+            await driver.wait(until.elementLocated(By.css('.error-line')), 8000, 'error line missing');
+            expectCss('ERROR attribute(red) colour', await css('.error-line', 'color'), 'rgb(211, 47, 47)');
+            expectCss('MESSAGE attribute(blue) colour', await css('.message-line', 'color'), 'rgb(21, 101, 192)');
+            // FORMAT "-####&.&&" (the same width as the field - fcompile insists): DISPLAY 1234.5 TO amt shows it through the picture
+            await driver.wait(async () => (await (await driver.findElement(By.css('[data-field-name$=".amt"]'))).getAttribute('value')) === '  1234.50', 8000, 'FORMAT not applied to DISPLAY TO amt');
+            console.log('[attrdisplay] ok: FORMAT applied to DISPLAY TO: "  1234.50"');
+            console.log('[attrdisplay] attributes decoded and kept as state — ATTRIBUTES PASS');
+            ok = true;
+        } else if (scenario === 'bigarray') {
+            // 2000-row DISPLAY ARRAY: only a window of rows may be in the DOM, and scrolling must
+            // still reach every row
+            const sleep = ms => new Promise(r => setTimeout(r, ms));
+            const cellCount = () => driver.executeScript("return document.querySelectorAll('input[data-field-name*=\"code[\"]').length");
+            await driver.wait(until.elementLocated(By.css('input[data-field-name$="code[1]"]')), 20000, 'array did not render');
+            await sleep(1500);
+            const n0 = await cellCount();
+            console.log('[bigarray] code cells in DOM at top:', n0);
+            if (n0 > 100) throw new Error('rows are not windowed: ' + n0 + ' cells in the DOM');
+            const first = ((await (await driver.findElement(By.css('input[data-field-name$="code[1]"]'))).getAttribute('value')) || '').trim();
+            if (first !== 'R1') throw new Error('row 1 shows ' + JSON.stringify(first));
+            // scroll to the very bottom
+            await driver.executeScript("const e=document.querySelector('.screen-array-scroll'); e.scrollTop=e.scrollHeight;");
+            await sleep(800);
+            const lastCell = await driver.wait(until.elementLocated(By.css('input[data-field-name$="code[2000]"]')), 8000, 'row 2000 never rendered after scrolling to the end');
+            const lastVal = ((await lastCell.getAttribute('value')) || '').trim();
+            if (lastVal !== 'R2000') throw new Error('row 2000 shows ' + JSON.stringify(lastVal));
+            const n1 = await cellCount();
+            console.log('[bigarray] at the bottom: row 2000 =', lastVal, '; cells in DOM:', n1);
+            if (n1 > 100) throw new Error('rows not windowed after scroll: ' + n1);
+            console.log('[bigarray] 2000 rows windowed, scroll reaches the end — BIGARRAY PASS');
+            ok = true;
+        } else if (scenario === 'mobile') {
+            // Phone-width viewport: the character grid must scale down to fit, no sideways scroll
+            await driver.wait(async () => (await driver.getPageSource()).includes('Customer'), 20000, 'menu did not render');
+            await new Promise(r => setTimeout(r, 500));
+            const m = await driver.executeScript(`
+                const box = document.querySelector('.scale-box');
+                const items = [...document.querySelectorAll('.menu-item')].map(e => e.getBoundingClientRect().right);
+                return { inner: window.innerWidth, scroll: document.documentElement.scrollWidth,
+                         zoom: box ? box.style.zoom : null, maxRight: Math.max(...items, 0) };`);
+            console.log('[mobile] viewport', JSON.stringify(m));
+            if (!(parseFloat(m.zoom) < 1)) throw new Error('grid was not scaled down: zoom=' + m.zoom);
+            if (m.scroll > m.inner + 1) throw new Error(`page scrolls sideways (${m.scroll} > ${m.inner})`);
+            if (m.maxRight > m.inner) throw new Error(`menu runs off screen (${m.maxRight} > ${m.inner})`);
+            await shot(driver, 'mobile-3');
+            console.log('[mobile] grid scaled to fit, no horizontal scroll — MOBILE PASS');
+            ok = true;
+        } else if (scenario === 'onkey') {
+            // ON KEY (CONTROL-x) in a plain INPUT: advertised as toolbar buttons, and the real
+            // Ctrl+letter keystroke fires the block too; the block's DISPLAY BY NAME shows up
+            const sleep = ms => new Promise(r => setTimeout(r, ms));
+            const fld = async n => driver.wait(until.elementLocated(By.css(`[data-field-name$=".${n}"]`)), 20000, 'field ' + n);
+            const toolbarTexts = async () => Promise.all((await driver.findElements(By.css('.toolbar-item'))).map(e => e.getText()));
+            await fld('fname'); await sleep(500);
+            const tb = await toolbarTexts();
+            console.log('[onkey] toolbar:', JSON.stringify(tb));
+            if (!tb.includes('Ctrl-B') || !tb.includes('Ctrl-E')) throw new Error('ON KEY buttons missing from toolbar: ' + JSON.stringify(tb));
+            await (await fld('fname')).click();
+            await (await fld('fname')).sendKeys('x');
+            await clickToolbar('Ctrl-B');
+            await driver.wait(async () => (await (await fld('note')).getAttribute('value')) === 'ctrl-b hit', 8000, 'Ctrl-B block did not run (button)');
+            console.log('[onkey] Ctrl-B button ran the ON KEY block');
+            await (await fld('fname')).click();
+            await (await fld('fname')).sendKeys(Key.chord(Key.CONTROL, 'e'));
+            await driver.wait(async () => (await (await fld('note')).getAttribute('value')) === 'ctrl-e hit', 8000, 'Ctrl-E block did not run (keystroke)');
+            console.log('[onkey] Ctrl+E keystroke ran the ON KEY block');
+            // ON ACTION refresh_note: a toolbar button "Refresh note"
+            if (!(await toolbarTexts()).includes('Refresh note')) throw new Error('ON ACTION button missing: ' + JSON.stringify(await toolbarTexts()));
+            await clickToolbar('Refresh note');
+            await driver.wait(async () => (await (await fld('note')).getAttribute('value')) === 'action hit', 8000, 'ON ACTION block did not run');
+            console.log('[onkey] ON ACTION button ran its block');
+            await (await fld('fname')).click();
+            await (await fld('fname')).sendKeys(Key.chord(Key.CONTROL, 'e'));
+            await driver.wait(async () => (await (await fld('note')).getAttribute('value')) === 'ctrl-e hit', 8000, 'Ctrl-E block did not run again after an action');
+            await clickToolbar('OK');
+            const dlg = await driver.wait(until.elementLocated(By.css('[data-dialog="programstop"]')), 15000, 'program did not finish');
+            const out = await dlg.getText();
+            if (!out.includes('got:x/ctrl-e hit')) throw new Error('program received: ' + JSON.stringify(out));
+            console.log('[onkey] program saw the typed value and the block result — ON KEY PASS');
+            ok = true;
+        } else if (scenario === 'fieldattrs') {
+            // .per attributes applied in the browser: DEFAULT, UPSHIFT, REQUIRED, INCLUDE, PICTURE
+            const sleep = ms => new Promise(r => setTimeout(r, ms));
+            const fld = async n => driver.wait(until.elementLocated(By.css(`[data-field-name$=".${n}"]`)), 20000, 'field ' + n);
+            const val = async n => (await (await fld(n)).getAttribute('value'));
+            const retype = async (n, text) => {
+                const el = await fld(n);
+                await el.click();
+                // (Ctrl-A is the 4GL insert-mode key, so clear with End + Backspaces)
+                const cur = (await el.getAttribute('value')) || '';
+                await el.sendKeys(Key.END);
+                for (let i = 0; i < cur.length + 1; i++) await el.sendKeys(Key.BACK_SPACE);
+                if (text) await el.sendKeys(text);
+                await sleep(150);
+            };
+            const errText = async () => {
+                const els = await driver.findElements(By.css('.error-line'));
+                return els.length ? (await els[0].getText()) : '';
+            };
+            const expect = (label, got, want) => {
+                if (got !== want) throw new Error(`${label}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
+                console.log(`[fieldattrs] ok: ${label} = ${JSON.stringify(got)}`);
+            };
+
+            // DEFAULT: yn = "N", dt = today (DBDATE format MM/DD/YYYY)
+            await fld('code'); await sleep(500);
+            expect('DEFAULT "N"', await val('yn'), 'N');
+            const now = new Date();
+            const today = `${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}/${now.getFullYear()}`;
+            expect('DEFAULT TODAY', await val('dt'), today);
+            if (!(await (await fld('code')).getAttribute('class')).includes('field-required')) throw new Error('required field has no marker');
+            console.log('[fieldattrs] ok: REQUIRED field marked');
+
+            // COMMENTS: shown on the message line for the focused field, cleared on one without
+            const msgText = async () => { const m = await driver.findElements(By.css('.comment-line')); return m.length ? ((await m[0].getAttribute('textContent')) || '').trim() : ''; };
+            await (await fld('phone')).click();
+            await driver.wait(async () => (await msgText()) === "Phone: it's ###-###-####", 5000, 'COMMENTS (with entity) not shown for phone');
+            await (await fld('yn')).click();
+            await driver.wait(async () => (await msgText()) === '', 5000, 'comment not cleared on a field without one');
+            await (await fld('code')).click();
+            await driver.wait(async () => (await msgText()) === 'Enter the item code', 5000, 'COMMENTS not shown for code');
+            // a program's MESSAGE lives on its own line and is not wiped by comments
+            const progMsg = await driver.findElements(By.css('.message-line'));
+            if (!progMsg.length || !((await progMsg[0].getAttribute('textContent')) || '').includes('keep me')) throw new Error('program MESSAGE was lost to the comment line');
+            console.log('[fieldattrs] ok: COMMENTS shown on focus, entity decoded, cleared when leaving; MESSAGE untouched');
+
+            // REQUIRED: OK with empty code is refused, INPUT stays open
+            if (!(await driver.findElements(By.css('input[aria-label="code"]'))).length) throw new Error('input has no aria-label');
+            if (!(await driver.findElements(By.css('.toolbar-item[role="button"][tabindex="0"]'))).length) throw new Error('toolbar buttons are not keyboard-focusable');
+            console.log('[fieldattrs] ok: inputs labelled, toolbar buttons focusable');
+            await clickToolbar('OK');
+            await driver.wait(async () => /must be entered/.test(await errText()), 5000, 'REQUIRED error not shown');
+            if (!(await driver.findElements(By.css('.error-line[role="alert"]'))).length) throw new Error('error line is not role=alert');
+            console.log('[fieldattrs] ok: REQUIRED blocks ACCEPT:', JSON.stringify(await errText()));
+            await fld('code');   // still there => INPUT still open
+
+            // UPSHIFT
+            await retype('code', 'ab');
+            expect('UPSHIFT', await val('code'), 'AB');
+
+            // AUTONEXT on code (10 wide): filling it moves the focus on to yn, as Tab would
+            await retype('code', 'abcdefghij');
+            expect('AUTONEXT field filled (and upshifted)', await val('code'), 'ABCDEFGHIJ');
+            await driver.wait(async () => ((await driver.executeScript("return document.activeElement && document.activeElement.getAttribute('data-field-name')")) || '').endsWith('.yn'), 5000, 'AUTONEXT did not move focus to yn');
+            console.log('[fieldattrs] ok: AUTONEXT moved the focus from code to yn');
+            // COLOR = RED from the .per
+            const codeColour = await driver.executeScript("const e=document.querySelector('[data-field-name$=\".code\"], [data-field-name=\"code\"]'); return getComputedStyle(e).color");
+            if (codeColour !== 'rgb(211, 47, 47)') throw new Error('COLOR = RED not applied to code: ' + codeColour);
+            console.log('[fieldattrs] ok: COLOR = RED applied');
+            // COLOR = BLUE WHERE f1 = "ZZ" is judged on what is typed
+            await retype('code', 'zz');
+            await driver.wait(async () => (await driver.executeScript("const e=document.querySelector('[data-field-name$=\".code\"], [data-field-name=\"code\"]'); return getComputedStyle(e).color")) === 'rgb(21, 101, 192)', 5000, 'conditional COLOR = BLUE not applied for ZZ');
+            console.log('[fieldattrs] ok: COLOR ... WHERE follows the field content');
+            await retype('code', 'ab');
+
+            // INCLUDE (Y,N): X refused, y accepted (and upshifted)
+            await retype('yn', 'x');
+            expect('UPSHIFT yn', await val('yn'), 'X');
+
+            await clickToolbar('OK');
+            await driver.wait(async () => /one of Y, N/.test(await errText()), 5000, 'INCLUDE error not shown');
+            console.log('[fieldattrs] ok: INCLUDE blocks ACCEPT:', JSON.stringify(await errText()));
+            await retype('yn', 'y');
+            expect('INCLUDE value', await val('yn'), 'Y');
+
+            // PICTURE ###-###-####
+            await retype('phone', '5551234567');
+            expect('PICTURE', await val('phone'), '555-123-4567');
+            await retype('phone', '555abc1234567');
+            expect('PICTURE rejects letters', await val('phone'), '555-123-4567');
+
+            // finally ACCEPT: the program must receive the shifted/masked values
+            await clickToolbar('OK');
+            const dlg = await driver.wait(until.elementLocated(By.css('[data-dialog="programstop"]')), 15000, 'program did not finish');
+            const out = await dlg.getText();
+            if (!out.includes('got:AB/Y/555-123-4567')) throw new Error('program received: ' + JSON.stringify(out));
+            if ((await dlg.getAttribute('role')) !== 'dialog') throw new Error('exit dialog lacks role=dialog');
+            const focused = await driver.executeScript('return document.activeElement && document.activeElement.tagName');
+            if (focused !== 'BUTTON') throw new Error('exit dialog did not take focus (focus on ' + focused + ')');
+            console.log('[fieldattrs] program received got:AB/Y/555-123-4567 — FIELD ATTRIBUTES PASS');
+            ok = true;
+        } else if (scenario === 'busy') {
+            // A slow program action shows the busy bar; a quick one does not; it clears when done
+            const sleep = ms => new Promise(r => setTimeout(r, ms));
+            const busyShown = async () => (await driver.findElements(By.css('.busy-bar'))).length > 0;
+            await driver.wait(async () => (await driver.getPageSource()).includes('Slow'), 20000, 'menu did not render');
+            await clickMenu('Quick');
+            await sleep(900);
+            if (await busyShown()) throw new Error('busy bar showed for a quick action (should be debounced)');
+            console.log('[busy] quick action: no busy bar');
+            await clickMenu('Slow');
+            await driver.wait(busyShown, 3000, 'busy bar did not appear while the program was sleeping');
+            console.log('[busy] slow action: busy bar shown');
+            await shot(driver, 'busy-3-busy');
+            await driver.wait(async () => !(await busyShown()), 8000, 'busy bar did not clear after the program answered');
+            await driver.wait(async () => (await driver.getPageSource()).includes('slow done'), 5000, 'program result not shown');
+            console.log('[busy] busy bar cleared and result shown — BUSY PASS');
+            ok = true;
+        } else if (scenario === 'stockreports') {
+            // fgldemo Stock (all stubs -> ERROR line) and Reports menus
+            const sleep = ms => new Promise(r => setTimeout(r, ms));
+            const waitError = (text, why) => driver.wait(async () => {
+                for (const el of await driver.findElements(By.css('.error-line'))) {
+                    if ((await el.getText().catch(() => '')).includes(text)) return true;
+                }
+                return false;
+            }, 15000, why);
+            const menuHas = async text => (await Promise.all((await driver.findElements(By.css('.menu-item'))).map(e => e.getText().catch(() => '')))).some(t => t.trim() === text);
+
+            // --- Stock
+            await clickMenu('Stock'); await sleep(1500);
+            await clickMenu('Add-stock'); 
+            await waitError('This option has not been implemented', 'Add-stock ERROR line missing');
+            console.log('[stockreports] Add-stock shows the non-blocking error line');
+            await shot(driver, 'stockreports-1-stock');
+            for (const opt of ['Find-stock', 'Update-stock', 'Delete-stock']) {
+                await clickMenu(opt); await sleep(800);
+                await waitError('This option has not been implemented', opt + ' ERROR line missing');
+            }
+            await clickMenu('Exit'); await sleep(1500);
+            await driver.wait(async () => await menuHas('Orders'), 15000, 'did not return to main menu after Stock Exit');
+            console.log('[stockreports] Stock menu round trip, back at main menu');
+
+            // --- Reports
+            await clickMenu('Reports'); await sleep(1500);
+            await clickMenu('Options'); await sleep(1500);
+            await shot(driver, 'stockreports-2-options');
+            const optSrc = await driver.getPageSource();
+            if (!optSrc.includes('Current print option')) throw new Error('DISPLAY ... AT text "Current print option:" not rendered');
+            console.log('[stockreports] DISPLAY AT text rendered on the options screen');
+            await clickMenu('Screen'); await sleep(1500);
+            await driver.wait(async () => await menuHas('Stock-list'), 15000, 'did not return to REPORTS menu after Options');
+            await clickMenu('Stock-list');
+            await waitError('This option has not been implemented', 'Stock-list ERROR line missing');
+            console.log('[stockreports] Stock-list error line shown');
+            await clickMenu('Labels'); await sleep(2500);
+            await shot(driver, 'stockreports-3-labels-construct');
+            await clickToolbar('OK'); await sleep(4000);
+            await shot(driver, 'stockreports-4-labels-after');
+            {
+                const all = await driver.executeScript('return window.__logs || []');
+                fs.writeFileSync('/tmp/stockreports-console.log', all.join('\n'));
+            }
+            // The label report goes to the SCREEN: its text must reach the Output panel,
+            // and the REPORTPAUSE prompt must show on the message line
+            const outBtn = await driver.wait(until.elementLocated(By.css('.output-toggle')), 10000, 'Output toggle missing after report to screen');
+            await outBtn.click();
+            const outText = await (await driver.wait(until.elementLocated(By.css('.console-drawer')), 5000)).getText();
+            if (!/Glasgow|Acme|London|San Francisco|Mountain View|Los Altos/i.test(outText)) {
+                throw new Error('report text missing from Output panel: ' + JSON.stringify(outText.slice(0, 300)));
+            }
+            const msg = await driver.findElements(By.css('.message-line'));
+            const msgText = msg.length ? await msg[0].getText() : '';
+            if (!/Type RETURN to continue/.test(msgText)) throw new Error('REPORTPAUSE text not shown: ' + JSON.stringify(msgText));
+            await clickMenu('Exit'); await sleep(1500);
+            await driver.wait(async () => await menuHas('Orders'), 15000, 'did not return to main menu from Reports');
+            console.log('[stockreports] Labels report to screen reached the Output panel; Reports Exit -> main menu — STOCK/REPORTS PASS');
+            await shot(driver, 'stockreports-5-done');
+            ok = true;
+        } else if (scenario === 'reconnect') {
+            // Network drop mid-session: banner shows, socket.io reconnects, the server
+            // keeps the program (session resume) and the SAME menu still works.
+            await driver.wait(async () => (await driver.getPageSource()).includes('Customer'), 20000, 'menu did not render');
+            const menuTexts = async () => Promise.all((await driver.findElements(By.css('.menu-item'))).map(e => e.getText().catch(() => '')));
+            console.log('[reconnect] menu before drop:', JSON.stringify(await menuTexts()));
+            await driver.executeScript('window.__a4glTest.dropTransport()');
+            let sawBanner = false;
+            await driver.wait(async () => {
+                if ((await driver.findElements(By.css('.connection-status'))).length) sawBanner = true;
+                const logs = await driver.executeScript('return window.__logs || []');
+                return logs.some(l => l.includes('Session resumed'));
+            }, 30000, 'session was not resumed after the transport drop');
+            console.log(`[reconnect] session resumed (banner seen during outage: ${sawBanner})`);
+            await new Promise(r => setTimeout(r, 500));
+            const gone = (await driver.findElements(By.css('.connection-status'))).length === 0;
+            if (!gone) { console.log((await driver.executeScript('return (window.__logs||[]).filter(l => /SocketService|AppComponent/.test(l)).slice(-14)')).join('\n')); throw new Error('connection banner still showing after resume'); }
+            const after = await menuTexts();
+            console.log('[reconnect] menu after resume:', JSON.stringify(after));
+            if (!after.some(t => t.trim() === 'Customer')) throw new Error('menu lost after reconnect');
+            await shot(driver, 'reconnect-3-after');
+            console.log('[reconnect] drop -> reconnect -> resume, menu intact — RECONNECT PASS');
             ok = true;
         } else if (scenario === 'menu') {
             // expect menu items rendered (TEXT "Run 2" somewhere in the DOM)
@@ -679,6 +1006,9 @@ async function shot(driver, name) {
                 const src = await driver.getPageSource();
                 return src.includes('Run 2') && src.includes('Customer');
             }, 20000, 'menu items did not render');
+            const mi = await driver.findElements(By.css('.menu-line[role="toolbar"] [role="menuitem"]'));
+            if (mi.length < 2) throw new Error('menu is missing its ARIA roles (toolbar/menuitem)');
+            console.log('[menu] menu has ARIA roles (' + mi.length + ' menuitems)');
             console.log('[menu] menu items "Run 2" and "Customer" rendered — PASS');
             await shot(driver, 'menu-3-rendered');
             ok = true;

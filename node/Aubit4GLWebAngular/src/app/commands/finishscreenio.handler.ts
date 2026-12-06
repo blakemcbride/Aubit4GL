@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * FINISHSCREENIO Command Handler
@@ -32,7 +33,7 @@ export class FinishscreenioHandler implements CommandHandler {
   async handle(app: Application, command: Command): Promise<void> {
     const siotype = command.attributes?.['siotype'] || command.attributes?.['SIOTYPE'] || '';
 
-    console.log('[FinishscreenioHandler] Finishing screen I/O:', { siotype });
+    log.debug('[FinishscreenioHandler] Finishing screen I/O:', { siotype });
 
     // Disable any loading indicators
     this.clearLoadingState(app);
@@ -50,7 +51,7 @@ export class FinishscreenioHandler implements CommandHandler {
       });
     }
 
-    console.log('[FinishscreenioHandler] Screen I/O finished');
+    log.debug('[FinishscreenioHandler] Screen I/O finished');
   }
 
   private clearLoadingState(app: Application): void {

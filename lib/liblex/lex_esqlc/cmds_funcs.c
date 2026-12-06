@@ -297,7 +297,9 @@ int
 print_code_cmd (struct_code_cmd * cmd_data)
 {
 set_suppress_lines("F1");
+  print_code_block_aliases (cmd_data->contents, 1);
   printc ("%s", cmd_data->contents);
+  print_code_block_aliases (cmd_data->contents, 0);
 clr_suppress_lines();
   return 1;
 }
@@ -1532,8 +1534,12 @@ print_open_form_gui_cmd (struct_open_form_gui_cmd * cmd_data)
 
   print_cmd_start ();
 set_nonewlines();
+  /*A FORM variable is generated as "struct { long objectid; } x", and the
+    UI backends write the handle back through the pointer (see
+    UILIB_A4GL_open_gui_form_internal), so pass the member rather than the
+    struct - &x relied on objectid being first and is a type error in C.*/
   printc ("A4GL_open_gui_form(&");
-  printc("%s",A4GL_strip_quotes(get_ident_as_string (cmd_data->form,'G')));
+  printc("%s.objectid",scoped_name_for_identifier(A4GL_strip_quotes(get_ident_as_string (cmd_data->form,'G'))));
   printc (",");
   printc("%s",get_ident_as_string (cmd_data->form,'G'));
   printc (",");
@@ -3893,7 +3899,7 @@ int a=0;
 	u=c->variable->expr_str_u.expr_variable_usage;
 	while (u) {
 		if (a) printc(".");
-		printc("%s",u->variable_name);
+		printc("%s",a ? u->variable_name : usage_variable_name(u));
 		u=u->next;
 		a++;
 	}
@@ -3902,7 +3908,7 @@ int a=0;
 	u=c->variable->expr_str_u.expr_variable_usage;
 	while (u) {
 		if (a) printc(".");
-		printc("%s",u->variable_name);
+		printc("%s",a ? u->variable_name : usage_variable_name(u));
 		u=u->next;
 		a++;
 	}

@@ -27,6 +27,9 @@ enum e_dialect {
 enum e_dialect esql_type(void);
 struct variable *local_find_variable_from_usage(struct variable_usage *u);
 char *generation_get_variable_usage_as_string(struct variable_usage *u );
+char *usage_variable_name(struct variable_usage *u);
+void print_code_block_aliases(char *code, int define);
+char *scoped_name_for_identifier(char *name);
 char *make_sql_bind_g (expr_str_list *bind,char type);
 int get_binding_dtype(expr_str *e);
 void print_Constant(int type, char *vv);

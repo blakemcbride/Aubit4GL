@@ -1,6 +1,7 @@
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
+import { log } from '../shared/utils/log';
 
 /**
  * EXECUTE Command Handler
@@ -12,6 +13,6 @@ export class ExecuteHandler implements CommandHandler {
   init(injector: Injector): void {}
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('EXECUTE command received:', { data: command.attributes?.['data'] });
+    log.debug('EXECUTE command received:', { data: command.attributes?.['data'] });
   }
 }

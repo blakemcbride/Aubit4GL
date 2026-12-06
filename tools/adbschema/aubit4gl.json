@@ -1,0 +1,13 @@
+{
+  "programs": {
+    "adbschema": {
+      "main": "adbschema.4gl",
+      "modules": [
+        "adbschema.4gl",
+        "table.4gl",
+        "grant.4gl",
+        "proc.4gl"
+      ]
+    }
+  }
+}

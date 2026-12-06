@@ -1,0 +1,39 @@
+adbschema -json
+===============
+
+    adbschema [-q] -json [-sys] [-t table] -d database [filename]
+
+Writes the tables and views of a database, with their columns, as JSON, for tools (editors, code generators) that
+should not have to parse the CREATE TABLE text. Works with every SQL driver Aubit supports (it reads the system
+catalog through the driver). -q is not required: the banner is never printed in -json mode.
+
+    {"database":"stores7","tables":[
+    {"name":"customer","owner":"informix","type":"table","columns":[
+    {"name":"customer_num","type":"SERIAL","datatype":6,"length":4,"notnull":true}
+    ,
+    {"name":"fname","type":"CHAR(15)","datatype":0,"length":15,"notnull":false}
+    ...
+    ]}
+    ,
+    ...
+    ]}
+
+  name, owner   as stored in the catalog
+  type          "table" or "view" (synonyms are not listed)
+  columns[]     in column order:
+    type        the SQL type as the CREATE TABLE output prints it, without NOT NULL: CHAR(15), DECIMAL(10,2),
+                MONEY(6,2), DATETIME YEAR TO SECOND, VARCHAR(255,65), lvarchar(4096), boolean, SERIAL8, BIGINT ...
+                Collection and row columns are expanded: LIST(ROW(a INTEGER,b SET(CHAR(3) NOT NULL)) NOT NULL).
+                A type adbschema does not know is written as UNKNOWN_TYPE_<n> and the dump carries on.
+                tools/adbschema/test-types.sh checks these against a live database.
+    datatype    the raw coltype (without the NOT NULL flag) and length the raw collength from syscolumns
+    notnull     true/false
+Views are listed with the types of their columns. -t restricts the output to one table; an unknown table gives an empty
+"tables" list. The usual options (-sys for system tables, -d, an output filename) apply; the permission, procedure and
+index output of the other modes is not produced.
+
+Column types
+------------
+SERIAL8 (18), LVARCHAR (43 / extended 40), BOOLEAN (45 / extended 41) and BIGSERIAL (53) are now named in every mode.
+Before, adbschema stopped with "INVALID DATATYPE: n" at the first column of such a type and the rest of the schema
+was silently missing. A type that still cannot be named is now written as UNKNOWN_TYPE_<n> and the dump continues.

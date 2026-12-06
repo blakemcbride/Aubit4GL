@@ -81,7 +81,7 @@ COMMONSRC= \
 	ns.c \
 	others.c ops.c outer.c  querix_compat.c \
 	pointers.c parsecommon.c \
-	read_dty.c readkeys.c report.c rexp2.c ${LIBROOT}/resource/resource.c \
+	read_dty.c readkeys.c report.c rest_server.c rexp2.c ${LIBROOT}/resource/resource.c \
 	screen.c sql_common.c sqlconvert.c stack_ops.c stack.c string.c nchar.c sqlca.c ui_objects/ui.extjs.o ui_objects/ui_combobox.c ui_objects/ui_curses.c ui_objects/ui_dashboard.c ui_objects/ui_vdc.c ui_objects/ui_browser.c ui_objects/ui_gantt.c ui_objects/ui_progress.c ui_objects/os.path.c ui_objects/util.regex.c ui_objects/dialog.c \
 	translate.c missing.c curl.c \
 	ui.c
@@ -154,7 +154,11 @@ ifeq "${TARGET}" "powerpc64-unknown-linux-gnu"
 
 endif
 
+# ELF soname.  The macOS linker has no -soname (it uses -install_name, set below).
+SO_SONAME=-Wl,-soname,lib${AUBITNAME}${SO_EXT_LINKABLE}.${MAJOR_VERSION}
+
 ifeq "${TARGET_OS}" "darwin"
+		SO_SONAME=
 		#This is to make ONLY dlopen() loadable library, not a standard
         #shared one, ("bundle") so we will need separate setting for
 		#libaubit4gl.dynlib
@@ -220,7 +224,7 @@ info:
 # Build Aubit library file
 # NOTE: we are building versioned library; un-versioned one is a link to versioned library
 ${LIBROOT}/lib${AUBITLIBFULL}${SO_EXT_LINKABLE}.${A4GL_VERSION_STRING}: $(OBJS)
-	${LD} ${SO_LDFLAGS_NOBUNDLE} -Wl,-soname,lib${AUBITNAME}${SO_EXT_LINKABLE}.${MAJOR_VERSION} -o $@ $^ ${LINK_LIBS} ${EXTRASYSTEMLIBS}
+	${LD} ${SO_LDFLAGS_NOBUNDLE} ${SO_SONAME} -o $@ $^ ${LINK_LIBS} ${EXTRASYSTEMLIBS}
 ifeq "${TARGET_OS}" "darwin"
 	${MKPATH} ${INST_PATH}
 	${CP} $@ ${INST_PATH}

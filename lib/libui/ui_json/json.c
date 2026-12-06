@@ -1017,7 +1017,8 @@ UILIB_aclfgli_pr_message_internal (int attr, int wait, char *s)
 void
 UILIB_A4GL_display_error (int attr, int wait)
 {
-  uilib_error (1);
+  A4GL_push_int (attr);
+  uilib_error (2);
 }
 
 void *
@@ -1680,7 +1681,7 @@ UILIB_A4GL_display_internal (int x, int y, char *s, int a, int clr_line)
     }
   else
     {
-      send_to_ui ("      {\"type\":\"DISPLAYAT\", \"X\":%d,\"Y\":%d,\"ATTRIBUTE\":%d,\"Data\":\"%s\"},", x, y, a, uilib_json_escape (char_encode(s)));
+      send_to_ui ("      {\"type\":\"DISPLAYAT\", \"X\":%d,\"Y\":%d,\"ATTRIBUTE\":%d,\"CLRLINE\":%d,\"Data\":\"%s\"},", x, y, a, clr_line ? 1 : 0, uilib_json_escape (char_encode(s)));
     }
 }
 

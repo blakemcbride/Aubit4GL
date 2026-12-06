@@ -59,6 +59,10 @@ Other options :
   -Wl,<option>               : Pass comma-separated <option> on to the linker
   -Xlinker <arg>             : Pass <arg> on to the linker
   -Xcompiler <arg>           : Pass <arg> on to the compiler
+  -P name | --program name   : Compile and link a program listed in an aubit4gl.json project file
+                               (the nearest one above the current directory, or --project file);
+                               the other options still apply, and -o overrides the file's "output"
+  --list-programs            : List the programs of the project file
 
 If 'outfile' was not specified, it is generated from first 4gl file name
 specified.

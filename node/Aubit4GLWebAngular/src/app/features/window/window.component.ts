@@ -2,6 +2,7 @@ import { Component, Input, OnChanges, SimpleChanges, EventEmitter, Output, ViewC
 import { CommonModule } from '@angular/common';
 import { WindowState, MenuItem } from '../../shared/models';
 import { DynamicFormComponent } from '../forms/dynamic-form.component';
+import { log } from '../../shared/utils/log';
 
 /**
  * WindowComponent
@@ -32,7 +33,7 @@ import { DynamicFormComponent } from '../forms/dynamic-form.component';
       </div>
 
       <!-- Menu / toolbar line -->
-      <div class="menu-line"
+      <div class="menu-line" role="toolbar" aria-label="Menu"
         *ngIf="(windowState?.menuItems && windowState!.menuItems!.length > 0) || windowState?.menuTitle || (windowState?.toolbarItems && windowState!.toolbarItems!.length > 0)"
         [style.top.em]="((windowState?.menuLine || 1) - 1) * rowHeight">
 
@@ -44,7 +45,7 @@ import { DynamicFormComponent } from '../forms/dynamic-form.component';
              Focusable + Enter/Space selects, mirroring the TUI ring menu
              where the highlighted option is chosen with Enter. -->
         <span *ngFor="let item of windowState?.menuItems || []"
-          class="menu-item"
+          class="menu-item" role="menuitem"
           [class.menu-title]="item.isTitle"
           [class.menu-highlight]="item.label === windowState?.menuHighlight"
           [attr.tabindex]="item.isTitle ? null : 0"
@@ -57,8 +58,10 @@ import { DynamicFormComponent } from '../forms/dynamic-form.component';
 
         <!-- Toolbar items — keep class="toolbar-item" and onToolbarClick handler -->
         <span *ngFor="let item of windowState?.toolbarItems || []"
-          class="toolbar-item"
-          (click)="onToolbarClick(item)">
+          class="toolbar-item" role="button" tabindex="0"
+          (click)="onToolbarClick(item)"
+          (keydown.enter)="onToolbarClick(item)"
+          (keydown.space)="onToolbarClick(item); $event.preventDefault()">
           {{ item.label }}
         </span>
       </div>
@@ -79,13 +82,28 @@ import { DynamicFormComponent } from '../forms/dynamic-form.component';
         </app-dynamic-form>
       </div>
 
-      <!-- Message line (bottom) -->
-      <div class="message-line" *ngIf="windowState?.messageText">
+      <!-- DISPLAY ... AT row,col text, positioned on the window's character grid -->
+      <span class="display-at"
+        *ngFor="let d of windowState?.displayAt || []"
+        [style.left.ch]="d.col - 1"
+        [style.top.em]="(d.row - 1) * rowHeight"
+        [ngStyle]="d.style">{{ d.text }}</span>
+
+      <!-- Comment line: the focused field's COMMENTS (default last-2; OPTIONS COMMENT LINE 0 = off) -->
+      <div class="comment-line" role="status" aria-live="polite" *ngIf="windowState?.commentText && commentEnabled"
+        [ngStyle]="linePos('comment')">
+        {{ windowState!.commentText }}
+      </div>
+
+      <!-- Message line (default last-1; OPTIONS MESSAGE LINE n) -->
+      <div class="message-line" role="status" aria-live="polite" *ngIf="windowState?.messageText"
+        [ngStyle]="messageStyleWithPos()">
         {{ windowState!.messageText }}
       </div>
 
       <!-- Error line (bottom) -->
-      <div class="error-line" *ngIf="windowState?.errorText">
+      <div class="error-line" role="alert" *ngIf="windowState?.errorText"
+        [ngStyle]="errorStyleWithPos()">
         {{ windowState!.errorText }}
       </div>
     </div>
@@ -131,6 +149,13 @@ import { DynamicFormComponent } from '../forms/dynamic-form.component';
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .display-at {
+      position: absolute;
+      white-space: pre;
+      pointer-events: none;
+      line-height: 1.8em;
     }
 
     /* Menu / toolbar line */
@@ -247,7 +272,6 @@ import { DynamicFormComponent } from '../forms/dynamic-form.component';
     /* Message line */
     .message-line {
       position: absolute;
-      bottom: 1.8em;
       left: 0;
       width: 100%;
       padding: 2px 10px;
@@ -258,10 +282,23 @@ import { DynamicFormComponent } from '../forms/dynamic-form.component';
       border-top: 1px solid #e3f2fd;
     }
 
+    /* Comment line (field COMMENTS) - same look as the message line */
+    .comment-line {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      padding: 2px 10px;
+      color: #455a64;
+      background-color: #f5f7f8;
+      font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
+      font-size: 12px;
+      font-style: italic;
+      border-top: 1px solid #e3e8ea;
+    }
+
     /* Error line */
     .error-line {
       position: absolute;
-      bottom: 0;
       left: 0;
       width: 100%;
       padding: 2px 10px;
@@ -292,7 +329,7 @@ export class WindowComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['windowState']) {
-      console.log('[WindowComponent] Window state changed:',
+      log.debug('[WindowComponent] Window state changed:',
         this.windowState?.name,
         'form:', this.windowState?.formDefinition?.name,
         'menu:', this.windowState?.menuItems?.length, 'items',
@@ -315,7 +352,7 @@ export class WindowComponent implements OnChanges {
 
   onMenuClick(item: MenuItem): void {
     if (item.isTitle) return;
-    console.log('[WindowComponent] Menu clicked:', item.label, item.code);
+    log.debug('[WindowComponent] Menu clicked:', item.label, item.code);
     // Route ONLY through the active menu context (active-check + exactly one
     // trigger per WAITFOREVENT). Between a selection and the next
     // WAITFOREVENT the context is deactivated — clicks during that window
@@ -324,12 +361,12 @@ export class WindowComponent implements OnChanges {
     if (ctx?.selectItem) {
       ctx.selectItem(item.code);
     } else {
-      console.log('[WindowComponent] Menu not active — click ignored');
+      log.debug('[WindowComponent] Menu not active — click ignored');
     }
   }
 
   onToolbarClick(item: MenuItem): void {
-    console.log('[WindowComponent] Toolbar clicked:', item.label, item.code);
+    log.debug('[WindowComponent] Toolbar clicked:', item.label, item.code);
     // Route through activeContext if available
     if (this.windowState?.activeContext?.action) {
       this.windowState.activeContext.action(item.code, item.code);
@@ -343,7 +380,7 @@ export class WindowComponent implements OnChanges {
     if (this.windowState?.formDefinition) {
       const field = this.windowState.formDefinition.fields.find(f => f.name === event.name);
       if (field) {
-        (field as any)._currentValue = event.value;
+        field._currentValue = event.value;
         field.value = event.value;
       } else if (/\[\d+\]$/.test(event.name)) {
         // screen-array cell ('formonly.col[2]') — keep on a side map the
@@ -355,10 +392,49 @@ export class WindowComponent implements OnChanges {
     }
   }
 
+  /** OPTIONS COMMENT LINE 0 switches the comment line off */
+  get commentEnabled(): boolean {
+    return this.windowState?.lineOptions?.comment !== 0;
+  }
+
+  /**
+   * Vertical position of a text line. A row n>0 counts from the top of the window, n<0 from the
+   * bottom (-1 = last line); rows are 1-based as in Informix. Explicit OPTIONS ... LINE n is
+   * honoured exactly. Web defaults deliberately differ from the TUI (message line 2): the web
+   * toolbar is taller than one grid row and would cover it, so the three lines are stacked at
+   * the bottom - error last, message last-1, comment last-2.
+   */
+  linePos(kind: 'comment' | 'message' | 'error'): { [css: string]: string } {
+    const opt = this.windowState?.lineOptions?.[kind];
+    const row = opt ?? (kind === 'message' ? -2 : kind === 'comment' ? -3 : -1);
+    // The text lines use a smaller font than the 14px character grid, so em would drift:
+    // position them in grid pixels (row height = rowHeight x the window's 14px font).
+    const rowPx = this.rowHeight * 14;
+    return row > 0
+      ? { top: `${(row - 1) * rowPx}px` }
+      : { bottom: `${(-row - 1) * rowPx}px` };
+  }
+
+  messageStyleWithPos(): { [css: string]: string } {
+    return { ...this.linePos('message'), ...(this.windowState?.messageStyle || {}) };
+  }
+
+  errorStyleWithPos(): { [css: string]: string } {
+    return { ...this.linePos('error'), ...(this.windowState?.errorStyle || {}) };
+  }
+
   onFieldFocused(fieldName: string): void {
     // Update last focus field on active context
     if (this.windowState?.activeContext) {
       this.windowState.activeContext.lastFocusField = fieldName;
+    }
+
+    // COMMENTS attribute: the focused field's comment goes on the comment line (its own line,
+    // so a program's MESSAGE is untouched); a field without one clears it.
+    const win = this.windowState;
+    if (win) {
+      const f = win.formDefinition?.fields?.find(x => x.name === fieldName || x.colName === fieldName);
+      win.commentText = f?.attributes?.comments?.[0] || '';
     }
   }
 

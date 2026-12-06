@@ -1,14 +1,18 @@
 #!/bin/bash
 
 echo "runProgram.sh - 1=$1 2=$2" >> /tmp/runProgram.log
-AUBITDIR=/home/aubit4gl/aubit4glsrc
+# This directory (node/baseProgs), whatever the current directory is
+HERE=$(cd "$(dirname "$0")" && pwd)
+# Where Aubit is: the environment's AUBITDIR if the server passed one, else the tree this script lives in
+AUBITDIR=${AUBITDIR:-$(cd "$HERE/../.." && pwd)}
 export AUBITDIR
-export INFORMIXDIR=/home/informix
-export INFORMIXSERVER=ol_informix1210
+# Database client settings: from the environment; the defaults are the development server's
+export INFORMIXDIR=${INFORMIXDIR:-/home/informix}
+export INFORMIXSERVER=${INFORMIXSERVER:-ol_informix1210}
 
 export PATH=$PATH:$AUBITDIR/bin
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$AUBITDIR/lib:$INFORMIXDIR/lib:$INFORMIXDIR/lib/esql
-cd $AUBITDIR/node/baseProgs
+cd "$HERE"
 export A4GL_UI=${A4GL_UI:-JSON}
 export ALWAYSUSEXMLFORMS=N
 unset CALLERRHOOK
@@ -29,13 +33,13 @@ else
 	if [ $b != "." ]
 	then
 	
-		echo "Running $AUBITDIR/node/baseProgs/$1.4ae"  >> /tmp/baseProgs.log
+		echo "Running $HERE/$1.4ae"  >> /tmp/baseProgs.log
 		#env >>  /tmp/baseProgs.log
-		DBPATH="$DBPATH:$b" $AUBITDIR/node/baseProgs/$1.4ae
+		DBPATH="$DBPATH:$b" "$HERE/$1.4ae"
 	else
-		echo "Running $AUBITDIR/node/baseProgs/$1.4ae"  >> /tmp/baseProgs.log
+		echo "Running $HERE/$1.4ae"  >> /tmp/baseProgs.log
 		#env >>  /tmp/baseProgs.log
-		$AUBITDIR/node/baseProgs/$1.4ae
+		"$HERE/$1.4ae"
 	fi
 fi
 

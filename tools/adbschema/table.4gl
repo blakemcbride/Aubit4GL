@@ -18,7 +18,7 @@ define lv_sc record
 	coltype integer,
 	collength integer,
 	colno integer,
-	coldesc char(64)
+	coldesc char(512)
 end record
 
 define lv_i record 
@@ -46,11 +46,19 @@ define lv_i record
 end record
 define mv_located integer
 define mv_real_table char(64)
+define mv_at_n integer			# entries loaded from sysattrtypes for one collection/row column
+define mv_at_level array[200] of integer
+define mv_at_name array[200] of char(128)
+define mv_at_type array[200] of integer
+define mv_at_len array[200] of integer
+define mv_at_xtd array[200] of integer
+define mv_at_declared smallint
+define mv_json_tables integer	# -json: tables written so far (for commas)
+define mv_json_cols integer	# -json: columns written so far in the current table
 
 
 code
 // Fixed error: implicit declaration of function
-int aclfgl_aclfgl_byte_as_str (int n);
 endcode
 
 #main
@@ -58,6 +66,252 @@ endcode
 	#call dump_table("t_reg_docs",0,0,0)
 	#call dump_table("ss1",0,0,0)
 #end main
+
+################################################################################
+# -json output: {"database":"x","tables":[{"name":..,"owner":..,"type":"table|view","columns":[{"name":..,
+#   "type":"CHAR(15)","datatype":0,"length":15,"notnull":true}, ...]}, ...]}
+# "type" is the DDL type text (the same decoding as the CREATE TABLE output), "datatype"/"length" are the raw
+# syscolumns coltype/collength.
+################################################################################
+################################################################################
+# Type names for collection columns: SET / MULTISET / LIST / ROW(...) store their element types as a tree in
+# sysattrtypes (one row per node, in pre-order, with a nesting level). Atomic types are named by base_desc().
+################################################################################
+function base_desc(lv_t, lv_len, lv_xtd)
+define lv_t, lv_len, lv_xtd integer
+define lv_d char(128)
+
+	initialize lv_d to null
+	case lv_t
+		when 0 let lv_d="CHAR(",lv_len using "<<<<<<<",")"
+		when 1 let lv_d="SMALLINT"
+		when 2 let lv_d="INTEGER"
+		when 3 let lv_d="FLOAT"
+		when 4 let lv_d="SMALLFLOAT"
+		when 5 let lv_d="DECIMAL(",decode_decimal(lv_len),")"
+		when 6 let lv_d="SERIAL"
+		when 7 let lv_d="DATE"
+		when 8 let lv_d="MONEY(",decode_decimal(lv_len),")"
+		when 10 let lv_d="DATETIME ",decode_datetime(lv_len)
+		when 11 let lv_d="BYTE"
+		when 12 let lv_d="TEXT"
+		when 13 let lv_d="VARCHAR(",decode_varchar(lv_len) clipped,")"
+		when 14 let lv_d=decode_interval(lv_len) clipped
+		when 15 let lv_d="NCHAR(",lv_len using "<<<<<<<",")"
+		when 16 let lv_d="NVARCHAR(",lv_len using "<<<<<<<",")"
+		when 17 let lv_d="INT8"
+		when 18 let lv_d="SERIAL8"
+		when 43 let lv_d="LVARCHAR(",lv_len using "<<<<<<<",")"
+		when 45 let lv_d="BOOLEAN"
+		when 52 let lv_d="BIGINT"
+		when 53 let lv_d="BIGSERIAL"
+		otherwise
+			# named row / distinct / opaque types: look the name up by type id
+			if lv_xtd>0 then
+				select name into lv_d from sysxtdtypes where extended_id=lv_xtd
+			end if
+	end case
+	if lv_d is null then
+		let lv_d="UNKNOWN_TYPE_",lv_t using "<<<<<<"
+	end if
+	return lv_d
+end function
+
+
+# Append the sysattrtypes tree of extended type lv_xid to the mv_at_ arrays (pre-order, one row per node).
+function load_tree(lv_xid)
+define lv_xid integer
+
+	if mv_at_n>=190 then
+		return
+	end if
+	if not mv_at_declared then
+		prepare p_attr from "select levelno,fieldname,type,length,xtd_type_id from sysattrtypes where extended_id=? order by seqno"
+		declare c_attr cursor for p_attr
+		let mv_at_declared=1
+	end if
+	foreach c_attr using lv_xid into mv_at_level[mv_at_n+1],mv_at_name[mv_at_n+1],mv_at_type[mv_at_n+1],mv_at_len[mv_at_n+1],mv_at_xtd[mv_at_n+1]
+		let mv_at_n=mv_at_n+1
+		if mv_at_n>=200 then
+			exit foreach
+		end if
+	end foreach
+end function
+
+
+# Description of node i of a loaded tree whose last node is lv_end (recursive: SET(ROW(a INTEGER, b SET(...)))).
+# lv_root: the node is the root of its tree - its own NOT NULL flag belongs to whoever refers to the tree.
+function attr_desc(i, lv_end, lv_root)
+define i, lv_end, lv_root integer
+define lv_r char(512)
+define lv_part char(512)
+define lv_t integer
+define lv_nn char(10)
+define j, k, lv_base, lv_newend integer
+
+	let lv_t=mv_at_type[i]
+	let lv_nn=""
+	if lv_t>255 then
+		if lv_t-256<255 then
+			let lv_t=lv_t-256
+			let lv_nn=" NOT NULL"
+		end if
+	end if
+	if lv_root then
+		let lv_nn=""
+	end if
+
+	if lv_t<19 or lv_t>22 then
+		let lv_r=base_desc(lv_t, mv_at_len[i], mv_at_xtd[i]) clipped
+		let lv_r=lv_r clipped,lv_nn
+		return lv_r
+	end if
+
+	# An element that is itself an unnamed row/collection type is stored as a tree of its own
+	if mv_at_xtd[i]>0 and not lv_root then
+		let lv_base=mv_at_n+1
+		call load_tree(mv_at_xtd[i])
+		let lv_newend=mv_at_n
+		if lv_newend>=lv_base then
+			let lv_r=attr_desc(lv_base, lv_newend, 1)
+			let lv_r=lv_r clipped,lv_nn
+			return lv_r
+		end if
+	end if
+
+	case lv_t
+		when 19 let lv_r="SET("
+		when 20 let lv_r="MULTISET("
+		when 21 let lv_r="LIST("
+		otherwise let lv_r="ROW("
+	end case
+
+	# direct children: the following nodes one level deeper, skipping each child's own subtree
+	let j=i+1
+	let k=0
+	while j<=lv_end and mv_at_level[j]>mv_at_level[i]
+		if mv_at_level[j]=mv_at_level[i]+1 then
+			if k>0 then
+				let lv_r=lv_r clipped,", "
+			end if
+			let k=k+1
+			let lv_part=attr_desc(j, lv_end, 0)
+			if lv_t=22 and mv_at_name[j] is not null then
+				let lv_r=lv_r clipped,mv_at_name[j] clipped," ",lv_part clipped
+			else
+				let lv_r=lv_r clipped,lv_part clipped
+			end if
+		end if
+		let j=j+1
+	end while
+	let lv_r=lv_r clipped,")",lv_nn
+	return lv_r
+end function
+
+
+function collection_desc(lv_tabid, lv_colno)
+define lv_tabid, lv_colno integer
+define lv_xid integer
+
+	let mv_at_n=0
+	select extended_id into lv_xid from syscolumns where tabid=lv_tabid and colno=lv_colno
+	if lv_xid is null or sqlca.sqlcode!=0 then
+		return "UNKNOWN_COLLECTION"
+	end if
+	call load_tree(lv_xid)
+	if mv_at_n=0 then
+		return "UNKNOWN_COLLECTION"
+	end if
+	return attr_desc(1, mv_at_n, 0)
+end function
+
+
+function json_esc(lv_s)
+define lv_s char(520)
+define lv_r char(1100)
+define a, b, lv_len integer
+
+	let lv_len=length(lv_s)
+	let lv_r=" "
+	let b=1
+	for a=1 to lv_len
+		if lv_s[a]="\"" or lv_s[a]="\\" then
+			let lv_r[b]="\\"
+			let b=b+1
+		end if
+		let lv_r[b]=lv_s[a]
+		let b=b+1
+	end for
+	if b=1 then
+		return ""
+	end if
+	return lv_r[1,b-1]
+end function
+
+
+function json_table_start(lv_name, lv_owner, lv_tabtype)
+define lv_name, lv_owner char(128)
+define lv_tabtype char(1)
+define lv_str char(600)
+define lv_kind char(5)
+define lv_e1, lv_e2 char(1100)
+
+	if mv_json_tables>0 then
+		call outstr(",")
+	end if
+	let mv_json_tables=mv_json_tables+1
+	let mv_json_cols=0
+	let lv_kind="table"
+	if lv_tabtype="V" then
+		let lv_kind="view"
+	end if
+	let lv_e1=json_esc(lv_name)
+	let lv_e2=json_esc(lv_owner)
+	let lv_str="{\"name\":\"",lv_e1 clipped,"\",\"owner\":\"",lv_e2 clipped,"\",\"type\":\"",lv_kind clipped,"\",\"columns\":["
+	call outstr(lv_str)
+end function
+
+
+function json_column(lv_name, lv_desc, lv_ctype, lv_clen)
+define lv_name char(128)
+define lv_desc char(512)
+define lv_ctype, lv_clen integer
+define lv_str char(1400)
+define lv_d char(512)
+define lv_n char(5)
+define lv_dlen integer
+define lv_e1, lv_e2 char(1100)
+
+	# the DDL text ends with NOT NULL for non-nullable columns: split that off into its own field
+	let lv_n="false"
+	let lv_d=lv_desc
+	let lv_dlen=length(lv_d)
+	if lv_dlen>=8 then
+		if lv_d[lv_dlen-7,lv_dlen]="NOT NULL" then
+			let lv_n="true"
+			if lv_dlen>8 then
+				let lv_d=lv_d[1,lv_dlen-8]
+			else
+				let lv_d=" "
+			end if
+		end if
+	end if
+
+	if mv_json_cols>0 then
+		call outstr(",")
+	end if
+	let mv_json_cols=mv_json_cols+1
+	let lv_e1=json_esc(lv_name)
+	let lv_e2=json_esc(lv_d)
+	let lv_str="{\"name\":\"",lv_e1 clipped,"\",\"type\":\"",lv_e2 clipped,"\",\"datatype\":",lv_ctype using "<<<<<&",",\"length\":",lv_clen using "<<<<<<<<&",",\"notnull\":",lv_n clipped,"}"
+	call outstr(lv_str)
+end function
+
+
+function json_table_end()
+	call outstr("]}")
+end function
+
 
 ################################################################################
 function dump_table(lv_t,lv_systables,lv_prefix_idx,lv_no_owner)
@@ -146,7 +400,9 @@ define lv_len integer
 
 	
 	if sqlca.sqlcode=100 then
-		DISPLAY "Table ",lv_t clipped," not found"
+		if get_mode()!=3 then
+			DISPLAY "Table ",lv_t clipped," not found"
+		end if
 		return
 	end if
 	
@@ -197,14 +453,16 @@ define lv_len integer
 			call outstr(lv_str)
 			call outstr(" ")
 		else
-			call dump_synonym_fileschema(lv_t,lv_fulldb, lv_stname);
+			if get_mode()=1 then
+				call dump_synonym_fileschema(lv_t,lv_fulldb, lv_stname);
+			end if
 		end if
 	
 		RETURN
 	END IF
 	
 	
-	IF lv_st.tabtype="V" and get_mode()!=1  THEN
+	IF lv_st.tabtype="V" and get_mode()!=1 and get_mode()!=3 THEN
 		SELECT collength into lv_len FROM syscolumns,systables where tabname=lv_sysviews_name and colname="viewtext"
 		let lv_q1="SELECT viewtext,seqno FROM ",lv_sysviews_name clipped," WHERE tabid=",lv_st.tabid," ORDER BY seqno"
 		prepare p_sv from  lv_q1
@@ -234,7 +492,7 @@ endcode
 	
 	
 	
-	IF lv_st.tabtype="T" OR (lv_st.tabtype="V" and get_mode()=1) THEN
+	IF lv_st.tabtype="T" OR (lv_st.tabtype="V" and (get_mode()=1 or get_mode()=3)) THEN
 		# Generate out CREATE TABLE line
 	
 		if get_mode()=0 then
@@ -258,6 +516,10 @@ endcode
 		end if
 		
 		
+		if get_mode()=3 then
+			call json_table_start(lv_t, lv_st.owner, lv_st.tabtype)
+		end if
+
  		let lv_q1=" select colname,coltype,collength,colno,'' from ",
 				lv_syscolumns_name clipped," where tabid=",lv_st.tabid ," order by colno"
 		prepare p_scols from lv_q1
@@ -332,7 +594,15 @@ endcode
 				when 15 let lv_sc.coldesc="NCHAR(",lv_sc.collength using "<<<<<<<",")"," ",lv_nn
 				when 16 let lv_sc.coldesc="NVARCHAR(",lv_sc.collength using "<<<<<<<",")"," ",lv_nn
 				when 17 let lv_sc.coldesc="INT8"," ",lv_nn
+				when 18 let lv_sc.coldesc="SERIAL8"," ",lv_nn
+				when 19 let lv_sc.coldesc=collection_desc(lv_st.tabid,lv_sc.colno)
+				when 20 let lv_sc.coldesc=collection_desc(lv_st.tabid,lv_sc.colno)
+				when 21 let lv_sc.coldesc=collection_desc(lv_st.tabid,lv_sc.colno)
+				when 22 let lv_sc.coldesc=collection_desc(lv_st.tabid,lv_sc.colno)
+				when 43 let lv_sc.coldesc="LVARCHAR(",lv_sc.collength using "<<<<<<<",")"," ",lv_nn
+				when 45 let lv_sc.coldesc="BOOLEAN"," ",lv_nn
 				when 52 let lv_sc.coldesc="BIGINT"," ",lv_nn
+				when 53 let lv_sc.coldesc="BIGSERIAL"," ",lv_nn
 	#Andrej mod
 				#This is just a hack to allow us to retrive Informix sys* tables info
 				#and is higly unlikely to be used in 4GL code anyway
@@ -357,20 +627,31 @@ endcode
 				#display "sqlca.sqlcode=",sqlca.sqlcode, " searching for  select name from sysxtdtypes where type=",lv_sc.coltype
 			
 					#whenever error stop
-					if get_mode()=0 then
+					if get_mode()=0 or get_mode()=3 then
 						if  lv_sc.coldesc is null then
-							DISPLAY "INVALID DATATYPE: ",lv_sc.coltype
-							exit program 1
+							# Don't stop the whole dump for one column type we cannot name: keep the column
+							# (its name is what tools like editors need) and say what we could not decode.
+							let lv_sc.coldesc="UNKNOWN_TYPE_",lv_sc.coltype using "<<<<<<"
+						end if
+						if get_mode()=3 and lv_sc.coldesc="lvarchar" then
+							let lv_sc.coldesc="lvarchar(",lv_sc.collength using "<<<<<<<",")"," ",lv_nn
 						end if
 					else
 						let lv_sc.coldesc=" "
 					end if
 			end case
+			if get_mode()=3 then
+				call json_column(lv_sc.colname, lv_sc.coldesc, lv_sc.coltype, lv_sc.collength)
+			end if
 			let lv_str="   ",lv_sc.colname clipped," ",lv_sc.coldesc
 		end foreach
 		
 	
 	
+		if get_mode()=3 then
+			call json_table_end()
+		end if
+
 		if get_mode()=0 then
 			if lv_str!=" " then 
 				call outstr(lv_str) 

@@ -1,3 +1,4 @@
+#include <stdarg.h>
 #define DONTINCLUDEJSONLIB
 
 
@@ -167,6 +168,78 @@ int b;
 }
 
 
+
+/* JSON for a COLOR ... WHERE expression. It always tests the field it belongs to, so a field reference
+   means "this field's current content". Returns 0 when the output would not fit. */
+static int cj_put(char *out, size_t cap, const char *fmt, ...)
+{
+	va_list ap;
+	size_t l = strlen(out);
+	int n;
+	va_start(ap, fmt);
+	n = vsnprintf(out + l, cap - l, fmt, ap);
+	va_end(ap);
+	return n >= 0 && (size_t)n < cap - l;
+}
+
+static int cj_str(char *out, size_t cap, const char *v)
+{
+	if (!cj_put(out, cap, "\"")) return 0;
+	for (; *v; v++) {
+		int ok;
+		if (*v == '"' || *v == '\\') ok = cj_put(out, cap, "\\%c", *v);
+		else if ((unsigned char)*v < 32) ok = cj_put(out, cap, "\\u%04x", *v);
+		else ok = cj_put(out, cap, "%c", *v);
+		if (!ok) return 0;
+	}
+	return cj_put(out, cap, "\"");
+}
+
+static int cj_expr(t_expression *e, char *out, size_t cap)
+{
+	int a;
+	if (!e) return cj_put(out, cap, "null");
+	switch (e->itemtype) {
+	case ITEMTYPE_INT: return cj_put(out, cap, "{\"t\":\"int\",\"v\":%d}", (int)e->u_expression_u.intval);
+	case ITEMTYPE_CHAR: return cj_put(out, cap, "{\"t\":\"str\",\"v\":") && cj_str(out, cap, e->u_expression_u.charval) && cj_put(out, cap, "}");
+	case ITEMTYPE_SPECIAL: return cj_put(out, cap, "{\"t\":\"special\",\"v\":") && cj_str(out, cap, e->u_expression_u.special) && cj_put(out, cap, "}");
+	case ITEMTYPE_FIELD: return cj_put(out, cap, "{\"t\":\"field\"}");
+	case ITEMTYPE_ODDLINE: return cj_put(out, cap, "{\"t\":\"odd\"}");
+	case ITEMTYPE_EVENLINE: return cj_put(out, cap, "{\"t\":\"even\"}");
+	case ITEMTYPE_NOT: return cj_put(out, cap, "{\"t\":\"not\",\"e\":") && cj_expr(e->u_expression_u.notexpr, out, cap) && cj_put(out, cap, "}");
+	case ITEMTYPE_LIST:
+		if (!cj_put(out, cap, "{\"t\":\"list\",\"v\":[")) return 0;
+		for (a = 0; a < (int)e->u_expression_u.listy.listy_len; a++) {
+			if (a && !cj_put(out, cap, ",")) return 0;
+			if (!cj_expr(e->u_expression_u.listy.listy_val[a].listx, out, cap)) return 0;
+		}
+		return cj_put(out, cap, "]}");
+	case ITEMTYPE_COMPLEX:
+		return cj_put(out, cap, "{\"t\":\"cmp\",\"op\":") && cj_str(out, cap, e->u_expression_u.complex_expr->comparitor)
+			&& cj_put(out, cap, ",\"a\":") && cj_expr(e->u_expression_u.complex_expr->item1, out, cap)
+			&& cj_put(out, cap, ",\"b\":") && cj_expr(e->u_expression_u.complex_expr->item2, out, cap) && cj_put(out, cap, "}");
+	default: return cj_put(out, cap, "null");
+	}
+}
+
+/* ,"colors":[{"c":N},{"c":N,"when":{...}}]: c is colour 0-7 plus the attribute bits; the first entry whose condition holds wins */
+static void colors_json(struct struct_scr_field *fprop, char *buff, size_t cap)
+{
+	int i;
+	size_t keep = strlen(buff);
+	if (!fprop->colours.colours_len) return;
+	if (!cj_put(buff, cap, ",\"colors\":[")) { buff[keep] = 0; return; }
+	for (i = 0; i < (int)fprop->colours.colours_len; i++) {
+		struct u_expression *we = fprop->colours.colours_val[i].whereexpr;
+		int plain = we && we->itemtype == ITEMTYPE_INT && we->u_expression_u.intval == 1;
+		if (!((i == 0 || cj_put(buff, cap, ","))
+			&& cj_put(buff, cap, "{\"c\":%ld", (long)fprop->colours.colours_val[i].colour)
+			&& (plain || !we || (cj_put(buff, cap, ",\"when\":") && cj_expr(we, buff, cap)))
+			&& cj_put(buff, cap, "}"))) { buff[keep] = 0; return; }
+	}
+	if (!cj_put(buff, cap, "]")) buff[keep] = 0;
+}
+
 void get_attribs(struct_form *f, int attr_no, char *buff,int mode,int metric_no) {
 struct struct_scr_field *fprop;
 char smbuff[20000];
@@ -219,6 +292,7 @@ if (mode==1) { // the label/button/field itself
 		if (A4GL_has_bool_attribute(fprop, FA_B_DOWNSHIFT)) { strcat(buff, ",\"shift\":\"down\""); }
 	}
 	if (A4GL_has_bool_attribute(fprop, FA_B_AUTONEXT)) { strcat(buff, ",\"autoNext\":true"); }
+	colors_json(fprop, buff, 2000);
 	if (A4GL_has_str_attribute(fprop, FA_S_ACTION)) { sprintf(smbuff, ",\"action\":\"%s\"", xml_escape(A4GL_get_str_attribute (fprop, FA_S_ACTION))); strcat(buff,smbuff);}
 	if (A4GL_has_str_attribute(fprop, FA_S_IMAGE)) { sprintf(smbuff, ",\"image\":\"%s\"", xml_escape(A4GL_get_str_attribute (fprop, FA_S_IMAGE))); strcat(buff,smbuff);}
 	if (A4GL_has_str_attribute(fprop, FA_S_JUSTIFY)) { sprintf(smbuff, ",\"justify\":\"%s\"", xml_escape(A4GL_get_str_attribute (fprop, FA_S_JUSTIFY))); strcat(buff,smbuff);}
@@ -1049,6 +1123,7 @@ if (layout->id && strlen(layout->id )) {
 		if (A4GL_has_bool_attribute(fprop, FA_B_DOWNSHIFT)) { strcat(buff, ",\"shift\":\"down\""); }
 	}
 	if (A4GL_has_bool_attribute(fprop, FA_B_AUTONEXT)) { strcat(buff, ",\"autoNext\":true"); }
+	colors_json(fprop, buff, 2000);
 	if (A4GL_has_str_attribute(fprop, FA_S_ACTION)) { sprintf(smbuff, ",\"action\":\"%s\"", xml_escape(A4GL_get_str_attribute (fprop, FA_S_ACTION))); strcat(buff,smbuff);}
 	if (A4GL_has_str_attribute(fprop, FA_S_JUSTIFY)) { sprintf(smbuff, ",\"justify\":\"%s\"", xml_escape(A4GL_get_str_attribute (fprop, FA_S_JUSTIFY))); strcat(buff,smbuff);}
 	if (A4GL_has_str_attribute(fprop, FA_S_IMAGE)) { sprintf(smbuff, ",\"image\":\"%s\"", xml_escape(A4GL_get_str_attribute (fprop, FA_S_IMAGE))); strcat(buff,smbuff);}

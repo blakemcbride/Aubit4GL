@@ -52,15 +52,13 @@ extern "C"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-/* Generated code carries CODE blocks written by hand, and those reach for the
- * POSIX basics - usleep and friends - as readily as for the C ones above.
- * Without this they were implicitly declared, which gcc 14 rejects.
- *
- * Not guarded on HAVE_UNISTD_H: the generated-code header chain does not pull
- * in a4gl_incl_config.h, so that symbol is never defined here. Every platform
- * this builds for - Linux, macOS, WSL2, MinGW-w64, FreeBSD - provides the
- * header. */
-#include <unistd.h>
+/* Deliberately NOT <unistd.h>: it declares dup, read, write, close, link,
+ * access and friends, and a 4GL module or GLOBALS variable of that name is
+ * then a C redeclaration, so programs that had always compiled stopped
+ * compiling (a variable called 'dup' or 'read' is ordinary 4GL).
+ * A CODE block that calls usleep and the like includes <unistd.h> itself -
+ * see tools/test/clock.4gl. A4GL_MARK_SCOPE=Y prefixes the variable names if
+ * a program would rather have the header than the plain names. */
 //#include "a4gl_expr.h"
 #include "a4gl_incl_4gldef.h"
 #include "a4gl_4gl_callable.h"

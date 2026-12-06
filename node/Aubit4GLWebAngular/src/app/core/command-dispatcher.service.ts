@@ -1,6 +1,7 @@
 import { Injectable, Injector, Type } from '@angular/core';
 import { Envelope, Command, Application } from '../shared/models';
 import { ApplicationService } from './application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * Base interface for command handlers
@@ -44,7 +45,7 @@ export class CommandDispatcherService {
     private injector: Injector,
     private applicationService: ApplicationService
   ) {
-    console.log('[CommandDispatcher] Service initialized');
+    log.debug('[CommandDispatcher] Service initialized');
   }
 
   /**
@@ -54,7 +55,7 @@ export class CommandDispatcherService {
    * @param envelope ENVELOPE packet from server
    */
   async dispatchEnvelope(envelope: Envelope): Promise<void> {
-    console.log('[CommandDispatcher] Dispatching envelope:', {
+    log.debug('[CommandDispatcher] Dispatching envelope:', {
       id: envelope.ID,
       execGuid: envelope.EXECUID,
       commandCount: envelope.commands.length
@@ -63,7 +64,7 @@ export class CommandDispatcherService {
     // Get or create application for this envelope
     let app = this.applicationService.getApplication(envelope.EXECUID);
     if (!app) {
-      console.log('[CommandDispatcher] Creating new application for:', envelope.EXECUID);
+      log.debug('[CommandDispatcher] Creating new application for:', envelope.EXECUID);
       app = this.applicationService.createApplication(envelope);
     }
 
@@ -77,7 +78,7 @@ export class CommandDispatcherService {
       (command as any)._envelopeID = envelope.ID;
 
       try {
-        console.log(`[CommandDispatcher] Processing command ${i + 1}/${envelope.commands.length}:`, command.type);
+        log.debug(`[CommandDispatcher] Processing command ${i + 1}/${envelope.commands.length}:`, command.type);
         await this.dispatchCommand(app, command);
         this.stats.commandsProcessed++;
       } catch (error) {
@@ -94,7 +95,7 @@ export class CommandDispatcherService {
       }
     }
 
-    console.log('[CommandDispatcher] Envelope processing complete');
+    log.debug('[CommandDispatcher] Envelope processing complete');
   }
 
   /**
@@ -180,7 +181,7 @@ export class CommandDispatcherService {
    */
   private async loadHandler(commandType: string): Promise<void> {
     try {
-      console.log(`[CommandDispatcher] Loading handler for: ${commandType}`);
+      log.debug(`[CommandDispatcher] Loading handler for: ${commandType}`);
 
       // Static import map for Webpack bundling
       // Webpack requires explicit file paths, can't use dynamic template strings
@@ -289,7 +290,7 @@ export class CommandDispatcherService {
       this.handlers.set(commandType, handler);
       this.stats.handlersCached++;
 
-      console.log(`[CommandDispatcher] Handler loaded: ${commandType} (${this.stats.handlersCached} cached)`);
+      log.debug(`[CommandDispatcher] Handler loaded: ${commandType} (${this.stats.handlersCached} cached)`);
 
     } catch (error) {
       // Handler module doesn't exist or failed to load
@@ -389,7 +390,7 @@ export class CommandDispatcherService {
    * Register a handler manually (for testing or special cases)
    */
   registerHandler(commandType: string, handler: CommandHandler): void {
-    console.log(`[CommandDispatcher] Manually registering handler: ${commandType}`);
+    log.debug(`[CommandDispatcher] Manually registering handler: ${commandType}`);
     this.handlers.set(commandType.toUpperCase(), handler);
     this.stats.handlersCached++;
   }
@@ -424,7 +425,7 @@ export class CommandDispatcherService {
    * Clear all handlers (for testing)
    */
   clearHandlers(): void {
-    console.log('[CommandDispatcher] Clearing all handlers');
+    log.debug('[CommandDispatcher] Clearing all handlers');
     this.handlers.clear();
     this.loadingHandlers.clear();
     this.stats.handlersCached = 0;

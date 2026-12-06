@@ -1,7 +1,9 @@
+import { inheritedLineOptions } from '../shared/utils/line-options';
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command, WindowState } from '../shared/models';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * ProgramStartupHandler - Creates main screen window via ApplicationService.
@@ -30,7 +32,7 @@ export class ProgramstartupHandler implements CommandHandler {
       if (e && (e.name === 'DBDATE' || e.NAME === 'DBDATE')) {
         app.dbDate = String(e.value ?? e.VALUE ?? '');
         if (this.applicationService) this.applicationService.dbDate = app.dbDate;
-        console.log('[ProgramStartupHandler] DBDATE =', app.dbDate);
+        log.debug('[ProgramStartupHandler] DBDATE =', app.dbDate);
       }
     }
 
@@ -40,6 +42,7 @@ export class ProgramstartupHandler implements CommandHandler {
       x: 0, y: 0, width: 80, height: 24,
       visible: true, border: false, isMainScreen: true,
       formLine: app.options?.formLine || 3,
+      lineOptions: inheritedLineOptions(app),
       menuLine: app.options?.menuLine || 1,
       messageLine: 23, promptLine: 0
     };
@@ -52,7 +55,7 @@ export class ProgramstartupHandler implements CommandHandler {
     }
     app.currentWindow = '_screen';
 
-    console.log('[ProgramStartupHandler] Created _screen window for:', programName);
+    log.debug('[ProgramStartupHandler] Created _screen window for:', programName);
   }
 
   private formatProgramName(name: string): string {

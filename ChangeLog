@@ -1,4 +1,125 @@
 ---------------------------
+Tue Oct  6 09:48:16 PM BST 2026
+---------------------------
+1.8.2 Released
+---------------------------
+	2026-10  mikeaubury
+	
+		* vscode/aubit4gl/: VS Code extension (0.3.0, prebuilt .vsix in the
+		  tree) - diagnostics from the compiler, fgllint findings, completion
+		  (including record columns and SQL), rename/references, quick fixes,
+		  formatter, call graph (fglcalltree), form preview and designer, database
+		  view and Run SQL, a gdb-based debugger, "Run in Web UI", and a language
+		  server (lsp/) for other editors. See vscode/aubit4gl/README.md.
+	
+		* compilers/4glc/, compilers/fcompile/: Parser-state hooks for editors -
+		  A4GL_COMPLETE_FILE lists the tokens valid at the end of a partial file,
+		  A4GL_EXPECTED_TOKENS=Y adds "expected: ..." to syntax errors. fgllint
+		  and fglcalltree are now part of the default build. 4glc depends on
+		  libLEX_NULL and libLEX_WRITE so a clean make produces them.
+	
+		* lib/liblex/lex_esqlc/compile_c.c: INCLINES=yes emitted no #line
+		  directives for a program without GLOBALS (suppress_lines leaked), and
+		  multi-line generated declarations sat under one #line so later lines
+		  were numbered N+1, N+2 - breakpoints landed in the function prologue.
+		  The function epilogue is now attributed to the END line.
+	
+		* compilers/4glc/expr_munging.c: No DIFFCOMP lint for FLOAT/SMALLFLOAT
+		  compared with an integer or another float.
+	
+		* tools/adbschema/: -json output, and complete type names (nested
+		  collection types were missing).
+	
+		* lib/liblex/lex_esqlc/binding.c, lib/libesql/helper_funcs.ec: With
+		  LEXTYPE=EC, LVARCHAR and SERIAL8 host variables were declared as
+		  "<<notset:...>>" (esqlc: syntax error on '<'). LVARCHAR is now a char
+		  buffer. INT8/SERIAL8 values were always read and written as NULL: esqlc
+		  makes an int8 host variable a 12 byte ifx_int8_t, Aubit's int8 is a
+		  64 bit integer and the copy assigned one to the other. They are now
+		  converted through ifx_int8cvasc/ifx_int8toasc.
+	
+		* lib/libpacker/formxml/formjson.c: fcompile -json emits COLOR
+		  attributes, including WHERE conditions, as an expression tree.
+	
+		* lib/libui/ui_json/, node/: Web UI - authenticated startProgram, session
+		  resume after a disconnect, login rate limit and CSP, a connection
+		  banner, busy indicator, windowed DISPLAY ARRAY, field attributes
+		  (UPSHIFT/DOWNSHIFT, PICTURE, FORMAT, DEFAULT, REQUIRED, INCLUDE,
+		  AUTONEXT, COLOR ... WHERE), separate comment line and OPTIONS lines,
+		  ON KEY and ON ACTION as toolbar buttons, ERROR/MESSAGE ATTRIBUTE colours
+		  (the driver never popped the attribute), and a developer-only server
+		  (node/server-dev.js: loopback, secret required) used by the extension.
+		  An end-to-end browser suite covers it (cd node; npm test).
+	
+		* tools/odbctest/odbctest.c: --with-unixodbc failed to build with gcc 14
+		  - SQLDescribeCol and SQLGetData were passed 32 bit UDWORD/SDWORD
+		  pointers where ODBC 3 wants SQLULEN/SQLLEN (64 bit), and the trace
+		  file option was a pointer cast to a 32 bit integer.
+		  Also tools/odbctest/Makefile.in built the unixODBC and iODBC test
+		  programs even with --without-unixodbc: it tested @HAVE_UNIXODBC@ against
+		  "no", but configure sets 0 or 1.
+	
+		* incl/Makefile-common.in: JABBERBUILD (and the iksemel flags) were
+		  substituted by configure but never written to the generated makefile,
+		  so the root Makefile saw it empty - not "no" - and built the jabber
+		  plug-in on every machine; without iksemel.h that stopped "make all".
+	
+		* m4/aubit_lists.m4, configure: libUI_XMLJSON.so was built but never
+		  installed ("make install" copies the plug-ins named in ALL_PLUGINS and
+		  UI_XMLJSON was not among them), so it had to be copied by hand.
+	
+		* m4/aubit_lists.m4: Also install libPACKER_FORMJSON.so (fcompile -json
+		  loads it, so an installed tree could not compile forms for the web UI)
+		  and libUI_TUI_wide.so.
+	
+		* Makefile: "make clean.makefiles" (distclean) deleted the committed,
+		  hand-written lib/liblex/lex_4gl/Makefile.
+	
+		* etc/containers/: the AlmaLinux build now installs unixODBC, checks that
+		  every plug-in that was built was installed, and that fcompile -json
+		  works from the installed tree.
+	
+		* lib/liblex/lex_esqlc/compile_c.c, tools/4glpc/4glpc.4gl: IMPORT INFORMIX C
+		  FUNCTION generated a call to the C function with no declaration, which
+		  gcc 14 rejects, and old-style C in CODE blocks (no return type, no
+		  prototypes) is rejected too. The import is now declared (without a
+		  prototype, so f() and f(int) definitions both agree) and 4glpc turns
+		  implicit-int, implicit-function-declaration, int-conversion and
+		  incompatible-pointer-types back into warnings for the generated C;
+		  A4GL_C_STRICT=Y restores the errors.
+	
+		* tools/4glpc/a4gl_project.c, 4glpc.4gl, docs/aubit4gl_json.txt: aubit4gl.json,
+		  a project file listing programs and their modules (globs, shared sets,
+		  modules from several directories). "4glpc -P program" compiles and links a
+		  program from it (4glpc hands over to the new a4gl_project, which resolves
+		  the modules and runs 4glpc again); "4glpc --list-programs" lists them.
+		  The VS Code extension (0.4.x) uses the same file and rules.
+
+		* tools/4glpc/a4gl_project.c, docs/aubit4gl_json.txt: a program in
+		  aubit4gl.json may list "forms" (.per files, same globs, sets and
+		  exclusions as modules); "4glpc -P program" compiles them with the
+		  program. The VS Code extension (0.4.2) builds, debugs and runs them
+		  (Run in Web UI also compiles them with fcompile -json).
+
+		* tools/4glpc/a4gl_project.c, docs/aubit4gl_json.txt: aubit4gl.json
+		  programs may also list "c" (C sources and objects), "libs" (-l names,
+		  options, or .a/.so/.dll files) and "embedForms" (forms compiled into the
+		  program with fcompile -c). tools/asql/aubit4gl.json now describes the
+		  generic asql completely.
+
+		* tools/*/aubit4gl.json: project files for asql (asql, runform), adbschema,
+		  misql, sqlmetrics, aupscol, a4gl, 4glide, 4glunit, afinderr, adbload,
+		  loadmap, quickguide and 4glpc, taken from their Makefiles; each builds
+		  with "4glpc -P name". tools/4glpc/a4gl_project.c: a relative -f path
+		  (-f dir/aubit4gl.json) was resolved from / instead of the current
+		  directory.
+	
+		* Makefile, tools/project/bump: "make bump" (or "make bump VERSION=1.9")
+		  bumps the version - build number or a new version, ChangeLog release
+		  header, regenerated configure. It replaces the CVS-era "build" target
+		  and commits nothing.
+
+---------------------------
 Tue Sep  1 09:23:51 AM BST 2026
 ---------------------------
 1.8.1 Released

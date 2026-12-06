@@ -1,0 +1,17 @@
+database formonly
+screen
+{
+  Code  : [f1        ]
+  Y/N   : [f2]
+  Phone : [f3           ]
+  Today : [f4        ]
+  Amount: [f5       ]
+}
+end
+attributes
+f1 = formonly.code type char, upshift, required, autonext, color = blue where f1 = "ZZ", color = red, comments = "Enter the item code";
+f2 = formonly.yn type char, upshift, include = (Y,N), default = "N";
+f3 = formonly.phone type char, picture = "###-###-####", comments = "Phone: it's ###-###-####";
+f4 = formonly.dt type date, default = today;
+f5 = formonly.amt type decimal(8,2), format = "-####&.&&";
+end

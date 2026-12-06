@@ -936,7 +936,7 @@ exact_numeric_type:
         | KW_DATE {strcpy($<str>$,"DATE");
  			add_feature("DDL_DATE"); }
 	| INTEGER {strcpy($<str>$,"INTEGER");}
-	| INTEGER8 {strcpy($<str>$,"INTEGER8");}
+	| INTEGER8 {strcpy($<str>$,"INT8"); add_feature("DDL_INT8");}
 	| SMALLINT {strcpy($<str>$,"SMALLINT");}
 	| NCHAR {strcpy($<str>$,"NCHAR"); add_feature("DDL_NCHAR");}
 	| NCHAR OPEN_BRACKET length CLOSE_BRACKET {SPRINTF1($<str>$,"NCHAR(%s)",$<str>3); add_feature("DDL_NCHAR");}

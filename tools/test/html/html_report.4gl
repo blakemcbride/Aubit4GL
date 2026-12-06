@@ -6,6 +6,12 @@
 #
 ########################################################################
 
+code
+/* for unlink() in cgi_unlink() below - the generated-code headers do not
+   include this one, so that a 4GL variable can be called read or close */
+#include <unistd.h>
+endcode
+
 database test1 
 
 globals "ahtmllib.4gl"

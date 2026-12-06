@@ -1,6 +1,7 @@
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
+import { log } from '../shared/utils/log';
 
 /**
  * CLEARFORM Command Handler
@@ -26,7 +27,7 @@ export class ClearformHandler implements CommandHandler {
         const form = app.forms.get(win.formName);
         if (!form) return;
 
-        console.log(`[ClearformHandler] Clearing form ${form.name} (defaults: ${toDefaults})`);
+        log.debug(`[ClearformHandler] Clearing form ${form.name} (defaults: ${toDefaults})`);
 
         form.fields.forEach(f => {
             // Reset value

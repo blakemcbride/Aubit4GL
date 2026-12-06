@@ -1420,7 +1420,7 @@ A4GLPDFREP_A4GL_pdf_set_column (void *vrep)
     /* if (rep->col_no==pdf_metric (1,'c', rep)) needn+=pdf_metric (1,'c', rep); */
 
 #ifdef DEBUG // {{{
-    A4GL_debug ("needn=%ld", needn);
+    A4GL_debug ("needn=%f", needn);
 #endif // }}}
 
     if (needn > 0)
@@ -1430,7 +1430,7 @@ A4GLPDFREP_A4GL_pdf_set_column (void *vrep)
         rep->col_no += needn;
 
 #ifdef DEBUG // {{{
-        A4GL_debug ("Colno increased by %d", needn);
+        A4GL_debug ("Colno increased by %f", needn);
 #endif // }}}
 
     }

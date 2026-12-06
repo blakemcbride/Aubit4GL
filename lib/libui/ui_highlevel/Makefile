@@ -104,7 +104,7 @@ ifeq "${NON_PEDANTIC_OK}" "1"
 	CFLAGS_4GLC 	:=$(CFLAGS_4GLC:%-pedantic=%)
 endif
 
-ifeq "${GTKBUILD}" "yes"
+ifeq "${GTK2BUILD}" "yes"
 	ALL				+=${PLUGINDIR}/libUI_HL_GTK${SO_EXT}
 endif
 

@@ -3,6 +3,7 @@ import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
 import { SetHelpFileHandler } from './sethelpfile.handler';
+import { log } from '../shared/utils/log';
 
 /**
  * SHOWHELP Command Handler
@@ -33,7 +34,7 @@ export class ShowHelpHandler implements CommandHandler {
   async handle(app: Application, command: Command): Promise<void> {
     const helpid = command.attributes?.['helpid'] || command.attributes?.['HELPID'];
 
-    console.log('[ShowHelpHandler] SHOWHELP command received:', {
+    log.debug('[ShowHelpHandler] SHOWHELP command received:', {
       helpid
     });
 
@@ -46,7 +47,7 @@ export class ShowHelpHandler implements CommandHandler {
     const helpFilePrefix = SetHelpFileHandler.getHelpFilePrefix();
     const helpUrl = `/${helpFilePrefix}/${helpid}.html`;
 
-    console.log('[ShowHelpHandler] Loading help from:', helpUrl);
+    log.debug('[ShowHelpHandler] Loading help from:', helpUrl);
 
     // Create help dialog window
     this.createHelpWindow(helpUrl, helpid);
@@ -145,6 +146,6 @@ export class ShowHelpHandler implements CommandHandler {
     // Add to body
     document.body.appendChild(dialogDiv);
 
-    console.log('[ShowHelpHandler] Help window created');
+    log.debug('[ShowHelpHandler] Help window created');
   }
 }

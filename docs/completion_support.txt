@@ -1,0 +1,48 @@
+4glc completion support (A4GL_COMPLETE_FILE)
+============================================
+
+An editor can ask the compiler's parser "which tokens may come next here?".
+
+  A4GL_LEXTYPE=NULL A4GL_ERRFILE=- A4GL_COMPLETE_FILE=/tmp/out.json 4glc partial.4gl
+
+The input must END at the cursor (the editor cuts it). When the lexer reaches end of input the parser has just asked for
+the next token; dump_expected_tokens() (compilers/4glc/lexer.c) then writes, one JSON object per line, and exits 0:
+
+  {"state":175,"errors":0}                    parser state; errors = how many errors were reported before the end
+  {"class":"identifier"}                      an operand class is acceptable: identifier, integer, number, string,
+                                              sql_text, user_type, datatype_name, object
+  {"token":"KW_IF","words":["IF"]}            a keyword (or punctuation) acceptable here, as the lexer spells it
+
+The data is the per-state table in rules/generated/states_optimised.c (built by mk_states_c from bison's XML report,
+see mk_states_c.in for why the parser's own yypact tables are not used). A token is "acceptable" when the LALR
+lookahead set of the state contains it, which includes tokens reachable through default reductions.
+
+If errors > 0 the parser recovered from an error before reaching the end of input and the state cannot be trusted.
+Inside SQL statements the lexer returns raw SQL text, so only SQL_TEXT is reported; the editor handles SQL itself.
+
+Used by vscode/aubit4gl (src/expected.js, src/runner.js expectedTokens).
+
+Forms (fcompile)
+----------------
+The form compiler has the same hook, in compilers/fcompile/screen.lex (<<EOF>> rule + form_dump_expected_tokens):
+
+  A4GL_COMPLETE_FILE=/tmp/out.json fcompile partial.per
+
+The output format is the same, except that "words" holds the keyword's spelling and the state numbers are the form
+grammar's. Spellings come from complete_spell.h, generated from the rules of screen.lex:
+
+  cd compilers/fcompile && sh gen_complete_spell.sh > complete_spell.h
+
+Rerun that after adding a keyword to screen.lex (the generated file is committed so a build needs no extra step).
+errors counts a4gl_form_yyerror() calls (fcompile.c) before the end of input.
+
+Syntax error messages (A4GL_EXPECTED_TOKENS)
+--------------------------------------------
+With A4GL_EXPECTED_TOKENS=Y a syntax error also says what the parser would have accepted:
+
+  | syntax error (5) - expected: to, using, and, clipped, cm, in, inches, is not null, is null, like (and 34 more)
+
+A4GL_expected_tokens_text() (compilers/4glc/lexer.c) uses the same per-state table: operand classes in words ("a name",
+"a number", "a string"), then up to 10 keywords - structural words (end, else, elif, otherwise, when, then, do, to, into,
+from, by, using, where) first, the rest alphabetical - and the number left out. It is opt-in so existing tools that parse
+the error text are not affected.

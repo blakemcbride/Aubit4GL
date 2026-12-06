@@ -22,7 +22,7 @@ make api.headers       # regenerate the plugin API headers from the .spec files 
 make install           # installs to --prefix
 ```
 
-- `configure.ac` and `m4/aubit_*.m4` replaced the old 11.5k-line `configure.in`. After editing either, run plain `autoconf` to regenerate `configure`. Don't use `autoreconf -ivf`: `-f` overwrites `etc/config/config.guess`, `config.sub` and `install-sh`. Every `m4/*.m4` file must be `m4_include`d from `configure.ac`; plain `autoconf` does not pick them up otherwise. Run `autoconf -f` after changing `tools/project/version` or `build`, which autoconf does not track. `configure` asks on a terminal whether to send a one-line build report (`m4/aubit_usage_report.m4`): pass `--disable-usage-report` or set `DO_NOT_TRACK=1` in scripted runs. `BUILD_MODERNIZATION/PLAN.md` and `LOG.md` record the rewrite: Linux, macOS, MinGW-w64 and FreeBSD are supported, and AIX, HP-UX, Solaris, Cygwin, CORBA, SAP DB and Ingres were dropped. Only Linux x86_64 has been tested.
+- `configure.ac` and `m4/aubit_*.m4` replaced the old 11.5k-line `configure.in`. After editing either, run plain `autoconf` to regenerate `configure`. Don't use `autoreconf -ivf`: `-f` overwrites `etc/config/config.guess`, `config.sub` and `install-sh`. Every `m4/*.m4` file must be `m4_include`d from `configure.ac`; plain `autoconf` does not pick them up otherwise. Run `autoconf -f` after changing `tools/project/version` or `build`, which autoconf does not track; `make bump` changes the version and does this. `configure` asks on a terminal whether to send a one-line build report (`m4/aubit_usage_report.m4`): pass `--disable-usage-report` or set `DO_NOT_TRACK=1` in scripted runs. `BUILD_MODERNIZATION/PLAN.md` and `LOG.md` record the rewrite: Linux, macOS, MinGW-w64 and FreeBSD are supported, and AIX, HP-UX, Solaris, Cygwin, CORBA, SAP DB and Ingres were dropped. Only Linux x86_64 has been tested.
 - The C is pre-C23 (it uses `int (*f)()` prototypes, for example), so configure adds `-std=gnu17` to every compile. GCC 14+ turns incompatible pointer types into errors; fix the types rather than suppressing the error. In the ODBC code, lengths and indicators must be `SQLLEN`/`SQLULEN` (8 bytes on LP64), not `SQLINTEGER`/`SDWORD`.
 - git doesn't keep empty directories, so any rule that writes into a generated directory has to `mkdir -p` it first.
 - The root `Makefile` is written by hand, not generated. It includes `incl/Makefile-common`, which `configure` generates from `incl/Makefile-common.in`. Subdirectories have their own `Makefile` or `Makefile.in`.
@@ -38,6 +38,14 @@ The C side has no unit-test suite. To check a change, compile and run 4GL progra
 ```sh
 export AUBITDIR=$PWD PATH=$AUBITDIR/bin:$PATH LD_LIBRARY_PATH=$AUBITDIR/lib:$LD_LIBRARY_PATH
 aubit 4glpc hello.4gl -o hello   # `aubit` is the wrapper for every Aubit tool
+```
+
+The REST and VS Code parts do have tests, which need a built tree and `AUBITDIR` (tests that need a database are skipped unless it is named in the environment):
+
+```sh
+node --test tools/rest/test/rest.test.js
+(cd vscode/aubit4gl && npm ci && npm test)
+(cd node && npm ci && npm test)            # also needs the Angular app built, Chrome and setuid_runner
 ```
 
 There are sample programs in `tools/test/`, including `hello.4gl` and `regression/`. `make test.install` builds and runs the installed examples. Runtime behaviour comes from `etc/aubitrc`, read from `/etc/opt/aubit4gl` and then from `$AUBITDIR/etc`, and environment variables override it: `A4GL_UI` (TUI/CONSOLE/JSON/…), `A4GL_SQLTYPE` (pg8, nosql, …), `A4GL_LEXTYPE`, `A4GL_DBDATE`.
@@ -58,10 +66,14 @@ make -C lib/liblex/lex_cs                                             # C# gener
 Plugin families, each a subdirectory per implementation:
 - `lib/libui/`: screen I/O. `ui_curses` (TUI), `ui_console`, `ui_highlevel`, `ui_xml`, and `ui_json`. `ui_json` speaks the wire protocol used by the `node/` web clients and by the .NET runtime.
 - `lib/libsql/`: database drivers (postgresql, mysql, odbc, esqlc/Informix, nosql, schema_in_file).
-- `lib/liblex/`: compiler code generators, chosen by `A4GL_LEXTYPE`. `lex_c` emits C, `lex_esqlc` emits ESQL/C (`EC`), `lex_cs` emits C# (`CSNEW`), and `lex_write` (`WRITE`) dumps the parsed module to a `.dat` file.
+- `lib/liblex/`: compiler code generators, chosen by `A4GL_LEXTYPE`. `lex_c` emits C, `lex_esqlc` emits ESQL/C (`EC`), `lex_cs` emits C# (`CSNEW`), `lex_write` (`WRITE`) dumps the parsed module to a `.dat` file, and `lex_null` (`NULL`) checks the source and writes nothing (used by editors, see `docs/check_only_compile.txt`).
 - `lib/libform`, `libmenu`, `libpacker`, `libmsg`, `librpc`, `libexdata`, `liblogical` (logical reports → TXT/CSV/PDF/HTML).
 - `lib/extra_libs/`: optional libraries callable from 4GL (string, file, channel, pcre, smtp, …).
 
 **Compiler pipeline.** `compilers/4glc` holds the parser. Its bison grammar is put together from the `compilers/4glc/rules/*.rule` and `*.reqd` fragments by `make -C compilers/4glc/rules`, which writes `rules/generated/y.tab.c`. Edit the `.rule` files, never the generated grammar. The parser builds a module tree whose types are defined as XDR specs in `common/dataio/*.x` (`fgl.x`, `form_x.x`, `report.x`, …). `compilers/xgen` generates the C structs and serialisers for those trees, and `common/dataio` builds them into `libDATA_*.so`. The tree is then passed to the `A4GL_LEXTYPE` generator plugin. `4glpc` (`tools/4glpc`, itself written in 4GL) drives the whole chain: 4GL → C/EC → C compiler → link against `libaubit4gl`. Other compilers in `compilers/`: `fcompile` (forms), `ace` (ACE reports), `helpcompile`, `menus`, `pcode`.
+
+**Editor and service tooling.** `vscode/aubit4gl` (extension and language server, plain JavaScript) gets its information from the compilers: `A4GL_COMPLETE_FILE` and `A4GL_EXPECTED_TOKENS` (`compilers/4glc/lexer.c`), `A4GL_ERRFILE` (`lib/libaubit4gl/errfile.c`), `fgllint`, `fglcalltree`, `adbschema -json` and `fcompile -json`. Its debugger reads the runtime's `fgldecimal` and `struct_dtime` from memory (`src/vartypes.js`), so a change to those structs has to be made there too. `tools/4glpc/a4gl_project.c` implements `4glpc -P` (`aubit4gl.json`); it is hand-written C in a directory of generated C. `tools/rest` and `lib/libaubit4gl/rest_server.c` serve 4GL functions over HTTP.
+
+**Upstream.** Mike Aubury still develops Aubit4GL in SVN (`https://svn.code.sf.net/p/aubit4gl/aubit4gl_code/aubit4glsrc/trunk`). This repository began at r13105 and has been merged up to r13223. To merge later work, do a 3-way merge with r13223 as the base, converting CRLF to LF.
 
 **.NET back end.** Compiling to C# takes two passes. `4glpc -t WRITE` writes the module definitions, `fglproto` collects them into `prototypes.unl`, and then `4glpc -t CSNEW` with `CFUNCSFILE=funcs` generates the code. The runtime (`dotnet/src/Aubit4GL.Runtime`) must keep zero package references, and a test enforces this. Its first priority is behaving exactly like the C runtime. The fidelity probes in `dotnet/fidelity/` run the same program through both runtimes and diff the results. When the two disagree, the C runtime is the reference.

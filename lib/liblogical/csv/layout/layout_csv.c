@@ -241,7 +241,7 @@ GtkWidget *table;
 		printf("No space to place label\n");
 		return;
 	  }
-	LastLabel=NextLabel;
+	LastLabel=(GtkLabel *)NextLabel;
       if (type == 0)
 	{
 	  char buff[255];

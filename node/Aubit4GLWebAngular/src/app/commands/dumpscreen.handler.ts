@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * DUMPSCREEN Command Handler
@@ -30,7 +31,7 @@ export class DumpScreenHandler implements CommandHandler {
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[DumpScreenHandler] DUMPSCREEN command received');
+    log.debug('[DumpScreenHandler] DUMPSCREEN command received');
 
     // Modern approach using Screen Capture API
     try {
@@ -64,7 +65,7 @@ export class DumpScreenHandler implements CommandHandler {
               navigator.clipboard.write([
                 new ClipboardItem({ 'image/png': blob })
               ]).then(() => {
-                console.log('[DumpScreenHandler] Screen captured to clipboard');
+                log.debug('[DumpScreenHandler] Screen captured to clipboard');
               }).catch(err => {
                 console.error('[DumpScreenHandler] Failed to copy to clipboard:', err);
               });

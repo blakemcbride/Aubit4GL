@@ -90,7 +90,7 @@ int A4GL_fill_array_columns_mk2(int mx, char *arr1, int szarr1, char *arr2, int 
 
 extern HENV henv;
 extern HDBC hdbc;
-static SQLLEN outlen[512];
+static SQLLEN outlen[512];	/* SQLBindCol's StrLen_or_Ind: 8 bytes on LP64 */
 
 #define chk_rc(rc,stmt,call) A4GL_chk_rc_full(rc,(void *)stmt,call,__LINE__,__FILE__)
 

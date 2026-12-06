@@ -42,7 +42,7 @@ const evId = (name, field) => {
     return e ? String(e.ID) : null;
 };
 
-socket.on('connect', () => socket.emit('startProgram', { program: 'fgldemo/fgldemo', username: 'aubit4gl' }));
+socket.on('connect', () => require('./login').login('fgldemo/fgldemo').then(token => socket.emit('startProgram', { token }), e => { console.error(e.message); process.exit(1); }));
 
 socket.on('command', env => {
     const cmds = (env.commands || []).filter(c => c);

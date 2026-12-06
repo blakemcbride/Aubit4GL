@@ -15,7 +15,7 @@ upshift (char *a)
   int i;
   static char buff[256];
   strcpy (buff, a);
-  for (i = 0; i < strlen (buff); i++)
+  for (i = 0; i < (int) strlen (buff); i++)
     {
       buff[i] = a4gl_toupper (buff[i]);
     }
@@ -34,7 +34,7 @@ downshift (char *a)
   int i;
   static char buff[256];
   strcpy (buff, a);
-  for (i = 0; i < strlen (buff); i++)
+  for (i = 0; i < (int) strlen (buff); i++)
     {
       buff[i] = a4gl_tolower (buff[i]);
     }
@@ -62,7 +62,7 @@ char *expr_get_variable_usage_as_string (struct variable_usage *var_usage) {
         if (var_usage->subscripts.subscripts_len) {
                 int a;
                 strcat(buff, "[");
-                for (a=0;a<var_usage->subscripts.subscripts_len;a++) {
+                for (a=0;a<(int) var_usage->subscripts.subscripts_len;a++) {
                         if(a) strcat(buff, ",");
                         strcat(buff, expr_as_string_when_possible(var_usage->subscripts.subscripts_val[a]));
                 }

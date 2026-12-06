@@ -1,0 +1,29 @@
+{
+  "programs": {
+    "sqlmetrics": {
+      "main": "sqlmetrics.4gl",
+      "modules": [
+        "sqlmetrics.4gl",
+        "load.4gl",
+        "purge.4gl",
+        "main.4gl",
+        "analyze.4gl",
+        "report.4gl",
+        "audit.4gl",
+        "../asql/filehand.4gl",
+        "../asql/generic_db.4gl",
+        "../../lib/extra_libs/pick/pick.4gl"
+      ],
+      "embedForms": [
+        "sqls.per",
+        "sqlerr.per",
+        "sqldeta.per",
+        "splash.per",
+        "purge.per",
+        "purge2.per",
+        "audit.per",
+        "../../lib/extra_libs/pick/pick{10,20,38,78}.per"
+      ]
+    }
+  }
+}

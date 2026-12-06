@@ -1,0 +1,33 @@
+The developer web server (node/server-dev.js)
+=============================================
+
+NOT FOR PRODUCTION. It exists so an editor can run the program you are editing in the web UI without a login.
+
+server-dev.js is a copy of server-angular.js (keep the two in step by hand) with the user authentication replaced:
+
+  * it will not start without A4GL_DEV_SECRET (16+ characters) and refuses NODE_ENV=production;
+  * it listens on 127.0.0.1 only, for the web page AND for the program callback port; a non-loopback HOST is refused;
+  * no PAM, no setuid_runner: registry programs run directly, as the user who started the server, with that user's rights;
+  * /auth/login accepts only { program, devSecret } with devSecret equal to A4GL_DEV_SECRET (wrong attempts count toward the
+    login throttle); the secret reaches the browser in the URL the editor opens:
+        http://127.0.0.1:PORT/login?autologin=1&program=NAME&secret=...
+    the login page (Angular) asks GET /services/dev-mode - which only this server answers - and signs in by itself; it removes
+    the secret from the address bar at once;
+  * A4GL_DEV_PROGRAMS_FILE names a JSON file listing extra programs: [{"name","path","cwd","env","args"}] (absolute paths of
+    executables; names of letters, digits, . - _). The file is re-read on every request. Those programs are listed together with
+    baseProgs/applications.json (their paths are not disclosed to the browser).
+
+Manual use:
+
+    A4GL_DEV_SECRET=$(head -c 24 /dev/urandom | base64 | tr -d '/+=') \
+    A4GL_DEV_PROGRAMS_FILE=/tmp/progs.json PORT=8081 CALLBACK_PORT=1235 node server-dev.js
+
+The VS Code extension does all of this for you ("Aubit 4GL: Run in Web UI"): it builds the program, starts the server on free
+ports with a random secret, writes the registry and opens the signed-in URL in the Simple Browser (or your browser). It needs
+the server's Node modules (npm install in node/) and the Angular app built (npx ng build in node/Aubit4GLWebAngular).
+
+Tested by node/tools/dev-server-test.js (part of npm test): refusals at start-up, login with and without the secret, a registry
+program really running, single-use tokens, loopback-only listening, and the auto sign-in in a real browser.
+
+Note for production servers: server-angular.js still listens for program callbacks (CALLBACK_PORT, default 1234) on ALL
+interfaces; consider binding it to 127.0.0.1 there as well.

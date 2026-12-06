@@ -1,0 +1,10 @@
+{
+  "programs": {
+    "quickguide": {
+      "main": "quickguide.4gl",
+      "modules": [
+        "quickguide.4gl"
+      ]
+    }
+  }
+}

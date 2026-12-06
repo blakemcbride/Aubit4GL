@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * RESETSTATE Command Handler
@@ -32,7 +33,7 @@ export class ResetStateHandler implements CommandHandler {
   async handle(app: Application, command: Command): Promise<void> {
     const siotype = command.attributes?.['siotype'] || command.attributes?.['SIOTYPE'] || '';
 
-    console.log('[ResetStateHandler] Resetting application state:', { siotype });
+    log.debug('[ResetStateHandler] Resetting application state:', { siotype });
 
     // Clear all contexts
     if (app.contexts) {
@@ -64,7 +65,7 @@ export class ResetStateHandler implements CommandHandler {
       }
     });
 
-    console.log('[ResetStateHandler] Application state reset complete');
+    log.debug('[ResetStateHandler] Application state reset complete');
   }
 
   private cleanupContext(context: any): void {

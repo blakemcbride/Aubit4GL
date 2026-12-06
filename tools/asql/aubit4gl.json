@@ -1,0 +1,49 @@
+{
+  "programs": {
+    "asql": {
+      "main": "asql.4gl",
+      "modules": [
+        "asql.4gl",
+        "connection_menu.4gl",
+        "menus.4gl",
+        "database.4gl",
+        "main_menu.4gl",
+        "query.4gl",
+        "session.4gl",
+        "table.4gl",
+        "execute.4gl",
+        "paginate.4gl",
+        "cedit.4gl",
+        "filehand.4gl",
+        "load.4gl",
+        "form.4gl",
+        "tools.4gl",
+        "user_menu.4gl",
+        "report.4gl",
+        "generic.4gl",
+        "generic_db.4gl",
+        "../../lib/extra_libs/pick/pick.4gl"
+      ],
+      "c": [
+        "dir.c",
+        "simple_parse.c",
+        "lex.asql_yy.c"
+      ],
+      "embedForms": [
+        "splash.per",
+        "../../lib/extra_libs/pick/pick{10,20,38,78}.per"
+      ],
+      "output": "asql_g.4ae"
+    },
+    "runform": {
+      "main": "runforms/runform.4gl",
+      "modules": [
+        "runforms/runform.4gl",
+        "runforms/globals.4gl",
+        "runforms/dbi.4gl",
+        "../../lib/extra_libs/file_curl/libfile.4gl",
+        "runforms/list.4gl"
+      ]
+    }
+  }
+}

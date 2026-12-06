@@ -1,0 +1,71 @@
+#!/bin/sh
+# Bump the Aubit version.
+#
+#   tools/project/bump            build number + 1            (1.8.2 -> 1.8.3)
+#   tools/project/bump -v 1.9     new version, build 0        (1.8.x -> 1.9.0)
+#   options: -n  leave ChangeLog alone     -r  do not run autoconf
+#
+# The version is tools/project/version "." tools/project/build. It is baked into the generated configure (and from there
+# into libaubit4gl.so.<version>, plugins-<version>/, the rpm spec ...), so after changing it:
+#   * configure is regenerated here (autoconf -f: the version files are not tracked as dependencies, so a plain autoconf or
+#     autoreconf would leave the old version in place) and must be committed with the two version files and the ChangeLog,
+#   * every tree must be CLEANED and re-configured: make distclean; ./configure ...; make
+# Nothing is committed or tagged by this script.
+set -e
+cd "$(dirname "$0")"
+ROOT=$(cd ../.. && pwd)
+version=$(cat version)
+build=$(cat build)
+newversion=$version
+changelog=yes
+reconf=yes
+while getopts "v:nr" o; do
+	case $o in
+		v) newversion=$OPTARG ;;
+		n) changelog=no ;;
+		r) reconf=no ;;
+		*) sed -n '2,8p' "$0"; exit 2 ;;
+	esac
+done
+case "$newversion" in
+	[0-9]*.[0-9]*) ;;
+	*) echo "bump: version must look like 1.9 (got '$newversion')"; exit 2 ;;
+esac
+if [ "$newversion" = "$version" ]; then
+	newbuild=$((build + 1))
+else
+	newbuild=0
+fi
+echo "$newversion" > version
+echo "$newbuild" > build
+new="$newversion.$newbuild"
+echo "Aubit version $version.$build -> $new"
+
+if [ "$changelog" = yes ] && [ -f "$ROOT/ChangeLog" ]; then
+	# the entries written since the last release sit above the newest release header; this header goes above them
+	{
+		printf -- '---------------------------\n'
+		date +"%a %b %e %I:%M:%S %p %Z %Y"
+		printf -- '---------------------------\n%s Released\n---------------------------\n' "$new"
+		cat "$ROOT/ChangeLog"
+	} > "$ROOT/ChangeLog.new"
+	mv "$ROOT/ChangeLog.new" "$ROOT/ChangeLog"
+	echo "ChangeLog: added the '$new Released' header (check that the entries below it are the ones in this release)"
+fi
+
+if [ "$reconf" = yes ] && [ -z "$NOAUTORECONF" ]; then
+	if command -v autoconf >/dev/null 2>&1; then
+		(cd "$ROOT" && autoconf -f) && echo "configure regenerated"
+	else
+		echo "WARNING: autoconf not found - install autoconf 2.71+ and run it in $ROOT before committing"
+	fi
+fi
+
+cat <<MSG
+
+Next:
+  git diff tools/project ChangeLog           # check
+  git commit -m "Version $new" tools/project/version tools/project/build ChangeLog configure
+  make distclean; ./configure ...; make      # EVERY tree: the version is part of the library and plug-in names
+  (to tag: git tag - not done here)
+MSG

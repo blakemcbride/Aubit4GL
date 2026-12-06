@@ -85,14 +85,10 @@ int aclfgl_ddeconnect (char *progname, char *ddemessage);
 void aclfgl_ddefinishall (void);
 char *aclfgl_ddepeek (char *progname, char *ddemessage, char *ddecommand);
 //void aclfgl_fgl_winmessage (char *windowTitle, char *message, char *iconType);
-int aclfgl_fgl_keysetlabel (int n) ;
 char *aclfgl_fgl_strtosend (char *str);
 int aclfgl_winexecwait (char *exec_string);
 int aclfgl_winexec (char *exec_string);
 int aclfgli_show_help (int a);
-int aclfgl_fgl_scr_size (int n);
-int aclfgl_fgl_setkeylabel (int n);
-int aclfgl_fgl_dialog_setkeylabel (int n);
 
 void A4GL_log_error (int lineno, char *fname, int mstatus);
 

@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * REPORTPAUSE Command Handler
@@ -29,7 +30,7 @@ export class ReportpauseHandler implements CommandHandler {
   async handle(app: Application, command: Command): Promise<void> {
     const cmd = command as any;
     const text = String(cmd.Data ?? cmd.data ?? '');
-    console.log('[ReportpauseHandler] report pause:', text);
+    log.debug('[ReportpauseHandler] report pause:', text);
     const windowName = app.currentWindow;
     if (windowName && this.appService) {
       this.appService.setWindowMessage(app, windowName, text);

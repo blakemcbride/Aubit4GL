@@ -3,6 +3,7 @@ import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
 import { SetMenuHandler } from './setmenu.handler';
+import { log } from '../shared/utils/log';
 
 /**
  * GETMENU Command Handler
@@ -31,12 +32,12 @@ export class GetMenuHandler implements CommandHandler {
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[GetMenuHandler] GETMENU command received');
+    log.debug('[GetMenuHandler] GETMENU command received');
 
     // Note: In actual implementation, would need reference to SetMenuHandler instance
     // For now, just log the request
     // In practice, menu state would be managed by menu system
 
-    console.log('[GetMenuHandler] Current menu state would be returned to program');
+    log.debug('[GetMenuHandler] Current menu state would be returned to program');
   }
 }

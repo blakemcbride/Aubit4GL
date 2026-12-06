@@ -1,0 +1,33 @@
+DATABASE stores7
+SCREEN
+{
+[CustomerMaintenanceForm]
+
+Customer Number: [f000               ]  (Display Only)
+First Name:      [f001               ]
+Last Name:       [f002               ]
+Company:         [f003               ]
+Address Line 1:  [f004               ]  
+
+Address Line 2:  [f005               ]
+City:            [f006               ]  
+State:           [a001          ]  
+Zip Code:        [f007               ] [x001      ]
+Phone:           [f008               ]
+}
+TABLES
+customer
+ATTRIBUTES
+f000 = customer.customer_num, NOENTRY;
+f001 = customer.fname, config={"cls":"Blah"};
+f002 = customer.lname;
+f003 = customer.company;
+f004 = customer.address1,  config={ "height":40}, widget="textarea";
+f005 = customer.address2;
+f006 = customer.city;
+a001 = customer.state, UPSHIFT;
+f007 = customer.zipcode ;
+f008 = customer.phone;
+button x001=formonly.btn, text="Show Map", action=OpenWindow;
+label CustomerMaintenanceForm=formonly.lbl, config={ "html": "<h4>Customer Maintenance Form</h4>"};
+end

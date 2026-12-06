@@ -1,45 +1,50 @@
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
+import { ApplicationService } from '../core/application.service';
 
 /**
- * OPTIONS Command Handler
- * Direct port from ExtJS: node/Aubit4GLWeb/app/Commands/Options.js
- * 
- * Logic:
- * currentApplication.options[optionsDecode(d._type)] = d.value
- * if (optionsDecode(d._type) == "MenuLine") {
- *   var scr = currentApplication.windows["screen"]
- *   if (scr) { scr.setMenuLine(d.value) }
- * }
- * 
- * Exact match of ExtJS logic (10 lines)
+ * OPTIONS Command Handler  (OPTIONS MESSAGE LINE n, COMMENT LINE n, FORM LINE n ...)
+ *
+ * Real payload: {"type":"OPTIONS","OPTION":"F","VALUE":3}. The option letter is
+ * CASE-SENSITIVE (lib/libui/ui_curses/newpanels.c, set_option_value_for_current_window):
+ *   C comment line   E error line   F form line   M menu line   m message line   P prompt line
+ * Other letters (keys, wrap mode, attributes) are kept in app.options only.
+ *
+ * Line options apply to the current window and are remembered in app.options so that
+ * windows opened afterwards inherit them.
  */
+const NAMES: Record<string, string> = {
+  C: 'commentLine', E: 'errorLine', F: 'formLine', M: 'menuLine', m: 'messageLine', P: 'promptLine',
+};
+
 export class OptionsHandler implements CommandHandler {
-  init(injector: Injector): void {}
+  private appService?: ApplicationService;
 
-  async handle(app: Application, command: Command): Promise<void> {
-    // The option name and value reach us under different keys depending on
-    // which runtime plug-in and which server path produced them:
-    //   libUI_JSON sends OPTION/VALUE directly;
-    //   the XML path is lowercased by the server, and its TYPE becomes _type.
-    // Accept all of them so the client works against any runtime version.
-    const a = command.attributes ?? {};
-    const rawType = a['OPTION'] ?? a['option'] ?? a['_type'];
-    const value = a['VALUE'] ?? a['value'];
-
-    const decodedType = this.optionsDecode(rawType);
-    (app.options as any)[decodedType] = value;
-    if (decodedType === 'MenuLine') {
-      const scr = app.windows.get('screen');
-      if (scr && 'setMenuLine' in scr) {
-        (scr as any).setMenuLine(value);
-      }
+  init(injector: Injector): void {
+    try {
+      this.appService = injector.get(ApplicationService as any) as ApplicationService;
+    } catch (e) {
+      console.warn('[OptionsHandler] ApplicationService not available:', e);
     }
   }
 
-  private optionsDecode(option: string): string {
-    // Simple pass-through or basic decoding
-    return option?.toLowerCase() || '';
+  async handle(app: Application, command: Command): Promise<void> {
+    // OPTION/VALUE come directly from libUI_JSON; the legacy XML path lowercases and uses _type.
+    const a = command.attributes ?? {};
+    const letter = String(a['OPTION'] ?? a['option'] ?? a['_type'] ?? '');
+    const raw = a['VALUE'] ?? a['value'];
+    const value = parseInt(String(raw), 10);
+    const name = NAMES[letter];
+    if (!name || isNaN(value)) {
+      (app.options as any)[letter] = raw;     // keys, wrap mode, ...: just remembered
+      return;
+    }
+    (app.options as any)[name] = value;
+    if (name === 'commentLine' || name === 'messageLine' || name === 'errorLine') {
+      const key = name === 'commentLine' ? 'comment' : name === 'messageLine' ? 'message' : 'error';
+      app._lineOptions = { ...app._lineOptions, [key]: value };
+    }
+    this.appService?.applyLineOption(app, app.currentWindow, name, value);
   }
 }

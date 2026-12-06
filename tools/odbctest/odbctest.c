@@ -139,6 +139,16 @@
 #endif
 
 
+/* ODBC 3 drivers (unixODBC, iODBC 3.x) declare the precision of SQLDescribeCol and the indicator of SQLGetData as
+   SQLULEN/SQLLEN, which are 64 bit on a 64 bit system; UDWORD/SDWORD are 32 bit there, and gcc 14 rejects the pointers. */
+#if defined (UNIXODBC) || (defined (IODBC) && defined (ODBCVER) && ODBCVER >= 0x0300)
+typedef SQLULEN COL_ULEN;
+typedef SQLLEN COL_LEN;
+#else
+typedef UDWORD COL_ULEN;
+typedef SDWORD COL_LEN;
+#endif
+
 #define MAXCOLS		32
 
 
@@ -261,7 +271,7 @@ DB_Connect (char *connStr)
   if (status != SQL_SUCCESS && status != SQL_SUCCESS_WITH_INFO)
     return -1;
 
-  SQLSetConnectOption (hdbc, SQL_OPT_TRACEFILE, (UDWORD) "\\SQL.LOG");
+  SQLSetConnectOption (hdbc, SQL_OPT_TRACEFILE, (COL_ULEN) "\\SQL.LOG");
 
   connected = 1;
 
@@ -385,8 +395,8 @@ DB_Test ()
   short colNum;
   char colName[50];
   short colType;
-  UDWORD colPrecision;
-  SDWORD colIndicator;
+  COL_ULEN colPrecision;
+  COL_LEN colIndicator;
   short colScale;
   short colNullable;
   UDWORD totalRows;

@@ -24,12 +24,12 @@
 # | contact licensing@aubit.com                                           |
 # +----------------------------------------------------------------------+
 #
-# $Id: compile_c.c 13024 2026-08-31 17:38:44Z mikeaubury $
+# $Id: compile_c.c 13222 2026-12-06 17:20:28Z mikeaubury $
 # @TODO - Remove rep_cond & rep_cond_expr from everywhere and replace
 # with struct expr_str equivalent
 */
 #ifndef lint
-static char const module_id[] __attribute__((unused)) = "$Id: compile_c.c 13024 2026-08-31 17:38:44Z mikeaubury $";
+static char const module_id[] __attribute__((unused)) = "$Id: compile_c.c 13222 2026-12-06 17:20:28Z mikeaubury $";
 #endif
 /**
  * @file
@@ -431,6 +431,196 @@ get_current_module_name_clean(void)
   if (ptr)
     *ptr = 0;
   return buff;
+}
+
+/*MARK_SCOPE (or MARK_SCOPE_MODULE) renames top level variables by scope -
+  G_x for globals, M_x (or M_<module>_x) for module variables and L_x for
+  locals - so a 4GL name cannot collide with something C already declares
+  (eg. a module variable called dup, read or close). The declaration and
+  every use must get their name from here or the two drift apart.
+  System variables (status, sqlca, int_flag...) live in the library, so
+  they keep their own names.*/
+static char *
+scoped_variable_name(char *name, enum e_scope escope, int is_system)
+{
+  static char buff[2000];
+  int by_module;
+
+  if (is_system)
+    return name;
+  by_module = A4GL_isyes(acl_getenv("MARK_SCOPE_MODULE"));
+  if (!by_module && !A4GL_isyes(acl_getenv("MARK_SCOPE")))
+    return name;
+
+  switch (escope)
+  {
+  case E_SCOPE_IMPORTED_GLOBAL:
+  case E_SCOPE_EXPORTED_GLOBAL:
+    SPRINTF1(buff, "G_%s", name);
+    return buff;
+  case E_SCOPE_MODULE:
+    if (by_module)
+    {
+      SPRINTF2(buff, "M_%s_%s", get_current_module_name_clean(), name);
+    }
+    else
+    {
+      SPRINTF1(buff, "M_%s", name);
+    }
+    return buff;
+  case E_SCOPE_LOCAL:
+    SPRINTF1(buff, "L_%s", name);
+    return buff;
+  default:
+    return name;
+  }
+}
+
+/*A use only knows the scope it was found in, so look the variable up to see
+  whether it is one of the system ones. Those are all imported globals.*/
+static int
+usage_is_system_variable(struct variable_usage *u)
+{
+  struct variable_list *vl;
+
+  if (u->escope != E_SCOPE_IMPORTED_GLOBAL)
+    return 0;
+  vl = &current_module->imported_global_variables.variables;
+  if (u->variable_id < 0 || u->variable_id >= (int)vl->variables.variables_len)
+    return 0;
+  return local_is_system_variable(vl->variables.variables_val[u->variable_id]);
+}
+
+/*The C name for the first (top level) part of a variable usage*/
+char *
+usage_variable_name(struct variable_usage *u)
+{
+  return scoped_variable_name(u->variable_name, u->escope, usage_is_system_variable(u));
+}
+
+static int
+is_c_ident_char(char c)
+{
+  return isalnum((unsigned char)c) || c == '_';
+}
+
+/*Does 'code' use 'name' as a variable - a whole word that is not a struct
+  member (after a '.' or '->')?*/
+static int
+code_uses_variable(char *code, char *name)
+{
+  char *p = code;
+  int l = strlen(name);
+
+  while ((p = strstr(p, name)) != 0)
+  {
+    if ((p == code || !is_c_ident_char(p[-1])) && !is_c_ident_char(p[l]))
+    {
+      char *q = p;
+      while (q > code && (q[-1] == ' ' || q[-1] == '\t'))
+        q--;
+      if (!(q > code && q[-1] == '.') && !(q > code + 1 && q[-1] == '>' && q[-2] == '-'))
+        return 1;
+    }
+    p += l;
+  }
+  return 0;
+}
+
+static int
+variable_list_has(struct variable_list *vl, char *name)
+{
+  int a;
+  if (vl == 0)
+    return 0;
+  for (a = 0; a < (int)vl->variables.variables_len; a++)
+  {
+    if (strcmp(vl->variables.variables_val[a]->names.names.names_val[0].name, name) == 0)
+      return 1;
+  }
+  return 0;
+}
+
+static void
+print_code_aliases_for(char *code, struct variable_list *vl, struct variable_list *shadowed_by, int define)
+{
+  int a;
+  if (vl == 0)
+    return;
+  for (a = 0; a < (int)vl->variables.variables_len; a++)
+  {
+    struct variable *v = vl->variables.variables_val[a];
+    char *name = v->names.names.names_val[0].name;
+    char *scoped;
+
+    if (v->var_data.variable_type == VARIABLE_TYPE_ASSOC || variable_list_has(shadowed_by, name))
+      continue;
+    scoped = scoped_variable_name(name, v->escope, local_is_system_variable(v));
+    if (strcmp(scoped, name) == 0 || !code_uses_variable(code, name))
+      continue;
+    if (define)
+      printc("#define %s %s", name, scoped);
+    else
+      printc("#undef %s", name);
+  }
+}
+
+/*The C name for a variable the generator only knows by name (an identifier in
+  the command, not a variable usage) - OPEN FORM names its FORM variable that
+  way. Look it up to find the scope, so MARK_SCOPE renames it in step with its
+  declaration. Not found means it is not one of ours, so leave it alone.*/
+char *
+scoped_name_for_identifier(char *name)
+{
+  struct variable_list *lists[4];
+  int a, b;
+
+  lists[0] = current_entry_variables;
+  lists[1] = &current_module->module_variables.variables;
+  lists[2] = &current_module->exported_global_variables.variables;
+  lists[3] = &current_module->imported_global_variables.variables;
+
+  for (a = 0; a < 4; a++)
+  {
+    if (lists[a] == 0)
+      continue;
+    for (b = 0; b < (int)lists[a]->variables.variables_len; b++)
+    {
+      struct variable *v = lists[a]->variables.variables_val[b];
+      if (strcmp(v->names.names.names_val[0].name, name) == 0)
+        return scoped_variable_name(name, v->escope, local_is_system_variable(v));
+    }
+  }
+  return name;
+}
+
+/*A CODE block is hand written C, so it names 4GL variables the way they were
+  written in the 4GL. While MARK_SCOPE is renaming them, alias each variable the
+  block mentions for the length of the block (define=1 before it, 0 after).
+  Only the block sees the aliases, so the generated code keeps the protection.*/
+void
+print_code_block_aliases(char *code, int define)
+{
+  struct variable_list *locals = 0;
+
+  if (!A4GL_isyes(acl_getenv("MARK_SCOPE")) && !A4GL_isyes(acl_getenv("MARK_SCOPE_MODULE")))
+    return;
+  switch (current_entry->met_type)
+  {
+  case E_MET_REPORT_DEFINITION:
+  case E_MET_PDF_REPORT_DEFINITION:
+  case E_MET_MAIN_DEFINITION:
+  case E_MET_FUNCTION_DEFINITION:
+    locals = current_entry_variables;
+    break;
+  default: /* module level - there are no locals */
+    break;
+  }
+
+  print_code_aliases_for(code, locals, 0, define);
+  print_code_aliases_for(code, &current_module->module_variables.variables, locals, define);
+  print_code_aliases_for(code, &current_module->exported_global_variables.variables, locals, define);
+  print_code_aliases_for(code, &current_module->imported_global_variables.variables, locals, define);
 }
 
 void print_copy_status_not_sql(int l)
@@ -3245,6 +3435,8 @@ get_bottom_level_variable_name(expr_str *e)
     A4GL_assertion(1, "Expecting a VARIABLE_USAGE");
   }
 
+  if (u->next == 0)
+    return usage_variable_name(u);
   while (u->next)
     u = u->next;
   return u->variable_name;
@@ -3885,6 +4077,12 @@ void print_init_var(struct variable *v, char *prefix, int alvl, int explicit, in
   {
     sprintf(prefix2, "%s", prefix);
   }
+  else if (prefix[0] == 0 && v->var_data.variable_type != VARIABLE_TYPE_ASSOC)
+  {
+    /*Associative arrays are declared (and used) through their own
+      ASSOCIATE_ macros, which keep the plain name*/
+    strcpy(prefix2, scoped_variable_name(v->names.names.names_val[0].name, v->escope, local_is_system_variable(v)));
+  }
   else
   {
     sprintf(prefix2, "%s%s", prefix, v->names.names.names_val[0].name);
@@ -4493,7 +4691,10 @@ void print_import_legacy(char *s)
 {
   printc("\n");
   printc("\n");
-  printc("\n\nA4GL_FUNCTION int %s%s(int n) {\nreturn %s(n);\n}\n", get_namespace(s), s, s);
+  /* An Informix C function takes the argument count and returns the number of values it returned. It is declared WITHOUT a
+     prototype: the library may define it as f(int n) or - as old code often does - as f(), and both agree with this. Having no
+     declaration at all makes the call an implicit declaration, which gcc 14 rejects. */
+  printc("\n\nextern int %s();\nA4GL_FUNCTION int %s%s(int n) {\nreturn %s(n);\n}\n", s, get_namespace(s), s, s);
   printc("\n");
   printc("\n");
 }
@@ -5775,35 +5976,9 @@ void print_variable_new(struct variable *v, enum e_scope scope, int level)
   {
     SPRINTF1(name, "objData->%s", v->names.names.names_val[0].name);
   }
-
-  if (level == 0 && (A4GL_isyes(acl_getenv("MARK_SCOPE")) || A4GL_isyes(acl_getenv("MARK_SCOPE_MODULE"))))
+  else if (level == 0 && scope != E_SCOPE_CLASS)
   {
-    /*printf("%s %c %c %c\n",name,v->user_system,v->scope,scope); */
-    if (local_is_system_variable(v))
-      ;
-    else
-    {
-      if (v->escope == E_SCOPE_IMPORTED_GLOBAL || v->escope == E_SCOPE_EXPORTED_GLOBAL)
-      {
-        SPRINTF1(name, "G_%s", v->names.names.names_val[0].name);
-      }
-
-      if (v->escope == E_SCOPE_MODULE)
-      {
-        if (A4GL_isyes(acl_getenv("MARK_SCOPE_MODULE")))
-        {
-          SPRINTF2(name, "M_%s_%s", get_current_module_name_clean(), v->names.names.names_val[0].name);
-        }
-        else
-        {
-          SPRINTF1(name, "M_%s", v->names.names.names_val[0].name);
-        }
-      }
-      if (v->escope == E_SCOPE_LOCAL)
-      {
-        SPRINTF1(name, "L_%s", v->names.names.names_val[0].name);
-      }
-    }
+    strcpy(name, scoped_variable_name(v->names.names.names_val[0].name, v->escope, local_is_system_variable(v)));
   }
 
   if (v->arr_subscripts.arr_subscripts_len)
@@ -6207,12 +6382,9 @@ int LEX_initlib(void)
   int c;
   if (A4GL_doing_pcode())
   {
-    /*MARK_SCOPE_MODULE prefixes variable names by scope (M_/L_/G_), but only
-      where they are DECLARED - every use site still emits the bare name. That
-      left pcode with "long L_total;" and "total=0;" in the same function, so
-      no 4GL module with a variable in it could be compiled. Nothing in pcode
-      needs the prefixes (it does not support multi module linking), so leave
-      the names alone and keep declaration and use in step.*/
+    /*This used to force MARK_SCOPE_MODULE on. Nothing in pcode needs the
+      scope prefixes (it does not support multi module linking), so the
+      variable names are left alone.*/
     A4GL_setenv("NAMESPACE", "", 1);
     // A4GL_setenv ("REPORT_VARS_AT_MODULE", "Y", 1);
   }
@@ -6368,14 +6540,40 @@ void merge_files(void)
   fclose(h);
   unlink(filename_for_h);
 
-  while (1)
+  /* With INCLINES a "#line N" applies to the NEXT line only: the lines after it are numbered N+1, N+2 ... So a
+     declaration or statement the generator wrote over several physical lines (e.g. the parameter tables of a function)
+     under one #line would be attributed to later 4GL lines, and a debugger would put its code at the wrong line.
+     Repeat the current #line before every continuation line, except inside a backslash-continued macro. */
   {
-    fgets(buff, 100000, c);
-    if (feof(c))
-      break;
-    A4GL_trim(buff);
-    if (final_o)
-      FPRINTF(final_o, "%s\n", buff);
+    int incl = A4GL_isyes(acl_getenv("INCLINES"));
+    char line_directive[1024] = "";
+    int prev_was_directive = 1, prev_continues = 0;
+    while (1)
+    {
+      fgets(buff, 100000, c);
+      if (feof(c))
+        break;
+      A4GL_trim(buff);
+      if (incl && final_o)
+      {
+        if (strncmp(buff, "#line ", 6) == 0)
+        {
+          SNPRINTF(line_directive, sizeof(line_directive), "%.*s", (int)sizeof(line_directive) - 1, buff);
+          prev_was_directive = 1;
+          prev_continues = 0;
+        }
+        else
+        {
+          size_t l = strlen(buff);
+          if (line_directive[0] && !prev_was_directive && !prev_continues)
+            FPRINTF(final_o, "%s\n", line_directive);
+          prev_was_directive = 0;
+          prev_continues = (l > 0 && buff[l - 1] == '\\');
+        }
+      }
+      if (final_o)
+        FPRINTF(final_o, "%s\n", buff);
+    }
   }
   fclose(c);
   unlink(filename_for_c);
@@ -6389,6 +6587,7 @@ print_global_variable_init(module_definition *m, variable_list *gvars, char *has
   set_suppress_lines("x6");
   if (gvars->variables.variables_len == 0)
   {
+    clr_suppress_lines(); /* it was never cleared on this path, which switched off #line (INCLINES) for the rest of the module */
     return;
   }
   if (!A4GL_doing_pcode())
@@ -6702,6 +6901,11 @@ dump_function(struct s_function_definition *function_definition, int ismain)
        }
      */
   }
+
+  /* The code that ends the function (pop the call stack, return) belongs to its END line. lastlineno is the line AFTER the END
+     (the parser has read the newline), so with INCLINES a debugger stepping off the last statement lands on "end function"
+     instead of on the header line. */
+  line_for_cmd = function_definition->lastlineno > function_definition->lineno ? function_definition->lastlineno - 1 : function_definition->lastlineno;
 
   dump_comments(function_definition->lastlineno);
 
@@ -7386,7 +7590,7 @@ void print_pop_usage(expr_str *v)
     else
     {
 
-      printc("%s", u->variable_name);
+      printc("%s", level == 1 ? usage_variable_name(u) : u->variable_name);
       if (u->subscripts.subscripts_len)
       {
         int a;
@@ -7535,7 +7739,7 @@ print_variable_usage_gen(expr_str *v, int err_if_substring)
     }
     else
     {
-      printc("%s", u->variable_name);
+      printc("%s", level == 0 ? usage_variable_name(u) : u->variable_name);
       if (u->subscripts.subscripts_len)
       {
         int a;
@@ -7569,6 +7773,7 @@ print_variable_usage_gen(expr_str *v, int err_if_substring)
     }
     if (u->next == 0)
       break;
+    level++;
     printc(".");
     u = u->next;
     sgs_topvar = set_get_subscript_as_string_next(sgs_topvar, u);
@@ -7737,7 +7942,7 @@ void print_push_variable_usage(expr_str *ptr)
         printc("objData->");
       }
       level++;
-      printc("%s", u->variable_name);
+      printc("%s", level == 1 ? usage_variable_name(u) : u->variable_name);
       if (u->subscripts.subscripts_len)
       {
         int a;
@@ -7815,6 +8020,10 @@ generation_get_variable_usage_as_string_for_dynarr(struct variable_usage *u, int
     if (level == 0 && u->escope == E_SCOPE_CLASS)
     {
       SPRINTF1(name, "objData->%s", u->variable_name);
+    }
+    else if (level == 0)
+    {
+      strcpy(name, usage_variable_name(u));
     }
     level++;
     strcat(buff, name);
@@ -7910,6 +8119,10 @@ generation_get_variable_usage_as_string(struct variable_usage *u)
     if (level == 0 && u->escope == E_SCOPE_CLASS)
     {
       SPRINTF1(name, "objData->%s", u->variable_name);
+    }
+    else if (level == 0)
+    {
+      strcpy(name, usage_variable_name(u));
     }
     level++;
     strcat(buff, name);
@@ -9131,7 +9344,8 @@ void dump_objdata(struct variable_list *variables, int prefix_with_static)
     {
       if (variables->variables.variables_val[a]->var_data.variable_type == VARIABLE_TYPE_OBJECT)
       {
-        printc("&%s,", variables->variables.variables_val[a]->names.names.names_val[0].name);
+        struct variable *v = variables->variables.variables_val[a];
+        printc("&%s,", scoped_variable_name(v->names.names.names_val[0].name, v->escope, local_is_system_variable(v)));
       }
     }
   }

@@ -1,0 +1,142 @@
+
+{##############################################################################
+# Applications Developed by: Concepts Dynamic, Inc.
+# @(#) File: /usr/devel/bcs/fcs43.sfm/ex.4gm/i_invce.4gs/forms/english/s.screen1.per
+# @(#) SCCS Version:   1.23
+# @(#) Last Modified:  05/10/95 at 14:11:32
+# Copyright (c) 1990-1994 Concepts Dynamic, Inc.
+# (License by Concepts Dynamic, Inc.)
+# Use, modification, duplication, and/or distribution of this
+# software is limited to the terms of the software agreement.
+##############################################################################}
+database stores7
+screen
+{
+-------------------- Invoice Entry[a         ]------------------------------
+PO Numbr:[fi_13     ]        [fr_2                          ]
+Vend/Pay:[fi_2     ]-[p01]   [fr_3                          ]
+Invoice#:[fi_4           ]   [fr_4                |f5|fr_6           ][f7 ]
+Inv Type:[x][vp2] CC :[a1    ]Descript:[fi_7                         ] 
+Inv Date:[fi_6      ]         Terms Cd:[fi_8  |fb_1                 ][notes]
+Currency:[fi_5|fo_1          ]Pay  Dte:[fi_9      ]  Priority:[a9]  1099:[b]
+Total   :[t000         ]      Disc Dte:[fi_11     ]  PO Date :[fi_14     ]
+Freight :[f000         ]      Disc Pct:[fi_12    ]   Bank Cd :[B0 ]
+Tax     :[s000         ]      Disc Amt:[t002     ]   Due Date:[fi_10     ]
+Entry # :[a002      ]         Batch # :[a003      ]  Origin  :[b1]
+---------[wc              ]-------------------------------------------------
+Line M C Ctr  Expense Account          Description                 Amount  
+[l00|c|t3    |a2                      |fp_3                  |fp_5       |z]
+}
+tables
+formonly
+attributes
+b1 = formonly.origin,noentry, upshift,comments = 
+  " Enter the document origin code ";
+a002 = formonly.entry_no, noentry, comments = 
+  " Enter the document entry number ";
+a003 = formonly.batch_no, noentry, comments = 
+  " Enter the document batch number ";
+p01  = formonly.remit_to_code,upshift,comments = 
+  " Enter the remit to code                                             (Zoom)";
+fi_5 = formonly.t_currency,upshift,comments = 
+  " Enter the invoice currency code                                     (Zoom)";
+fo_1 = formonly.currency_desc, noentry;
+wc= formonly.which_currency,upshift,noentry;
+a9 = formonly.priority_code,upshift,comments = 
+  " Enter the payment priority code                                     (Zoom)";
+b     = formonly.recv_1099 type char, upshift, include = (Y,N,""), comments =
+  " Enter 'Y' for 1099 invoice ";
+notes = formonly.notes type char, upshift, noentry;
+t3    = formonly.cost_ctr,upshift,comments =
+  " Enter cost center code for this line item                           (Zoom)";
+fr_2  = formonly.remit_to_name, noentry;
+fr_3  = formonly.address1, noentry;
+fr_4  = formonly.city, noentry;
+f5    = formonly.state, noentry;
+fr_6  = formonly.zip, noentry;
+f7    = formonly.country, noentry;
+fi_2 = formonly.vend_code, upshift, comments =
+  " Enter vendor code or 'ONE' for one-time vendor                      (Zoom)";
+a1    = formonly.inv_loc, upshift, comments =
+  " Enter cost center code to use as default for document               (Zoom)";
+a     = formonly.entry_date,noentry,comments = 
+  " Date document entered ";
+fi_4  = formonly.ap_inv_no, upshift, comments =
+  " Enter vendor invoice number to identify document for later reference ";
+fi_7  = formonly.inv_desc, comments =
+  " Enter invoice description ";
+fi_6  = formonly.inv_date, comments =
+  "Enter invoice date to use for due date and discount date calculation (Zoom)";
+t000  = formonly.t_inv_total type decimal, format = "---------&.&&", comments =
+  " Enter total invoice amount                          [F1] for currency info";
+b0    = formonly.bank_id, comments = 
+  " Enter bank code for cash G/L account number                         (Zoom)";
+fi_8  = formonly.terms_code, upshift, comments =
+  " Enter code to identify the payment terms given for this invoice     (Zoom)";
+vp2  = formonly.file_type_desc,noentry;
+fi_9  = formonly.to_pay_date, comments =
+  " Enter date on which you want to pay this invoice                    (Zoom)";
+fi_10 = formonly.due_date, noentry,comments =
+  " Enter date invoice is due for payment ";
+fi_11 = formonly.disc_date, comments =
+  " Enter date discount expires for this invoice                        (Zoom)";
+fi_12 = formonly.disc_pct type decimal, comments =
+  " Enter the percentage discount for early payment (Example: 2.0 = 2%) ",
+  format = "-####&.&&";
+fb_1  = formonly.terms_desc, noentry;
+fi_13 = formonly.po_num, upshift,comments =
+  " Enter the purchase order for this document                          (Zoom)";
+fi_14 = formonly.po_date, comments =
+  " Enter the date of your purchase order for this document             (Zoom)";
+l00   = formonly.line_no, noentry;
+a2    = formonly.exp_acct_no, comments =
+  " Enter a ledger account number affected by this transaction          (Zoom)";
+fp_3  = formonly.description,comments=" Enter line item description ";
+c     = formonly.ap_match,upshift,noentry;
+fp_5  = formonly.t_inv_amount type decimal, comments = " Enter line item amount ",
+  format = "-------&.&&";
+f000  = formonly.t_frght_amt, comments = "Enter freight amount ";
+s000  = formonly.t_tax_amt, comments = " Enter sales tax amount ";
+t002  = formonly.t_disc_amt,comments=
+     " Enter discount amount, autocalculated if discount amt equals 0";
+x  = formonly.file_type,upshift,include = ("I","D"),comments =
+" Enter [I] or [D] for Invoice or Debit Memo ";
+z = formonly.junk, noentry;
+
+instructions
+screen record s_einvch( formonly.remit_to_name,
+                       formonly.address1,
+                       formonly.city,
+                       formonly.state,
+                       formonly.zip,
+                       formonly.country,
+                       formonly.vend_code,
+                       formonly.remit_to_code,
+                       formonly.entry_no,
+                       formonly.batch_no,
+                       formonly.origin,
+                       formonly.inv_loc,
+                       formonly.entry_date, 
+                       formonly.priority_code,
+                       formonly.ap_inv_no,
+                       formonly.file_type,
+                       formonly.inv_desc,
+                       formonly.inv_date,
+                       formonly.bank_id,
+                       formonly.terms_code,
+                       formonly.to_pay_date,
+                       formonly.due_date,
+                       formonly.disc_date,
+                       formonly.disc_pct,
+                       formonly.po_num,
+                       formonly.po_date,
+                       formonly.t_frght_amt,
+                       formonly.t_tax_amt,
+                       formonly.t_disc_amt,
+                       formonly.t_inv_total,
+                       formonly.recv_1099,
+                       formonly.t_currency,
+                       formonly.terms_desc
+                       )
+delimiters "  "
+end

@@ -88,7 +88,11 @@ forms: ${FORMS.frm}
 
 
 misql.4ae: ${FILES.ao} ${FILES.afr}
-	aubit ${FGLPCEXEC} ${FILES.ao} -o $@
+# 4glpc, not ${FGLPCEXEC}: that resolves to 4glc here (FGLPC_NAME in
+# Makefile-common.in), and invoking 4glc directly to link a set of .ao
+# files leaves the library link line off, so the result fails with
+# undefined references to A4GL_set_status, A4GL_setnull and the rest.
+	aubit 4glpc ${FILES.ao} -o $@
 
 use.amake:
 	${AMAKE} misql.mk
@@ -119,7 +123,7 @@ clean:
 ## ==================================================================
 
 .4gl.ao:
-	aubit ${FGLPCEXEC} $< -c -o $@
+	aubit 4glpc $< -c -o $@
 
 .per.afr:
 	fcompile $<

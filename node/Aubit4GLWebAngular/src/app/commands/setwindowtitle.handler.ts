@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * SETWINDOWTITLE Command Handler
@@ -33,7 +34,7 @@ export class SetwindowtitleHandler implements CommandHandler {
     const newTitle = command.attributes?.['text'] || command.attributes?.['TEXT'] || '';
     const windowName = command.attributes?.['window'] || command.attributes?.['WINDOW'] || app.currentWindow || 'screen';
 
-    console.log('[SetwindowtitleHandler] Setting window title:', {
+    log.debug('[SetwindowtitleHandler] Setting window title:', {
       window: windowName,
       title: newTitle
     });
@@ -68,6 +69,6 @@ export class SetwindowtitleHandler implements CommandHandler {
       }
     }
 
-    console.log('[SetwindowtitleHandler] Window title updated:', newTitle);
+    log.debug('[SetwindowtitleHandler] Window title updated:', newTitle);
   }
 }

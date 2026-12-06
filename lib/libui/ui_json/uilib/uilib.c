@@ -673,11 +673,12 @@ int
 uilib_error (int nargs)
 {
   char *s;
-  char *a = "";
-  //a = charpop ();
+  char *a;
+  a = charpop ();	/* attribute, pushed after the text by UILIB_A4GL_display_error */
   s = charpop ();
   send_to_ui ("      {\"type\":\"ERROR\", \"ATTRIBUTE\":\"%s\",\"Data\":\"%s\"},", a, json_escape (char_encode(s)));
   free (s);
+  free (a);
   return 0;
 }
 

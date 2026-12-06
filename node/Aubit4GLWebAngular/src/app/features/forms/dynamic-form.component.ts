@@ -1,9 +1,12 @@
+import { applyShift, applyPicture } from '../../shared/utils/field-attrs.utils';
 import { Component, Input, OnChanges, SimpleChanges, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FormDefinition, FormField } from '../../shared/models';
 import { ApplicationService } from '../../core/application.service';
 import { dbdatePattern, dbdateToIso, isoToDbdate } from '../../shared/utils/date.utils';
+import { log } from '../../shared/utils/log';
+import { fieldColourStyle } from '../../shared/utils/attr.utils';
 
 /**
  * DynamicFormComponent
@@ -40,6 +43,7 @@ import { dbdatePattern, dbdateToIso, isoToDbdate } from '../../shared/utils/date
           <textarea
             [attr.id]="'field-' + field.name"
             [attr.data-field-name]="field.name"
+            [attr.aria-label]="field.colName || field.name"
             [value]="getDisplayValue(field)"
             (input)="onInput(field.name, $event)"
             (focus)="onFieldFocus(field.name)"
@@ -62,6 +66,7 @@ import { dbdatePattern, dbdateToIso, isoToDbdate } from '../../shared/utils/date
           <button
             [attr.id]="'field-' + field.name"
             [attr.data-field-name]="field.name"
+            [attr.aria-label]="field.colName || field.name"
             (click)="onFieldFocus(field.name)"
             (keydown)="onFieldKeydown($event)"
             [disabled]="isFieldReadonly(field)"
@@ -85,6 +90,7 @@ import { dbdatePattern, dbdateToIso, isoToDbdate } from '../../shared/utils/date
           <input
             [attr.id]="'field-' + field.name"
             [attr.data-field-name]="field.name"
+            [attr.aria-label]="field.colName || field.name"
             type="text"
             [value]="getDisplayValue(field)"
             (input)="onInput(field.name, $event)"
@@ -94,7 +100,8 @@ import { dbdatePattern, dbdateToIso, isoToDbdate } from '../../shared/utils/date
             [class.field-enabled]="isFieldEnabled(field)"
             [attr.tabindex]="isFieldEnabled(field) ? (field.tabIndex || 0) : -1"
             [placeholder]="datePattern"
-            [style.width.ch]="field.size">
+            [style.width.ch]="field.size"
+            [ngStyle]="fieldStyle(field)">
           <button type="button" class="date-pick-btn"
             *ngIf="isFieldEnabled(field)"
             (click)="openDatePicker(field)" tabindex="-1" title="Pick date">📅</button>
@@ -109,6 +116,7 @@ import { dbdatePattern, dbdateToIso, isoToDbdate } from '../../shared/utils/date
           <input
             [attr.id]="'field-' + field.name"
             [attr.data-field-name]="field.name"
+            [attr.aria-label]="field.colName || field.name"
             [type]="getInputType(field)"
             [value]="getDisplayValue(field)"
             (input)="onInput(field.name, $event)"
@@ -118,8 +126,12 @@ import { dbdatePattern, dbdateToIso, isoToDbdate } from '../../shared/utils/date
             [class.field-enabled]="isFieldEnabled(field)"
             [attr.maxlength]="getMaxLength(field)"
             [attr.tabindex]="isFieldEnabled(field) ? (field.tabIndex || 0) : -1"
+            [attr.aria-required]="field.required ? 'true' : null"
+            [class.field-required]="field.required && isFieldEnabled(field)"
+            [attr.title]="field.widget?.picture ? 'Format: ' + field.widget.picture : null"
             [placeholder]="' '"
-            [style.width.ch]="field.size">
+            [style.width.ch]="field.size"
+            [ngStyle]="fieldStyle(field)">
         </div>
 
       </ng-container>
@@ -130,8 +142,11 @@ import { dbdatePattern, dbdateToIso, isoToDbdate } from '../../shared/utils/date
       <div *ngFor="let tbl of formDefinition?.tables"
         class="screen-array-scroll"
         [style.top.em]="(tbl.startRow != null ? tbl.startRow : gridHeight) * rowHeight"
-        [style.height.em]="tbl.pageSize * rowHeight">
-        <div class="sa-row" *ngFor="let r of arrayRows(tbl)"
+        [style.height.em]="tbl.pageSize * rowHeight"
+        (scroll)="onArrayScroll(tbl, $event)">
+        <ng-container *ngIf="arrayWindow(tbl) as w">
+          <div *ngIf="w.before" [style.height.em]="w.before * rowHeight"></div>
+        <div class="sa-row" *ngFor="let r of w.rows"
           [style.height.em]="rowHeight">
           <div class="form-input sa-cell" *ngFor="let c of tbl.columns"
             [style.left.ch]="c.col || 0"
@@ -139,6 +154,7 @@ import { dbdatePattern, dbdateToIso, isoToDbdate } from '../../shared/utils/date
             <input
               [attr.id]="'field-' + c.name + '[' + r + ']'"
               [attr.data-field-name]="c.name + '[' + r + ']'"
+              [attr.aria-label]="(c.colName || c.name) + ' row ' + r"
               [value]="getCellValue(c.name, r)"
               (input)="onInput(c.name + '[' + r + ']', $event)"
               (focus)="onFieldFocus(c.name + '[' + r + ']')"
@@ -149,6 +165,8 @@ import { dbdatePattern, dbdateToIso, isoToDbdate } from '../../shared/utils/date
               [style.width.ch]="c.size">
           </div>
         </div>
+          <div *ngIf="w.after" [style.height.em]="w.after * rowHeight"></div>
+        </ng-container>
       </div>
     </div>
   `,
@@ -156,6 +174,8 @@ import { dbdatePattern, dbdateToIso, isoToDbdate } from '../../shared/utils/date
     :host {
       display: block;
     }
+
+    .field-required { border-left: 3px solid #d32f2f; }
 
     .form-grid {
       position: relative;
@@ -421,7 +441,7 @@ export class DynamicFormComponent implements OnChanges {
       const dbv = isoToDbdate(picker.value, fmt);
       if (dbv) {
         this.fieldValues[field.name] = dbv;
-        (field as any)._currentValue = dbv;
+        field._currentValue = dbv;
         this.fieldValueChange.emit({ name: field.name, value: dbv });
       }
       picker.remove();
@@ -439,7 +459,7 @@ export class DynamicFormComponent implements OnChanges {
         this.gridWidth = (screen as any).cols || (screen as any).width || 80;
         this.gridHeight = (screen as any).rows || (screen as any).height || 24;
       }
-      console.log(`[DynamicFormComponent] Rendering '${this.formDefinition.name}': ${this.formDefinition.fields.length} fields, ${this.labels.length} labels`);
+      log.debug(`[DynamicFormComponent] Rendering '${this.formDefinition.name}': ${this.formDefinition.fields.length} fields, ${this.labels.length} labels`);
     }
 
     // When enabledFields changes, focus the first enabled field
@@ -458,10 +478,10 @@ export class DynamicFormComponent implements OnChanges {
     if (name.endsWith('.*')) {
       const prefix = name.slice(0, -1); // 'customer.'
       return field.name.startsWith(prefix) ||
-             (field as any).sqlTabName === name.slice(0, -2);
+             field.sqlTabName === name.slice(0, -2);
     }
     return name === field.name ||
-           name === (field as any).colName ||
+           name === field.colName ||
            field.name.endsWith('.' + name);
   }
 
@@ -499,7 +519,7 @@ export class DynamicFormComponent implements OnChanges {
    * on the same field object.
    */
   getDisplayValue(field: FormField): string {
-    const cur = (field as any)._currentValue;
+    const cur = field._currentValue;
     if (cur !== undefined && cur !== null) return String(cur);
     if (field.value !== undefined && field.value !== null) return String(field.value);
     return this.fieldValues[field.name] || '';
@@ -557,9 +577,44 @@ export class DynamicFormComponent implements OnChanges {
   }
 
   onInput(fieldName: string, event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
+    const el = event.target as HTMLInputElement;
+    let value = el.value;
+    // Apply the .per attributes: UPSHIFT/DOWNSHIFT, then PICTURE mask
+    const field = (this.formDefinition?.fields || []).find(f => this.fieldMatchesName(f, fieldName));
+    if (field) {
+      let v = applyShift(value, field.shift);
+      v = applyPicture(v, field.widget?.picture);
+      if (v !== value) {
+        value = v;
+        el.value = v;
+      }
+    }
     this.fieldValues[fieldName] = value;
     this.fieldValueChange.emit({ name: fieldName, value });
+    // AUTONEXT: the field is full - go to the next one, as if Tab had been pressed
+    if (field?.widget?.autoNext && value.length > 0 && (event as InputEvent).inputType !== 'deleteContentBackward') {
+      const limit = el.maxLength > 0 ? el.maxLength : (field.widget.width || 0);
+      if (limit > 0 && value.length >= limit) this.focusNextField(el);
+    }
+  }
+
+  /** The element that Tab would reach next: positive tabindex values first (ascending), then the rest in document order. */
+  /** A DISPLAY ... TO attribute wins; otherwise the form's COLOR attribute, judged on the field's current content. */
+  fieldStyle(field: any): { [css: string]: string } | null {
+    if (field.attrStyle) return field.attrStyle;
+    const colors = field?.widget?.colors;
+    if (!colors) return null;
+    const row = /\[(\d+)\]/.exec(field.name || '');
+    return fieldColourStyle(colors, this.getDisplayValue(field), row ? +row[1] : 1);
+  }
+
+  focusNextField(from: HTMLElement): void {
+    const root: ParentNode = from.closest('form, .form-container, app-dynamic-form') || document;
+    const all = Array.from(root.querySelectorAll<HTMLElement>('input, textarea, select, button'))
+      .filter(e => e.tabIndex >= 0 && !(e as HTMLInputElement).disabled && e.offsetParent !== null);
+    const order = [...all.filter(e => e.tabIndex > 0).sort((a, b) => a.tabIndex - b.tabIndex), ...all.filter(e => e.tabIndex === 0)];
+    const i = order.indexOf(from);
+    if (i >= 0 && i + 1 < order.length) order[i + 1].focus();
   }
 
   /** 1-based row indices for a screen array's visible page */
@@ -574,12 +629,43 @@ export class DynamicFormComponent implements OnChanges {
     return Array.from({ length: count }, (_, i) => i + 1);
   }
 
+  /**
+   * Rows to render for a screen array. Big DISPLAY ARRAYs (hundreds of rows x columns
+   * of inputs, all re-checked on every change) are windowed to the visible page plus a
+   * buffer, with spacers keeping the scroll height. Small arrays and INPUT ARRAY render
+   * everything (INPUT ARRAY moves focus between cells by element id).
+   */
+  arrayWindow(tbl: any): { rows: number[]; before: number; after: number } {
+    const total = Math.max(tbl.pageSize || 1, tbl._rowCount || 0);
+    if (!tbl._windowed || total <= 200) {
+      return { rows: this.arrayRows(tbl), before: 0, after: 0 };
+    }
+    const page = tbl.pageSize || 1;
+    const BUFFER = 20;
+    const top = tbl._scrollRow || 0;               // 0-based first visible row
+    const first = Math.max(1, top + 1 - BUFFER);
+    const last = Math.min(total, top + page + BUFFER);
+    return {
+      rows: Array.from({ length: last - first + 1 }, (_, i) => first + i),
+      before: first - 1,
+      after: total - last,
+    };
+  }
+
+  onArrayScroll(tbl: any, event: Event): void {
+    if (!tbl._windowed) return;
+    const el = event.target as HTMLElement;
+    const total = Math.max(tbl.pageSize || 1, tbl._rowCount || 0);
+    // ratio form is independent of px/em/zoom units
+    tbl._scrollRow = el.scrollHeight ? Math.floor(el.scrollTop / el.scrollHeight * total) : 0;
+  }
+
   /** Value for a screen-array cell — local edits first, then values pushed
    *  by DISPLAYTO/SETFIELDS (stored on the formDefinition by the window) */
   getCellValue(name: string, row: number): string {
     const key = `${name}[${row}]`;
     if (key in this.fieldValues) return this.fieldValues[key];
-    const arr = (this.formDefinition as any)?._arrayValues;
+    const arr = this.formDefinition?._arrayValues;
     return (arr && arr[key]) || '';
   }
 
@@ -590,7 +676,7 @@ export class DynamicFormComponent implements OnChanges {
     // active INPUT ARRAY (enabledFields set). No context → read-only.
     if (!this.enabledFields) return true;
     const sub = `${col.name}[${row}]`;
-    const colSub = `${(col as any).colName || ''}[${row}]`;
+    const colSub = `${col.colName || ''}[${row}]`;
     return !this.enabledFields.some(n =>
       n === sub || n === colSub || this.fieldMatchesName(col, n));
   }

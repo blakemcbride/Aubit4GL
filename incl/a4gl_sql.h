@@ -76,9 +76,6 @@ enum e_cursor_state
 
   //int A4GLSQL_init_connection (char *dbName);
   int A4GL_get_status (void);
-  int A4GL_init_session (char *sessname, char *dsn, char *usr, char *pwd);
-  int A4GL_init_session_with_sqltype (char *sessname, char *dsn, char *usr, char *pwd,char *sqltype);
-  int A4GL_set_conn (char *sessname);
   void A4GL_set_dialect (char *dialect);
   int A4GL_close_session (char *sessname);
   void A4GL_unload_data2 (char *fname, char *delims,void *filterFunc, char *sql1,int nbind,struct BINDING *ibind,int converted);

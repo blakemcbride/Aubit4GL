@@ -3,7 +3,8 @@
 // then reply per --mode:
 //   accept  (default): ACCEPT with edited row1 qty + new row3, ARRCOUNT 3
 //   interrupt:         INTERRUPT immediately
-// Usage: node iarr-probe.js [accept|interrupt]
+//   nosync:            ACCEPT with NO SYNCROWS (rows must stay as the program set them)
+// Usage: node iarr-probe.js [accept|interrupt|nosync]
 
 const { io } = require('socket.io-client');
 const mode = process.argv[2] || 'accept';
@@ -14,7 +15,7 @@ let sentReply = false;
 const timer = setTimeout(() => { console.log('TIMEOUT at step', step); process.exit(1); }, 25000);
 const send = (t, delay = 400) => setTimeout(() => { console.log('>>', JSON.stringify(t)); socket.emit('trigger', t); }, delay);
 
-socket.on('connect', () => socket.emit('startProgram', { program: 'iarrtest', username: 'aubit4gl' }));
+socket.on('connect', () => require('./login').login('iarrtest').then(token => socket.emit('startProgram', { token }), e => { console.error(e.message); process.exit(1); }));
 
 socket.on('command', env => {
     const cmds = (env.commands || []).filter(c => c);
@@ -33,6 +34,8 @@ socket.on('command', env => {
         step = 'replied';
         if (mode === 'interrupt') {
             send({ ENVELOPEID: env.ID, ID: 'INTERRUPT' });
+        } else if (mode === 'nosync') {
+            send({ ENVELOPEID: env.ID, ID: 'ACCEPT', INFIELD: 'qty', SCRLINE: 2, ARRLINE: 2, ARRCOUNT: 2 });
         } else {
             send({
                 ENVELOPEID: env.ID, ID: 'ACCEPT', INFIELD: 'qty',

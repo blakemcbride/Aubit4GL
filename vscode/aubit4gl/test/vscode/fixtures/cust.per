@@ -1,0 +1,15 @@
+database formonly
+screen size 12 by 50
+{
+ Customer entry
+ ---------------------
+ Name    [f1          ]    Id [f2   ]
+ City    [f3          ]
+ Active  [f4]
+}
+end
+attributes
+f1 = formonly.name, upshift, comments="Customer name";
+f2 = formonly.id type integer, required;
+f3 = formonly.city;
+f4 = formonly.active type char, include=("Y","N"), default="Y";

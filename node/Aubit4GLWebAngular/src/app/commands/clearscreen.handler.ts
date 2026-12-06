@@ -1,7 +1,7 @@
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
-import { SocketService } from '../core/socket.service';
+import { ApplicationService } from '../core/application.service';
 
 /**
  * CLEARSCREEN Command Handler
@@ -18,38 +18,19 @@ import { SocketService } from '../core/socket.service';
  */
 export class ClearscreenHandler implements CommandHandler {
 
-  private socketService?: SocketService;
+  private appService?: ApplicationService;
 
   init(injector: Injector): void {
     try {
-      this.socketService = injector.get(SocketService as any) as SocketService;
+      this.appService = injector.get(ApplicationService as any) as ApplicationService;
     } catch (e) {
-      console.warn('[ClearscreenHandler] SocketService not available via injector:', e);
+      console.warn('[ClearscreenHandler] ApplicationService not available via injector:', e);
     }
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[ClearscreenHandler] Clearing screen');
-
-    // Get the main screen window
-    const screenWindowName = app.currentWindow || '_screen';
-    const screenElement = document.getElementById(`window-${screenWindowName}`);
-
-    if (!screenElement) {
-      console.warn('[ClearscreenHandler] Screen window element not found:', screenWindowName);
-      return;
-    }
-
-    // Clear all content from the screen
-    screenElement.innerHTML = '';
-
-    // Reset stdout buffer
-    if (!app.stdoutBuffer) {
-      app.stdoutBuffer = [];
-    } else {
-      app.stdoutBuffer.length = 0;
-    }
-
-    console.log('[ClearscreenHandler] Screen cleared successfully');
+    // Angular windows are component state, not DOM ids: blank the window content.
+    // (The Output panel's captured stdout is a log and is deliberately kept.)
+    this.appService?.clearWindowContent(app, app.currentWindow || '_screen');
   }
 }

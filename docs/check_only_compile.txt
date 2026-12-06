@@ -1,0 +1,52 @@
+Check-only compiles (for editors and CI)
+========================================
+
+To find out whether a .4gl module compiles - syntax, undefined variables, missing GLOBALS - without
+producing any output files:
+
+    A4GL_LEXTYPE=NULL A4GL_ERRFILE=- 4glc module.4gl        (exit status 0 = ok, 2 = errors)
+
+  A4GL_LEXTYPE=NULL   the "NULL" lex backend (lib/liblex/lex_null, plugins/libLEX_NULL.so). The compiler parses
+                      and fully checks the module exactly as for any other backend, but writes nothing: no .c,
+                      no .dat.
+  A4GL_ERRFILE=...    where the compiler's error report goes. Normally <module>.err. Set it to a path to write
+                      the report there instead, or to "-" for standard output. (The report is the source
+                      listing with  |_____^ / | Error at line N, character M / | message  after each error.)
+
+The compile runs in the current directory, so relative GLOBALS paths, include files and DBPATH behave as in a
+real build. Run it from the module's directory and put any extra directories in DBPATH.
+
+What is still written
+  * The compiler caches each GLOBALS module as <globals>.glb.dat next to the GLOBALS file (any real build does
+    the same; it is regenerated only when the .4gl is newer).
+  * "4glc" cannot read stdin, so checking text that is not saved yet needs a temporary file in the module's
+    directory.
+
+Line numbers: "undefined variable" style errors are detected after the whole module is parsed and are
+reported at its end; look for the named variable in the enclosing MAIN/FUNCTION/REPORT. The VS Code extension
+(vscode/aubit4gl) does this for you.
+Warnings ("Warning : ... @ line N") are printed on standard output.
+
+Use "4glc" directly with the environment set up as bin/aubit would (AUBITDIR, PATH, LD_LIBRARY_PATH); the
+"aubit" wrapper is not needed for this.
+
+
+Resolved variable types (record like table.*)
+=============================================
+The compiler's WRITE backend records every variable of a module with its fully resolved type - including the
+columns of "record like customer.*" and the type of "like customer.fname", which only the compiler (connected to the
+database) can know:
+
+    OVERRIDE_PACKER_OUTPUT=/tmp/x.xml A4GL_PACKER=XML A4GL_LEXTYPE=WRITE 4glc module.4gl
+
+  A4GL_PACKER=XML              write the module definition as XML (the default packer is binary)
+  OVERRIDE_PACKER_OUTPUT=path  write it to exactly this file instead of <module>.xml next to the source
+  A4GL_LEXTYPE=WRITE           the backend that writes the parsed module (what "4glpc -t WRITE" uses)
+
+Run it in the module's directory (relative GLOBALS paths and DBPATH resolve as in a build); the module must
+compile - for editors, compile a copy that keeps only the DATABASE/GLOBALS statements and the DEFINEs (the VS Code
+extension does: vscode/aubit4gl/src/skeleton.js). In the XML, variables sit under module_variables /
+imported_global_variables / each function_definition's variable_list: names, defsrc ("systables.*"),
+variable_type (0 simple, 1 record ...), and v_simple.datatype + dimensions or v_record.variables. Type codes are the
+DTYPE_* numbers of a4gl_libaubit4gl.h; DECIMAL/MONEY size is (precision << 8) + scale; DATETIME/INTERVAL size is
+(start << 4) + end with 1 year ... 6 second, 7..11 fraction(1..5). The parser is vscode/aubit4gl/src/writexml.js.

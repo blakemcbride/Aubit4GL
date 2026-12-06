@@ -1,6 +1,8 @@
 Web services
 ------------
 
+(Looking for JSON/REST instead of SOAP?  See rest_services.txt - no gSOAP needed.)
+
 There are two situations that might arise for use with web services
 
 1) Serving 4gl functions for use as web services

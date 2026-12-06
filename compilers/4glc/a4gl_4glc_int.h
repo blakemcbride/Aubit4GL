@@ -100,6 +100,7 @@ void adderr (char *s, char *p, char *q);
 int only_doing_globals (void);
 int isGenStackInfo (void);
 void a4gl_yyerror (char *s);
+const char *A4GL_expected_tokens_text (void);
 int get_curr_block (void);
 //void set_whenever (int c, char *p);
 

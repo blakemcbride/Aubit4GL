@@ -756,7 +756,7 @@ A4GL_odbc_get_blob_data_int (FILE * blob, HSTMT hstmt, int colno, char **cptr)
   char *ptr = 0;
   long cnt = 0;
   int rc;
-  SQLLEN i;
+  SQLLEN i;	/* SQLGetData's StrLen_or_Ind: 8 bytes on LP64, not SDWORD's 4 */
 
   A4GL_debug ("In odbc_get_blob_data_int");
 

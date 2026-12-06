@@ -3,6 +3,7 @@ import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
 import { CommandUtils } from '../shared/utils/command.utils';
+import { log } from '../shared/utils/log';
 
 /**
  * MESSAGE_BOX Command Handler
@@ -52,7 +53,7 @@ export class MessageBoxHandler implements CommandHandler {
 
     const defaultBtn = CommandUtils.getInt(command, 'DEFAULT', 0);
 
-    console.log('[MessageBoxHandler] MESSAGE_BOX command received:', {
+    log.debug('[MessageBoxHandler] MESSAGE_BOX command received:', {
       title,
       message,
       buttons,
@@ -193,7 +194,7 @@ export class MessageBoxHandler implements CommandHandler {
         btn.style.background = idx === defaultBtn ? '#007bff' : '#f0f0f0';
       };
       btn.onclick = () => {
-        console.log('[MessageBoxHandler] Button clicked:', btnText);
+        log.debug('[MessageBoxHandler] Button clicked:', btnText);
         closeDialog();
         // Send response back to application
         this.sendResponse(app, {
@@ -211,7 +212,7 @@ export class MessageBoxHandler implements CommandHandler {
     dialogDiv.appendChild(buttonBar);
     document.body.appendChild(dialogDiv);
 
-    console.log('[MessageBoxHandler] Message box displayed');
+    log.debug('[MessageBoxHandler] Message box displayed');
   }
 
   private sendResponse(app: Application, response: any): void {

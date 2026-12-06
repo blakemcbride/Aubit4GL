@@ -10,6 +10,8 @@ import { Injector } from '@angular/core';
  * Exact match: if (currentApplication.stdOut) { currentApplication.stdOut.append(d.data); }
  */
 export class DisplayHandler implements CommandHandler {
+  static readonly MAX_LINES = 1000;
+
   init(injector: Injector): void {
     // No dependencies needed
   }
@@ -17,12 +19,17 @@ export class DisplayHandler implements CommandHandler {
   async handle(app: Application, command: Command): Promise<void> {
     // JSON driver emits "Data" (dispatcher shim exposes original + UPPERCASE keys)
     const data = command.attributes?.['Data'] ?? command.attributes?.['DATA'] ?? command.attributes?.['data'] ?? '';
-    if (app.stdoutBuffer) {
-      app.stdoutBuffer.push({
-        type: 'stdout',
-        content: data,
-        timestamp: new Date()
-      });
+    if (!app.stdoutBuffer) {
+      app.stdoutBuffer = [];
+    }
+    app.stdoutBuffer.push({
+      type: 'stdout',
+      content: String(data),
+      timestamp: new Date()
+    });
+    // Keep memory bounded for programs that DISPLAY in long loops
+    if (app.stdoutBuffer.length > DisplayHandler.MAX_LINES) {
+      app.stdoutBuffer.splice(0, app.stdoutBuffer.length - DisplayHandler.MAX_LINES);
     }
   }
 }

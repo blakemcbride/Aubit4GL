@@ -145,7 +145,7 @@ AC_DEFUN([AUBIT_DEFAULT_DRIVERS], [
   dnl ---------------- UI backend (libUI_<value>) ----------------
   A4GL_UI=CONSOLE
   A4GL_UI_DETECTED="CONSOLE XML JSON"
-  if test "$HAVE_GTK" = "1"; then
+  if test "$GTK2BUILD" = "yes"; then
     A4GL_UI=HL_GTK
     A4GL_UI_DETECTED="$A4GL_UI_DETECTED HL_GTK"
   fi
@@ -353,8 +353,8 @@ AC_DEFUN([AUBIT_SUBST_LISTS], [
   AC_SUBST([ALL_LIBS])
 
   dnl ---- Runtime plugins loaded via dlopen() ----
-  ALL_PLUGINS="EXREPORT_NOPDF RPC_NORPC FORM_NOFORM SQL_nosql MSG_NATIVE UI_CONSOLE UI_XML UI_JSON \
-PACKER_PACKED PACKER_FORMXML PACKER_PERL PACKER_XML FORM_GENERIC DATA_report LEX_WRITE \
+  ALL_PLUGINS="EXREPORT_NOPDF RPC_NORPC FORM_NOFORM SQL_nosql MSG_NATIVE UI_CONSOLE UI_XML UI_XMLJSON UI_JSON \
+PACKER_PACKED PACKER_FORMXML PACKER_FORMJSON PACKER_PERL PACKER_XML FORM_GENERIC DATA_report LEX_WRITE LEX_NULL \
 DATA_module DATA_struct_form PACKER_MEMPACKED SQL_FILESCHEMA \
 SQLPARSE_NONE SQLPARSE_INFORMIX DATA_module_definition \
 LOGREPPROC_TXT LOGREPPROC_CSV LOGREPPROC_HTML"
@@ -362,10 +362,13 @@ LOGREPPROC_TXT LOGREPPROC_CSV LOGREPPROC_HTML"
     ALL_PLUGINS="$ALL_PLUGINS UI_TUI UI_HL_TUI UI_HL_TUIN"
   fi
   if test "$HAVE_WIDE_NCURSES" = "1"; then
-    ALL_PLUGINS="$ALL_PLUGINS UI_HL_TUINs"
+    ALL_PLUGINS="$ALL_PLUGINS UI_HL_TUINs UI_TUI_wide"
+  fi
+  if test "$GTK2BUILD" = "yes"; then
+    ALL_PLUGINS="$ALL_PLUGINS UI_GLADE A4GL_glade UI_HL_GTK"
   fi
   if test "$HAVE_GTK" = "1"; then
-    ALL_PLUGINS="$ALL_PLUGINS UI_GLADE A4GL_glade UI_HL_GTK LOGREP_TXT LOGREP_CSV LOGREP_HTML"
+    ALL_PLUGINS="$ALL_PLUGINS LOGREP_TXT LOGREP_CSV LOGREP_HTML"
   fi
   if test "$HAVE_HARU" = "1"; then
     ALL_PLUGINS="$ALL_PLUGINS EXREPORT_PDF LOGREPPROC_PDF"
@@ -440,11 +443,17 @@ XDRPACKER_struct_form XDRPACKER_report XDRPACKER_module XDRPACKER_module_definit
   AC_SUBST([AMAKE_SH])
   AC_SUBST([STRIP_EXECUTABLES], [])
   AC_SUBST([INSTALL_MISSING_OPTIONAL], [])
-  COMP_EXE="4glc fcompile amkmessage convertsql 4glpc sql_parse adbschema asql_g.4ae a4gl.4ae"
+  COMP_EXE="4glc fcompile amkmessage convertsql 4glpc a4gl_project sql_parse adbschema asql_g.4ae a4gl.4ae"
   if test "$enable_minimal" != "yes"; then
     COMP_EXE="$COMP_EXE aace generate_aace aace_4gl aace_perl mcompile mdecompile"
     COMP_EXE="$COMP_EXE process_report quick_check_logrep adecompile fdecompile"
-    COMP_EXE="$COMP_EXE unmkmessage default_frm fglproto"
+    COMP_EXE="$COMP_EXE unmkmessage default_frm fglproto fgllint fglcalltree"
+  fi
+  dnl Informix-only programs (asql_i etc. need ESQL/C). The pre-2026 configure.in
+  dnl added these when IFMX_ESQLC was set; the rewrite dropped it, so they were
+  dnl built into bin/ but never installed, leaving stale copies in the prefix.
+  if test "$IFMX_ESQLC" != "no" -a "$enable_minimal" != "yes"; then
+    COMP_EXE="$COMP_EXE aupscol adbload2 asql_i.4ae runforms.4ae"
   fi
   AC_SUBST([COMP_EXE])
   COMP_LIBS="LEX_EC LEX_C LEX_CS"

@@ -2,7 +2,9 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
-import { AttributeService } from '../core/attribute.service';
+import { attrToStyle } from '../shared/utils/attr.utils';
+import { applyFormat } from '../shared/utils/field-attrs.utils';
+import { log } from '../shared/utils/log';
 
 /**
  * DISPLAYTO Command Handler
@@ -18,7 +20,6 @@ import { AttributeService } from '../core/attribute.service';
  */
 export class DisplaytoHandler implements CommandHandler {
   private applicationService?: ApplicationService;
-  private attributeService?: AttributeService;
 
   init(injector: Injector): void {
     try {
@@ -27,7 +28,6 @@ export class DisplaytoHandler implements CommandHandler {
       console.warn('[DisplaytoHandler] ApplicationService not available:', e);
     }
     try {
-      this.attributeService = injector.get(AttributeService as any) as AttributeService;
     } catch (e) {
       console.warn('[DisplaytoHandler] AttributeService not available:', e);
     }
@@ -60,23 +60,27 @@ export class DisplaytoHandler implements CommandHandler {
     }
 
     const count = Math.min(fieldNames.length, values.length);
-    console.log('[DisplaytoHandler] Setting', count, 'fields:', fieldNames.slice(0, count).join(','));
+    log.debug('[DisplaytoHandler] Setting', count, 'fields:', fieldNames.slice(0, count).join(','));
 
     // The display attribute (colour) is the command-level ATTRIBUTE; each
     // value's TYPE is its SQL data type (2=int, 7=date, 8=money, 0=char) — NOT
     // a colour. (Misusing TYPE here painted the order fields black.)
-    const attr = globalAttr > 0 ? globalAttr : 0;
+    const style = attrToStyle(globalAttr);
 
     for (let i = 0; i < count; i++) {
       const v = values[i];
       if (v == null) continue;
       const fieldName = fieldNames[i];
 
-      const value: string = String(v.Text ?? v.text ?? v.Value ?? v.value ?? '');
+      let value: string = String(v.Text ?? v.text ?? v.Value ?? v.value ?? '');
+      // FORMAT attribute (numeric picture) applies to what DISPLAY puts in the field
+      value = applyFormat(value, this.applicationService?.findFormField(app, windowName, fieldName)?.widget?.format);
 
       // ApplicationService path (Angular reactive)
       if (this.applicationService) {
         this.applicationService.setFormFieldValue(app, windowName, fieldName, value);
+        // colour etc. is state on the field, not a DOM poke (survives re-render)
+        this.applicationService.setFieldAttr(app, windowName, fieldName, style);
       }
 
       // DOM fallback (for non-reactive components)
@@ -88,9 +92,6 @@ export class DisplaytoHandler implements CommandHandler {
 
       if (el) {
         el.value = value;
-        if (attr && this.attributeService) {
-          this.attributeService.applyToElement(el, attr);
-        }
       }
     }
 
@@ -98,6 +99,6 @@ export class DisplaytoHandler implements CommandHandler {
       this.applicationService.notifyWindowsChanged();
     }
 
-    console.log('[DisplaytoHandler] Done');
+    log.debug('[DisplaytoHandler] Done');
   }
 }

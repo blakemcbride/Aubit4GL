@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * BELL Command Handler
@@ -29,7 +30,7 @@ export class BellHandler implements CommandHandler {
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[BellHandler] BELL command received');
+    log.debug('[BellHandler] BELL command received');
 
     // Try Web Audio API first
     try {
@@ -49,7 +50,7 @@ export class BellHandler implements CommandHandler {
       oscillator.start(audioContext.currentTime);
       oscillator.stop(audioContext.currentTime + 0.1);
 
-      console.log('[BellHandler] Bell sound played');
+      log.debug('[BellHandler] Bell sound played');
     } catch (e) {
       console.warn('[BellHandler] Web Audio API not available, trying fallback');
       this.playFallbackBell();
@@ -93,6 +94,6 @@ export class BellHandler implements CommandHandler {
       document.body.removeChild(bellDiv);
     }, 1000);
 
-    console.log('[BellHandler] Fallback bell (visual) displayed');
+    log.debug('[BellHandler] Fallback bell (visual) displayed');
   }
 }

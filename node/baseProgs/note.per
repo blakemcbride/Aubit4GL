@@ -1,0 +1,42 @@
+DATABASE formonly
+
+SCREEN
+{
+
+     Vin:[f06    ]         Vin10:[f05       ]        Custref:[z02       ]
+     Pro:[f01     ]        Ship To:[z6|f20    ]      Bill To:[z |z01    ]
+
+
+---------------------------  NOTES FOR THIS VIN  -------------------------------------------------
+
+NOTE:[n01                                                                   ]
+     [n01                                                                   ]
+     [n01                                                                   ]
+     [n01                                                                   ]
+     [n01                                                                   ]
+
+
+     * NBR [n02] OF [n03]    ENTER DATE:[n04     ]   ENTERED BY:[n05       ]
+
+
+}
+
+ATTRIBUTES
+f06 = formonly.vin, upshift, noentry;
+f05 = formonly.vin10, upshift, noentry;
+z02 = formonly.custref, upshift, noentry;
+f01 = formonly.pro, noentry;
+z6  = formonly.shptomfg, upshift, noentry;
+f20 = formonly.shptocust, upshift, noentry;
+z   = formonly.billmfg, upshift, noentry;
+z01 = formonly.billcust, upshift, noentry;
+n01 = formonly.note type char, upshift, wordwrap, comments = "Enter note please.";
+n02 = formonly.ntnbr type smallint, format = "###";
+n03 = formonly.ntttl type smallint, noentry;
+n04 = formonly.entdt type date, format = "mm/dd/yy", noentry;
+n05 = formonly.userid type char, noentry;
+
+INSTRUCTIONS
+
+delimiters "  "
+

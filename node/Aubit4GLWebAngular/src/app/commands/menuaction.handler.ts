@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command, TriggeredPacket } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * MENUACTION Command Handler
@@ -31,7 +32,7 @@ export class MenuActionHandler implements CommandHandler {
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[MenuActionHandler] Handling MENUACTION command:', command);
+    log.debug('[MenuActionHandler] Handling MENUACTION command:', command);
 
     const actionId = command.attributes?.['ID'] || 
                      command.attributes?.['id'] ||
@@ -49,13 +50,13 @@ export class MenuActionHandler implements CommandHandler {
 
     const envelopeId = (command as any)._envelopeID || 0;
 
-    console.log('[MenuActionHandler] Action ID:', actionId, 'Action Name:', actionName, 'Context:', context);
+    log.debug('[MenuActionHandler] Action ID:', actionId, 'Action Name:', actionName, 'Context:', context);
 
     // Try to find and click the menu item by ID
     const menuItem = this.findMenuItemByIdOrName(actionId || actionName);
     
     if (menuItem) {
-      console.log('[MenuActionHandler] Found menu item, triggering click');
+      log.debug('[MenuActionHandler] Found menu item, triggering click');
       menuItem.click();
     } else {
       console.warn('[MenuActionHandler] Menu item not found:', actionId || actionName);

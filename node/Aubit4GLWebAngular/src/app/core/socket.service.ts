@@ -1,7 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { io, Socket } from 'socket.io-client';
-import { Observable, Subject, BehaviorSubject } from 'rxjs';
+import { Observable, Subject, BehaviorSubject, of, timer } from 'rxjs';
+import { switchMap, map, distinctUntilChanged } from 'rxjs/operators';
 import { Envelope, TriggeredPacket } from '../shared/models';
+import { log } from '../shared/utils/log';
 
 /**
  * SocketService
@@ -13,10 +15,47 @@ import { Envelope, TriggeredPacket } from '../shared/models';
  * 
  * This service maintains compatibility with the existing server.js Socket.IO implementation.
  */
+/**
+ * Connection lifecycle as the user should see it:
+ * - idle:         not logged in / deliberately closed
+ * - connected:    live
+ * - reconnecting: transport dropped; the server keeps the 4GL program for a grace period
+ * - lost:         gave up reconnecting
+ * - expired:      reconnected, but the server had already ended the program
+ */
+export type ConnectionState = 'idle' | 'connected' | 'reconnecting' | 'lost' | 'expired';
+
 @Injectable({
   providedIn: 'root'
 })
 export class SocketService {
+  private resumeToken: string | null = null;
+  private hasConnectedBefore = false;
+  private connectionStateSubject = new BehaviorSubject<ConnectionState>('idle');
+
+  /** true from sending a TRIGGERED reply until the program's next envelope arrives */
+  private busySubject = new BehaviorSubject<boolean>(false);
+
+  /**
+   * UI-facing busy flag: only reports busy after BUSY_DELAY_MS, so fast round trips
+   * don't flicker an indicator; the program blocking (SLEEP, slow query) does show it.
+   */
+  readonly busy$: Observable<boolean> = this.busySubject.pipe(
+    switchMap(b => b ? timer(SocketService.BUSY_DELAY_MS).pipe(map(() => true)) : of(false)),
+    distinctUntilChanged()
+  );
+  private static readonly BUSY_DELAY_MS = 400;
+
+  constructor(private zone: NgZone) {}
+
+  private setBusy(busy: boolean): void {
+    this.zone.run(() => this.busySubject.next(busy));
+  }
+
+  /** Emit a state change inside Angular's zone so the banner re-renders */
+  private setState(state: ConnectionState): void {
+    this.zone.run(() => this.connectionStateSubject.next(state));
+  }
   private socket: Socket | null = null;
   private commandSubject = new Subject<Envelope>();
   private connectionStatusSubject = new BehaviorSubject<boolean>(false);
@@ -31,27 +70,56 @@ export class SocketService {
     return new Observable(observer => {
       const serverUrl = url || window.location.origin;
       
-      console.log('[SocketService] Connecting to:', serverUrl);
+      log.debug('[SocketService] Connecting to:', serverUrl);
 
-      this.socket = io(serverUrl, {
+      this.socket = this.zone.run(() => io(serverUrl, {
         transports: ['websocket', 'polling'],
         reconnection: true,
         reconnectionDelay: 1000,
         reconnectionDelayMax: 5000,
-        reconnectionAttempts: 5
-      });
+        reconnectionAttempts: 20   // ~100 s at the 5 s cap; covers the server's 60 s resume grace
+      }));
+
+      // Test hook (tools/browser-e2e.js reconnect): simulate a network drop without a
+      // deliberate disconnect, so socket.io auto-reconnect and session resume run.
+      (window as any).__a4glTest = {
+        dropTransport: () => (this.socket as any)?.io?.engine?.close()
+      };
 
       // Connection established
       this.socket.on('connect', () => {
-        console.log('[SocketService] Connected! Socket ID:', this.socket?.id);
+        log.info('[SocketService] Connected! Socket ID:', this.socket?.id);
         this.connectionStatusSubject.next(true);
+        if (this.hasConnectedBefore && this.resumeToken) {
+          // Reconnected after a drop: ask the server to re-attach us to our program
+          log.info('[SocketService] Reconnected - requesting session resume');
+          this.socket?.emit('resumeProgram', { resumeToken: this.resumeToken });
+        } else {
+          this.setState('connected');
+        }
+        this.hasConnectedBefore = true;
         observer.next(true);
         observer.complete();
       });
 
+      // Server hands us the token that lets us resume after a dropped connection
+      this.socket.on('session', (data: { resumeToken: string; resumed?: boolean }) => {
+        this.resumeToken = data.resumeToken;
+        if (data.resumed) {
+          log.info('[SocketService] Session resumed');
+          this.setState('connected');
+        }
+      });
+
+      this.socket.io.on('reconnect_failed', () => {
+        console.error('[SocketService] Gave up reconnecting');
+        this.setState('lost');
+      });
+
       // Receive ENVELOPE commands from server
       this.socket.on('command', (data: any) => {
-        console.log('[SocketService] Received command envelope:', data);
+        log.debug('[SocketService] Received command envelope:', data);
+        this.setBusy(false);
         
         try {
           const envelope = this.parseEnvelope(data);
@@ -64,8 +132,13 @@ export class SocketService {
 
       // Handle disconnection
       this.socket.on('disconnect', (reason: string) => {
-        console.log('[SocketService] Disconnected:', reason);
+        log.debug('[SocketService] Disconnected:', reason);
         this.connectionStatusSubject.next(false);
+        this.setBusy(false);
+        // 'io client disconnect' = we closed it ourselves; anything else is a drop
+        if (reason !== 'io client disconnect' && this.resumeToken) {
+          this.setState('reconnecting');
+        }
       });
 
       // Handle connection errors
@@ -78,6 +151,10 @@ export class SocketService {
       // Handle server errors
       this.socket.on('error', (error: Error) => {
         console.error('[SocketService] Socket error:', error);
+        if ((error as any)?.code === 'RESUME_FAILED') {
+          this.resumeToken = null;
+          this.setState('expired');
+        }
         this.errorSubject.next(error);
       });
     });
@@ -95,19 +172,20 @@ export class SocketService {
       throw new Error('Socket not connected');
     }
 
-    console.log('[BROWSER] ===== SENDING TRIGGERED RESPONSE =====');
-    console.log('[BROWSER] Envelope ID:', packet.ENVELOPEID);
-    console.log('[BROWSER] Full Packet:', JSON.stringify(packet, null, 2));
+    log.debug('[BROWSER] ===== SENDING TRIGGERED RESPONSE =====');
+    log.debug('[BROWSER] Envelope ID:', packet.ENVELOPEID);
+    if (log.debugOn) log.debug('[BROWSER] Full Packet:', JSON.stringify(packet, null, 2));
     if (packet.ID) {
-      console.log('[BROWSER] MENU Response - ID:', packet.ID);
+      log.debug('[BROWSER] MENU Response - ID:', packet.ID);
     } else if (packet.INFIELD) {
-      console.log('[BROWSER] INPUT Response - Field:', packet.INFIELD, 'LastKey:', packet.LASTKEY);
-      console.log('[BROWSER] SVS Array:', packet.SVS);
+      log.debug('[BROWSER] INPUT Response - Field:', packet.INFIELD, 'LastKey:', packet.LASTKEY);
+      log.debug('[BROWSER] SVS Array:', packet.SVS);
     }
-    console.log('[BROWSER] ==========================================');
+    log.debug('[BROWSER] ==========================================');
     
     // Send to server - matches existing server.js 'trigger' event handler
     this.socket.emit('trigger', packet);
+    this.setBusy(true);
   }
 
   /**
@@ -142,6 +220,23 @@ export class SocketService {
   }
 
   /**
+   * Observable stream of the user-facing connection state
+   */
+  getConnectionState$(): Observable<ConnectionState> {
+    return this.connectionStateSubject.asObservable();
+  }
+
+  /**
+   * Tell the server to end our program now (tab closing), instead of holding it
+   * for the resume grace period. Best effort.
+   */
+  endSession(): void {
+    if (this.socket?.connected) {
+      this.socket.emit('endSession', {});
+    }
+  }
+
+  /**
    * Check if currently connected
    */
   isConnected(): boolean {
@@ -153,10 +248,13 @@ export class SocketService {
    */
   disconnect(): void {
     if (this.socket) {
-      console.log('[SocketService] Disconnecting...');
+      log.debug('[SocketService] Disconnecting...');
       this.socket.disconnect();
       this.socket = null;
+      this.resumeToken = null;
+      this.hasConnectedBefore = false;
       this.connectionStatusSubject.next(false);
+      this.setState('idle');
     }
   }
 

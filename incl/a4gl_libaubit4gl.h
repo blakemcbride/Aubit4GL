@@ -1363,14 +1363,9 @@ void A4GL_push_datetime_in_char(char *s);
 
 int A4GL_isblank(int n) ;
 int A4GL_GetNumberOfComments(void);
-int aclfgl_fgl_compare(int n);
 int aclfgl_fgl_setcurrline(int n);
-int aclfgl_fgl_dialog_setcursor(int n) ;
-int aclfgl_fgl_dialog_getcursor(int n) ;
-int aclfgl_fgl_username(int n);
 //int aclfgl_aclfgl_get_stack_trace(int n);
 //int aclfgl_aclfgl_get_sql_requirement(int n);
-int aclfgl_fgl_round(int nargs);
 //int aclfgl_aclfgl_flushinp (int n);
 //int aclfgl_aclfgl_embed_barcode (int _nargs);
 //int aclfgl_aclfgl_send_to_ui(int _nargs);
@@ -1549,7 +1544,7 @@ void A4GL_push_decimal_str(char *p);
   struct str_resource
   {
     char name[80];
-    char value[1024];		/*must be long enough to hold GTK include paths */
+    char value[8192];		/* must hold GTK include paths: Homebrew/Cellar paths run to several KB */
     char *source;
   };
 
@@ -1712,7 +1707,6 @@ void A4GL_push_nchar (char *p);
   int A4GL_conv_to_interval (int a);
   int A4GL_chknull_boolean (int n, int n1, int n2,int d1,int d2);
   int A4GL_chknull (int n, int n1, int n2,int d1,int d2);
-  void A4GL_cast_top_of_stack_to_dtype(int dtype) ;
 
 
   /* ============================ calldll.c ============================== */
@@ -2177,7 +2171,6 @@ int A4GL_write_data_to_file_generic (char *package, char *datatype, void *ptr, c
 
   /* prompt.c */
 
-  void a4gl_usleep (int a);
   //void A4GL_pause (char *s);
 
 
@@ -2185,8 +2178,6 @@ int A4GL_write_data_to_file_generic (char *package, char *datatype, void *ptr, c
 
 
 void A4GL_acli_scroll (int n, ...);
-int
-aclfgl_a4gl_get_ui_mode (int n);
 
 void A4GL_set_last_field_name (char *s);
 char * A4GL_get_last_field_name (char *s);
@@ -2339,7 +2330,6 @@ void A4GL_set_scrmode (char a);
 int A4GL_isscrmode (void);
 int A4GL_islinemode (void);
 int A4GL_disp_form_fields (int n, int attr, char *formname, ...);
-int A4GL_endis_fields (int en_dis, ...);
 int A4GL_disp_arr (void *disp, void *ptr, char *srecname, int attrib,void *evt, ...);
 //int A4GL_fgl_infield (void *inp,char itype,...);
 int a4gl_toupper(int n);
@@ -2434,20 +2424,10 @@ void A4GL_free_associated_mem(void *orig);
 void *A4GL_alloc_associated_mem(void *orig,int nbytes);
 void A4GL_set_last_applauncher_event(char *s);
 
-int aclfgl_aclfgl_function_in_library(int n);
 int aclfgl_aclfgl_get_last_applauncher_event(int n);
 int aclfgl_aclfgl_clr_last_applauncher_event(int n);
-int aclfgl_fgl_dialog_setcurrline(int n);
-int aclfgl_fgl_dialog_getfieldname(int n);
-int aclfgl_fgl_dialog_getbuffer(int n);
-int aclfgl_fgl_dialog_setbuffer(int n);
-int aclfgl_fgl_buffertouched(int n);
 
-int aclfgl_fgl_settitle(int n);
 int aclfgl_fgl_getpid(int n);
-int aclfgl_fgl_getppid(int n);
-int aclfgl_fgl_winquestion(int n);
-int aclfgl_fgl_winbutton(int n);
 
 //int aclfgl_aclfgl_get_user(int n);
 //int aclfgl_aclfgl_expand_env_vars_in_cmdline(int n);

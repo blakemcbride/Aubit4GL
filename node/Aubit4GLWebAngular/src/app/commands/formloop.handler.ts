@@ -1,6 +1,7 @@
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
+import { log } from '../shared/utils/log';
 
 /**
  * FORMLOOP Command Handler
@@ -19,7 +20,7 @@ export class FormLoopHandler implements CommandHandler {
     const mode = (cmd.MODE ?? cmd.mode ?? 'start').toLowerCase();
     const contextId = String(cmd.CONTEXT ?? cmd.context ?? '');
 
-    console.log('[FormLoopHandler] mode:', mode, 'context:', contextId);
+    log.debug('[FormLoopHandler] mode:', mode, 'context:', contextId);
 
     switch (mode) {
       case 'start':
@@ -37,7 +38,7 @@ export class FormLoopHandler implements CommandHandler {
   }
 
   private startFormLoop(app: Application, contextId: string): void {
-    console.log('[FormLoopHandler] start, context:', contextId);
+    log.debug('[FormLoopHandler] start, context:', contextId);
     // No trigger — server will send WAITFOREVENT when ready for input
     let context = contextId ? app.contexts?.get('C' + contextId) : undefined;
     if (!context) {
@@ -59,7 +60,7 @@ export class FormLoopHandler implements CommandHandler {
   }
 
   private continueFormLoop(app: Application, contextId: string): void {
-    console.log('[FormLoopHandler] continue, context:', contextId);
+    log.debug('[FormLoopHandler] continue, context:', contextId);
     const context = contextId ? app.contexts?.get('C' + contextId) : undefined;
     if (context) {
       (context as any).loopCount = ((context as any).loopCount || 0) + 1;
@@ -77,7 +78,7 @@ export class FormLoopHandler implements CommandHandler {
   }
 
   private endFormLoop(app: Application, contextId: string): void {
-    console.log('[FormLoopHandler] end, context:', contextId);
+    log.debug('[FormLoopHandler] end, context:', contextId);
     if (!contextId) return;
     const context = app.contexts?.get('C' + contextId);
     if (context) {

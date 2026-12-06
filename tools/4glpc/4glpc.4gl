@@ -318,6 +318,9 @@ DEFINE lv_type            CHAR(40)
         CALL usg()
     END IF
 
+    # 4glpc -P program: the modules come from an aubit4gl.json project file (hands over to a4gl_project, which never returns here)
+    CALL project_mode()
+
     LET mv_lextype=fgl_getenv("A4GL_LEXTYPE")
 
     IF mv_lextype IS NULL OR mv_lextype MATCHES " " THEN
@@ -1731,6 +1734,85 @@ END FUNCTION
 
 
 ################################################################################
+# 4glpc -P program [--project aubit4gl.json] [options]   compile and link a program of an aubit4gl.json
+# 4glpc --list-programs [--project aubit4gl.json]        list its programs
+# a4gl_project reads the file (the same rules as the VS Code extension) and runs 4glpc again on the program's modules, with the
+# remaining options; -o on the command line wins over the file's "output".
+FUNCTION project_mode ()
+DEFINE a                  INTEGER
+DEFINE lv_arg             CHAR(1000)
+DEFINE lv_prog            CHAR(200)
+DEFINE lv_proj            CHAR(1000)
+DEFINE lv_rest            CHAR(8000)
+DEFINE lv_cmd             CHAR(10000)
+DEFINE lv_tool            CHAR(1000)
+DEFINE lv_list            SMALLINT
+DEFINE lv_have            SMALLINT
+DEFINE lv_status          INTEGER
+
+    INITIALIZE lv_prog,lv_proj TO NULL
+    LET lv_rest=" "
+    LET lv_list=0
+
+    FOR a=1 TO num_args()
+        LET lv_arg=arg_val(a)
+
+        IF lv_arg="-P" OR lv_arg="--program" THEN
+            LET a=a+1
+            LET lv_prog=arg_val(a)
+        ELSE
+            IF lv_arg="--project" THEN
+                LET a=a+1
+                LET lv_proj=arg_val(a)
+            ELSE
+                IF lv_arg="--list-programs" THEN
+                    LET lv_list=1
+                ELSE
+                    LET lv_rest=lv_rest CLIPPED," \"",lv_arg CLIPPED,"\""
+                END IF
+            END IF
+        END IF
+    END FOR
+
+    IF lv_prog IS NULL AND lv_list=0 THEN
+        RETURN
+    END IF
+
+    LET lv_tool=fgl_getenv("AUBITDIR"),"/bin/a4gl_project"
+
+code
+A4GL_trim(lv_tool);
+lv_have=A4GL_file_exists(lv_tool);
+endcode
+
+    IF NOT lv_have THEN
+        LET lv_tool="a4gl_project"
+    END IF
+
+    LET lv_cmd=lv_tool CLIPPED
+    IF lv_proj IS NOT NULL THEN
+        LET lv_cmd=lv_cmd CLIPPED," -f \"",lv_proj CLIPPED,"\""
+    END IF
+
+    IF lv_list THEN
+        LET lv_cmd=lv_cmd CLIPPED," --list"
+    ELSE
+        LET lv_cmd=lv_cmd CLIPPED," --build \"",lv_prog CLIPPED,"\"",lv_rest CLIPPED
+    END IF
+
+    RUN lv_cmd CLIPPED RETURNING lv_status
+
+    IF lv_status!=0 THEN
+        EXIT PROGRAM 1
+    END IF
+
+    EXIT PROGRAM 0
+
+END FUNCTION
+
+
+
+################################################################################
 FUNCTION usg ()
 
     CALL show_help(1)
@@ -2404,6 +2486,16 @@ DEFINE lv_status          INTEGER
     END IF
 
     LET lv_compile_c_opts=mv_compile_c_opts
+
+    # gcc 14 turned old-C habits into errors: a call to a function with no prototype (IMPORT ... C FUNCTION, C in CODE blocks),
+    # a K&R definition with no return type, an int/pointer mix, incompatible pointer types. 4GL programs written for older
+    # compilers are full of them, so they stay warnings unless A4GL_C_STRICT=Y. (All four options exist from gcc 5 and in clang.)
+    # (an unset variable is NULL, and NULL != "Y" is not true)
+    IF fgl_getenv("A4GL_C_STRICT") IS NULL OR fgl_getenv("A4GL_C_STRICT") != "Y" THEN
+        LET lv_compile_c_opts=lv_compile_c_opts CLIPPED,
+            " -Wno-error=implicit-int -Wno-error=implicit-function-declaration",
+            " -Wno-error=int-conversion -Wno-error=incompatible-pointer-types"
+    END IF
 
     #if mv_compile_c="esql" then
     #let lv_compile_c_opts=mv_compile_c_opts clipped," -I",fgl_getenv("INFORMIXDIR") clipped,"/incl"

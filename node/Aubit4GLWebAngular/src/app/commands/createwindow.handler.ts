@@ -1,7 +1,9 @@
+import { inheritedLineOptions } from '../shared/utils/line-options';
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * CREATEWINDOW Command Handler
@@ -28,7 +30,7 @@ export class CreatewindowHandler implements CommandHandler {
         const columns = parseInt(this.getAttr(command, 'COLUMNS') || this.getAttr(command, 'columns') || '80');
         const border = this.getAttr(command, 'BORDER') === '1' || this.getAttr(command, 'border') === '1';
 
-        console.log('[CreatewindowHandler] Creating window:', { windowName, x, y, rows, columns, border });
+        log.debug('[CreatewindowHandler] Creating window:', { windowName, x, y, rows, columns, border });
 
         if (!app.windows) app.windows = new Map();
 
@@ -40,6 +42,7 @@ export class CreatewindowHandler implements CommandHandler {
             visible: true,
             border: border,
             formLine: app.options?.formLine || 3,
+            lineOptions: inheritedLineOptions(app),
             menuLine: app.options?.menuLine || 1,
         };
 

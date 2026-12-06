@@ -1,0 +1,10 @@
+{
+  "programs": {
+    "afinderr": {
+      "main": "afinderr.4gl",
+      "modules": [
+        "afinderr.4gl"
+      ]
+    }
+  }
+}

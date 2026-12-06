@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Aubit 4GL project file",
+  "description": "Which modules make up which programs. Paths are relative to this file; globs: * and ? inside a directory name, ** across directories, {a,b} alternatives.",
+  "type": "object",
+  "required": ["programs"],
+  "additionalProperties": false,
+  "properties": {
+    "sets": {
+      "description": "Named groups of modules, used in a program's \"modules\" as \"@name\".",
+      "type": "object",
+      "additionalProperties": { "type": "array", "items": { "type": "string" } }
+    },
+    "programs": {
+      "description": "The programs of this project, by name.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["main"],
+        "additionalProperties": false,
+        "properties": {
+          "main": { "type": "string", "description": "The module with MAIN." },
+          "modules": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The modules linked into the program: file names or globs; \"@set\" includes a set; \"!pattern\" removes what the patterns before it matched. Omit to find them from the calls the program makes."
+          },
+          "forms": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The forms (.per) compiled with the program: file names or globs, \"@set\" and \"!pattern\" as for modules."
+          },
+          "embedForms": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Forms (.per) built INTO the program (fcompile -c, compiled and linked as an object) instead of read from a .afr.dat at run time. Names, globs, \"@set\", \"!pattern\" as for modules."
+          },
+          "c": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "C sources (compiled) and objects (.o, linked) that belong to the program: names or globs, \"@set\", \"!pattern\". A glob matches .c and .o files - do not glob generated .c files that sit next to your .4gl modules."
+          },
+          "libs": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Libraries to link: a name (\"m\" -> -lm), an option as written (\"-L../lib\", \"-Wl,...\"), or a file (\"../lib/libfoo.a\", \"vendor/bar.so\", \"bar.dll\") relative to this file."
+          },
+          "output": { "type": "string", "description": "Where Build puts the program (default: <name>.4ae next to the main module)." },
+          "cwd": { "type": "string", "description": "The directory the program runs in (default: the main module's directory)." },
+          "args": { "type": "array", "items": { "type": "string" }, "description": "Command-line arguments for Run and Debug." },
+          "env": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Environment variables for Run and Debug." },
+          "dbpath": { "type": "array", "items": { "type": "string" }, "description": "Extra directories for DBPATH (shared GLOBALS files)." }
+        }
+      }
+    }
+  }
+}

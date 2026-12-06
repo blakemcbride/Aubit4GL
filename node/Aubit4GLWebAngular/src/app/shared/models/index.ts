@@ -98,6 +98,12 @@ export interface ScreenValue {
  * Application state - represents a running 4GL program instance
  */
 export interface Application {
+  /** Line options set by OPTIONS statements (NOT the defaults in `options`), inherited by new windows */
+  _lineOptions?: { comment?: number; message?: number; error?: number };
+
+  /** Menu option to highlight once the next menu is shown (MENU ... NEXT OPTION) */
+  _pendingMenuHighlight?: string;
+
   /** Process ID */
   pid: number;
 
@@ -217,6 +223,17 @@ export interface WindowState {
   messageText?: string;
   /** Error line text */
   errorText?: string;
+  /** Field COMMENTS text - its own line, separate from MESSAGE (4GL has three lines) */
+  commentText?: string;
+  /**
+   * OPTIONS ... LINE settings for the three text lines. Row n>0 counts from the top,
+   * n<0 from the bottom (-1 = last line); comment 0 = comment line off.
+   * Web defaults: error last, message last-1, comment last-2 (TUI: message line 2).
+   */
+  lineOptions?: { comment?: number; message?: number; error?: number };
+  /** CSS from ERROR ... ATTRIBUTE(...) / MESSAGE ... ATTRIBUTE(...) */
+  errorStyle?: { [css: string]: string };
+  messageStyle?: { [css: string]: string };
 
   /** Z-index for stacking (optional - will be set by window manager) */
   zIndex?: number;
@@ -229,6 +246,17 @@ export interface WindowState {
 
   /** Active context reference for toolbar action routing */
   activeContext?: any;
+
+  /** Text placed by DISPLAY ... AT row,col (1-based char grid), non-overlapping per row */
+  displayAt?: DisplayAtItem[];
+}
+
+export interface DisplayAtItem {
+  row: number;
+  col: number;
+  text: string;
+  /** Pre-decoded CSS for the attribute */
+  style: { [css: string]: string };
 }
 
 /**
@@ -255,6 +283,9 @@ export interface FormDefinition {
 
   /** Record definitions for database binding */
   records?: any[];
+
+  /** Screen-array cell values keyed 'col[row]' (also under the qualified name) */
+  _arrayValues?: Record<string, string>;
 }
 
 /**
@@ -269,6 +300,12 @@ export interface FormTable {
   /** Grid row (0-based, absolute) of the first array row — derived from the
    *  column header labels, since the packer drops the Table's position. */
   startRow?: number;
+  /** Rows pushed by DISPLAY ARRAY / grown by INPUT ARRAY (grid renders max(pageSize, this)) */
+  _rowCount?: number;
+  /** DISPLAY ARRAY: render only a window of rows when huge */
+  _windowed?: boolean;
+  /** 0-based first visible row of a windowed array */
+  _scrollRow?: number;
 }
 
 /**
@@ -313,8 +350,26 @@ export interface FormField {
   /** Tab order index */
   tabIndex?: number;
 
-  /** Widget rendering info */
+  /** Widget rendering info (type, width, shift, picture, comments, format, ...) */
   widget?: any;
+
+  /** Live value while a form is displayed (what the user typed / DISPLAY put there) */
+  _currentValue?: string;
+
+  /** REQUIRED: may not be left blank on ACCEPT (editable fields, INPUT only) */
+  required?: boolean;
+
+  /** INCLUDE list as 'A|B|C' */
+  include?: string;
+
+  /** DEFAULT attribute: TODAY or a literal */
+  defaultValue?: string;
+
+  /** UPSHIFT / DOWNSHIFT */
+  shift?: 'up' | 'down';
+
+  /** Colour/attribute of the last DISPLAY ... TO / SETFIELDS (decoded CSS; see attr.utils) */
+  attrStyle?: { [css: string]: string };
 }
 
 /**

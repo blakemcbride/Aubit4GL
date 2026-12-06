@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * MENUSET Command Handler
@@ -34,7 +35,7 @@ export class MenuSetHandler implements CommandHandler {
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[MenuSetHandler] Handling MENUSET command:', command);
+    log.debug('[MenuSetHandler] Handling MENUSET command:', command);
 
     const id = command.attributes?.['ID'] || 
                command.attributes?.['id'] ||
@@ -56,7 +57,7 @@ export class MenuSetHandler implements CommandHandler {
                    command.attributes?.['option'] ||
                    command['option'];
 
-    console.log('[MenuSetHandler] Menu ID:', id, 'Status:', status, 'Text:', text, 'Option:', option);
+    log.debug('[MenuSetHandler] Menu ID:', id, 'Status:', status, 'Text:', text, 'Option:', option);
 
     // Find the menu item
     const menuItem = this.findMenuItemByIdOrName(id || option);
@@ -89,7 +90,7 @@ export class MenuSetHandler implements CommandHandler {
       menuItem.setAttribute('title', description);
     }
 
-    console.log('[MenuSetHandler] Menu item updated:', menuItem);
+    log.debug('[MenuSetHandler] Menu item updated:', menuItem);
   }
 
   /**

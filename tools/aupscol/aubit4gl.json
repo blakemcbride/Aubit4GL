@@ -1,0 +1,19 @@
+{
+  "programs": {
+    "aupscol": {
+      "main": "upscol.4gl",
+      "modules": [
+        "main.4gl",
+        "upscol.4gl",
+        "generic.4gl",
+        "val.4gl",
+        "att.4gl",
+        "../../lib/extra_libs/pick/pick.4gl"
+      ],
+      "embedForms": [
+        "splash.per",
+        "../../lib/extra_libs/pick/pick{10,20,38,78}.per"
+      ]
+    }
+  }
+}

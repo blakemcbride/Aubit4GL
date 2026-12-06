@@ -1,7 +1,9 @@
+import { inheritedLineOptions } from '../shared/utils/line-options';
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * OPENWINDOW Command Handler
@@ -30,7 +32,7 @@ export class OpenwindowHandler implements CommandHandler {
     const columns = parseInt(cmd.columns || '80');
     const border = cmd.border === '1' || cmd.border === 1;
 
-    console.log('[OpenwindowHandler] Opening window:', { windowName, x, y, rows, columns, border });
+    log.debug('[OpenwindowHandler] Opening window:', { windowName, x, y, rows, columns, border });
 
     if (!app.windows) app.windows = new Map();
 
@@ -43,6 +45,7 @@ export class OpenwindowHandler implements CommandHandler {
       visible: true,
       border: border,
       formLine: app.options?.formLine || 3,
+      lineOptions: inheritedLineOptions(app),
       menuLine: app.options?.menuLine || 1,
     };
 

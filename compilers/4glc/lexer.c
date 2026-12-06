@@ -1345,6 +1345,122 @@ fix_bad_strings (char *s)
 
 
 /**
+ * A short description of what the parser would have accepted in place of the token it just rejected, for syntax error
+ * messages: operand classes in words, then up to 10 keywords (alphabetical) and a count of the rest. Uses the state of the
+ * last token request, which is the state in which the offending token was refused.
+ */
+const char *
+A4GL_expected_tokens_text (void)
+{
+  static char out[1024];
+  static char words[400][48];
+  int nwords = 0, a, b, c;
+  int st = current_yylex_state;
+  static const struct { int id; const char *text; } classes[] = {
+    { NAMED_GEN, "a name" }, { INT_VALUE, "a number" }, { NUMBER_VALUE, "a number" }, { CHAR_VALUE, "a string" }, { 0, 0 } };
+
+  out[0] = 0;
+  for (a = 0; classes[a].id; a++)
+    {
+      if (!allow_token_state (st, classes[a].id)) continue;
+      if (strstr (out, classes[a].text)) continue;
+      if (out[0]) strcat (out, ", ");
+      strcat (out, classes[a].text);
+    }
+  for (c = 0; c < 27; c++)
+    {
+      struct s_kw *kw = A4GL_lexer_get_hashed_list (c);
+      if (!kw) continue;
+      for (a = 0; kw[a].id > 0 && nwords < 400; a++)
+        {
+          char w[48] = "";
+          if (!allow_token_state (st, kw[a].id)) continue;
+          for (b = 0; kw[a].vals[b]; b++)          /* the leading alphabetic words: "COUNT ( ... )" -> count */
+            {
+              const char *v = kw[a].vals[b];
+              if (!isalpha ((unsigned char) v[0])) break;
+              if (strlen (w) + strlen (v) + 2 >= sizeof (w)) break;
+              if (w[0]) strcat (w, " ");
+              strcat (w, v);
+            }
+          if (!w[0]) continue;
+          for (b = 0; w[b]; b++) w[b] = tolower ((unsigned char) w[b]);
+          for (b = 0; b < nwords; b++) if (strcmp (words[b], w) == 0) break;
+          if (b == nwords) strcpy (words[nwords++], w);
+        }
+    }
+  /* Structural words first (the usual cause of a syntax error is a missing END/ELSE/THEN), then alphabetical, so the
+     message does not depend on the hash order of the keyword table. */
+  {
+    static const char *first[] = { "end", "else", "elif", "otherwise", "when", "then", "do", "to", "into", "from", "by", "using", "where", 0 };
+#define KW_RANK(w, r) { (r) = 100; for (c = 0; first[c]; c++) if (strcmp ((w), first[c]) == 0) { (r) = c; break; } }
+    for (a = 0; a < nwords; a++)
+      for (b = a + 1; b < nwords; b++)
+        {
+          int ra, rb;
+          KW_RANK (words[a], ra);
+          KW_RANK (words[b], rb);
+          if (ra > rb || (ra == rb && strcmp (words[a], words[b]) > 0)) { char t[48]; strcpy (t, words[a]); strcpy (words[a], words[b]); strcpy (words[b], t); }
+        }
+  }
+  for (a = 0; a < nwords && a < 10; a++)
+    {
+      if (strlen (out) + strlen (words[a]) + 6 > sizeof (out) - 32) break;
+      if (out[0]) strcat (out, ", ");
+      strcat (out, words[a]);
+    }
+  if (nwords > a)
+    {
+      char more[48];
+      sprintf (more, " (and %d more)", nwords - a);
+      strcat (out, more);
+    }
+  return out;
+}
+
+/**
+ * Code completion support. When A4GL_COMPLETE_FILE names a file and the input ends (the editor sends the text up to
+ * the cursor), the parser has just asked for the token that would come next. Its state is the answer to "what can
+ * follow?": every keyword the grammar accepts here (the same table the lexer uses to decide keyword or identifier),
+ * and which classes of operand (identifier, number, string, user type) are acceptable.
+ * Output: one JSON object per line, written to the named file, then the compiler stops.
+ */
+extern int a4gl_yyerror_count;
+
+static void
+dump_expected_tokens (int yystate)
+{
+  const char *fname = acl_getenv ("A4GL_COMPLETE_FILE");
+  FILE *out;
+  int a, b, list;
+  static const struct { int id; const char *name; } classes[] = {
+    { NAMED_GEN, "identifier" }, { INT_VALUE, "integer" }, { NUMBER_VALUE, "number" }, { CHAR_VALUE, "string" },
+    { SQL_TEXT, "sql_text" }, { USER_DTYPE_NEW, "user_type" }, { USER_DTYPE_ORIG, "datatype_name" }, { KW_LOADED_OBJECT_NAME, "object" },
+    { 0, 0 } };
+
+  if (!fname || !*fname) return;
+  out = fopen (fname, "w");
+  if (!out) return;
+  fprintf (out, "{\"state\":%d,\"errors\":%d}\n", yystate, a4gl_yyerror_count);   /* errors>0: the parser recovered from one, so the state may be wrong */
+  for (a = 0; classes[a].id; a++)
+    if (allow_token_state (yystate, classes[a].id)) fprintf (out, "{\"class\":\"%s\"}\n", classes[a].name);
+  for (list = 0; list < 27; list++)                 /* the keyword table is hashed by first letter */
+    {
+      struct s_kw *kw = A4GL_lexer_get_hashed_list (list);
+      if (!kw) continue;
+      for (a = 0; kw[a].id > 0; a++)
+        {
+          if (!allow_token_state (yystate, kw[a].id)) continue;
+          fprintf (out, "{\"token\":\"%s\",\"words\":[", kw[a].name ? kw[a].name : "");
+          for (b = 0; kw[a].vals[b]; b++) fprintf (out, "%s\"%s\"", b ? "," : "", kw[a].vals[b]);
+          fprintf (out, "]}\n");
+        }
+    }
+  fclose (out);
+  exit (0);
+}
+
+/**
  *  Lexical analysis entry point.
  *
  *  Called by yyparse() from yacc when the parser wants to be feeded with
@@ -1395,6 +1511,7 @@ a4gl_yylex (void *pyylval, int yystate, void *yys1_xx, void *yys2_xx)
     }
 
   a = chk_word (yyin, buff);
+  if (a == -1) dump_expected_tokens (yystate);      /* only does anything when A4GL_COMPLETE_FILE is set */
 
 
 

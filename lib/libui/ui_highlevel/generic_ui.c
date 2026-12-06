@@ -39,7 +39,6 @@ int field_status_strip_tabname = 0;
 static char *set_current_display_delims = 0;
 
 
-int aclfgl_a4gl_show_help (int n);
 //int UILIB_A4GLUI_initlib (void);
 int A4GL_UI_int_get_inc_quotes (int a);
 //int A4GL_conversion_ok(int);

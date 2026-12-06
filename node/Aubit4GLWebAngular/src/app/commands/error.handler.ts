@@ -3,6 +3,8 @@ import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { CommandUtils } from '../shared/utils/command.utils';
 import { ApplicationService } from '../core/application.service';
+import { attrToStyle } from '../shared/utils/attr.utils';
+import { log } from '../shared/utils/log';
 
 /**
  * ERROR Command Handler
@@ -30,7 +32,7 @@ export class ErrorHandler implements CommandHandler {
 
   async handle(app: Application, command: Command): Promise<void> {
     const data = CommandUtils.getAttr(command, 'DATA') || '';
-    console.log('[ErrorHandler] Error line:', JSON.stringify(data));
+    if (log.debugOn) log.debug('[ErrorHandler] Error line:', JSON.stringify(data));
 
     const windowName = app.currentWindow;
 
@@ -47,7 +49,7 @@ export class ErrorHandler implements CommandHandler {
       return;
     }
 
-    this.appService.setWindowError(app, windowName, data);
+    this.appService.setWindowError(app, windowName, data, attrToStyle(CommandUtils.getAttr(command, 'ATTRIBUTE')));
 
     // Persist until the next key press / click (traditional behaviour), then
     // clear. Deferred registration so the very interaction that produced this
@@ -80,6 +82,8 @@ export class ErrorHandler implements CommandHandler {
     overlay.style.cssText =
       'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:10001';
     const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
     dialog.style.cssText =
       'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);' +
       'background:#fff;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,0.3);' +

@@ -406,6 +406,54 @@ if (dectoasc_decsep==',') {
 }
 
 /**
+ * Fill in the parameter of an Informix message template.
+ *
+ * Message text arrives as a template with "%s" where the offending name
+ * belongs, and sqlca.sqlerrm carries that name. Two things go wrong if we
+ * take the obvious route and hand the template to sprintf:
+ *
+ *  - GET DIAGNOSTICS is meant to give back finished text, but not every
+ *    CSDK does; some return the template untouched, so the user is shown
+ *    "user %s is not known" instead of being told which user was rejected.
+ *  - rgetmsg() always returns the raw template, and some of them carry up
+ *    to four conversions. Passing one argument for four means the rest are
+ *    read from whatever happens to be on the stack.
+ *
+ * So substitute textually instead: the first conversion gets sqlca.sqlerrm,
+ * any others are removed, and what comes back is plain text a caller can
+ * safely pass on - including to something that treats it as a format.
+ */
+static void
+fill_in_sqlerrm (char *msg, size_t msgsz)
+{
+  char param[128];
+  char *pct;
+  size_t plen, taillen;
+
+  if (msg == NULL)
+    return;
+  pct = strstr (msg, "%s");
+  if (pct == NULL)
+    return;			/* already filled in, or nothing to fill */
+
+  snprintf (param, sizeof (param), "%s", sqlca.sqlerrm);
+  A4GL_trim (param);
+  plen = strlen (param);
+  taillen = strlen (pct + 2);
+
+  if ((size_t) (pct - msg) + plen + taillen + 1 > msgsz)
+    return;			/* no room - the template beats a buffer smash */
+
+  memmove (pct + plen, pct + 2, taillen + 1);
+  memcpy (pct, param, plen);
+
+  /* Drop any conversions still in the template, starting past the text we
+     just inserted so a parameter containing "%s" is left alone. */
+  for (pct += plen; (pct = strstr (pct, "%s")) != NULL;)
+    memmove (pct, pct + 2, strlen (pct + 2) + 1);
+}
+
+/**
  * Get the current SQL error message.
  *
  * @return The contents of sqlca.sqlerrm.
@@ -418,6 +466,7 @@ A4GLSQLLIB_A4GLSQL_get_sqlerrm (void)
   EXEC SQL END DECLARE SECTION;
   memset(msg,0,8191);
   EXEC SQL get diagnostics exception 1:msg = MESSAGE_TEXT;
+  fill_in_sqlerrm (msg, 8191);
   return msg;
 }
 
@@ -614,6 +663,29 @@ A4GLSQLLIB_A4GLSQL_init_connection_internal (char *dbName)
   userName = initUser (db, NULL);
   password = initPassword (db, NULL);
 
+  /* Enough to tell "cannot connect" apart from "connected as the wrong
+     person": which name we are about to present and where it came from.
+     Never log the password itself, only whether we found one. Note that
+     with no name of our own Informix still reads SQLUID/SQLPWD from the
+     environment itself, so a trusted connection is not necessarily made
+     as the OS user. */
+  A4GL_debug ("Connecting to '%s' as user '%s' (from %s), password %s",
+	      A4GL_null_as_null (db),
+	      userName ? userName : "<none - trusted connection>",
+	      userName ? (strlen (uname_acl) ? "the ACL file" : "SQLUID") : "n/a",
+	      password ? "supplied" : "not supplied");
+
+  if (userName && !password)
+    {
+      /* A name with no password cannot be presented, so the connection is
+         made as whoever is running the program. Worth saying out loud: the
+         site asked to be somebody in particular and silently is not. */
+      A4GL_wrn ("User '%s' is configured but no password is set (SQLPWD, or "
+		"the ACL file entry for '%s'), so the name cannot be used - "
+		"connecting as the operating system user instead.",
+		userName, A4GL_null_as_null (db));
+    }
+
   if (userName && password) {
   	EXEC SQL connect to:db as 'default' user:userName using:password;
 	free(password);
@@ -623,6 +695,15 @@ A4GLSQLLIB_A4GLSQL_init_connection_internal (char *dbName)
   }
 
   A4GL_debug ("Sqlca=%d", sqlca.sqlcode);
+  if (sqlca.sqlcode != 0)
+    {
+      /* sqlerrm carries the parameter of the message - for a rejected
+         connection that is the user name Informix actually saw, which is
+         the one thing needed to tell a wrong name from a missing one. */
+      A4GL_debug ("Connect failed: sqlcode=%d sqlerrm='%s' message='%s'",
+		  sqlca.sqlcode, sqlca.sqlerrm,
+		  A4GLSQLLIB_A4GLSQL_get_errmsg (sqlca.sqlcode));
+    }
 
   
   if (isSqlError (1)) {
@@ -751,9 +832,15 @@ initPassword (const char *dbName,const char *passwd)
 
   if (passwd != NULL)
     return strdup (passwd);
-  /** @todo : Confirm if this should be the env var name to be used */
-  retPasswd = (char *) acl_getenv ("SQLPWD");
-  if (retPasswd != NULL)
+  /* acl_getenv() returns an empty string for a variable that is not set,
+     never a null pointer, so this has to use the _not_set_as_0 form the way
+     initUser() does. With the plain form an unset SQLPWD yields an empty
+     password rather than none; the caller then sees a username and password
+     and presents "USER x USING ''", so a connection that would have been
+     trusted is refused instead - which looks to the user exactly like a
+     wrong password. */
+  retPasswd = (char *) acl_getenv_not_set_as_0 ("SQLPWD");
+  if (retPasswd != NULL && strlen (retPasswd) > 0)
     return strdup (retPasswd);
 
 
@@ -1289,6 +1376,31 @@ for (a=0;a<l;a++) {
  *  - 0 : Statement executed.
  *  - 1 : An error as ocurred.
  */
+#if !defined(CBIGINTTYPE)
+/* Conversions for the no-BIGINT fallback described in bindInputValue().
+   A decimal string is the only route that keeps all 64 bits - the integer
+   conversions this CSDK offers (ifx_int8tolong and friends) are 32 bit. */
+
+static int
+ifxint8_from_ll (long long src, ifx_int8_t * dest)
+{
+  char buff[32];
+  snprintf (buff, sizeof (buff), "%lld", src);
+  return ifx_int8cvasc (buff, (mint) strlen (buff), dest) == 0 ? 0 : -1;
+}
+
+static int
+ifxint8_to_ll (ifx_int8_t * src, long long *dest)
+{
+  char buff[32];
+  if (ifx_int8toasc (src, buff, (mint) sizeof (buff) - 1) != 0)
+    return -1;
+  buff[sizeof (buff) - 1] = 0;	/* it blank pads, and does not terminate */
+  *dest = strtoll (buff, (char **) 0, 10);
+  return 0;
+}
+#endif
+
 static int
 bindInputValue (char *descName, int idx, struct BINDING *bind)
 {
@@ -1302,11 +1414,29 @@ bindInputValue (char *descName, int idx, struct BINDING *bind)
   char *char_var;
   short smint_var, *smint_ptr;
   long int_var, *int_ptr;
-/* NB: inside a DECLARE SECTION "int8" is an ESQL/C keyword and becomes the
-   12-byte ifx_int8_t struct - NOT Aubit's int8 (a 64 bit scalar, see
-   a4gl_incl_4gldef.h). "bigint" is the scalar 64 bit host type, so that is
-   what we exchange INT8/SERIAL8 values through. */
+/* Exchanging INT8/SERIAL8 needs a 64 bit host variable. "bigint" is a scalar
+   and by far the easier to work with, but it exists only in a CSDK new enough
+   to know BIGINT; older ones fail to build with "unknown type name 'bigint'".
+   CBIGINTTYPE is that CSDK's own marker, and is already used for exactly this
+   purpose further down the file.
+
+   Where it is missing, fall back on "int8". That is an ESQL/C keyword, and
+   esqlc rewrites it to ifx_int8_t before the C compiler ever sees it, so
+   Aubit's "#define int8 long long" does not apply to it - but that makes it
+   the 12-byte struct rather than a scalar, so it has to be converted rather
+   than assigned, and bound as INT8 (17) since a CSDK without CBIGINTTYPE has
+   no BIGINT (52) either.
+
+   The two branches must NOT share a variable name: esqlc does not evaluate
+   the #if, it simply records every declaration it walks past, so a repeated
+   name leaves the last one winning and the bigint branch gets marshalled as
+   ifx_int8_t - which still compiles, and silently reads 12 bytes out of an
+   8 byte variable. */
+#if defined(CBIGINTTYPE)
   bigint int8_var;
+#else
+  int8 i8_var;
+#endif
   double float_var, *float_ptr;
   float smfloat_var, *smfloat_ptr;
   void *vptr;
@@ -1418,10 +1548,17 @@ int d_prec=0;
     case DTYPE_SERIAL8:
     case DTYPE_INT8:
       int8_ptr = (int8 *) bind[idx].ptr;
+#if defined(CBIGINTTYPE)
       int8_var = (bigint) *int8_ptr;
 				// 52 is SQLINFXBIGINT. As with SERIAL above, Informix will not
 				// accept the SERIAL8 type itself on input, so bind both as BIGINT.
     	EXEC SQL SET DESCRIPTOR:descriptorName VALUE:index TYPE = 52, DATA =:int8_var;
+#else
+				// No BIGINT in this CSDK, so bind as INT8 (17). SERIAL8 is
+				// still not accepted on input, so both still come through here.
+	  if (ifxint8_from_ll ((long long) *int8_ptr, &i8_var) != 0) return 1;
+    	EXEC SQL SET DESCRIPTOR:descriptorName VALUE:index TYPE = 17, DATA =:i8_var;
+#endif
 	break;
 
     case DTYPE_FLOAT:
@@ -1634,9 +1771,12 @@ bindOutputValue (struct s_sid *sid, char *descName, int idx, struct BINDING *bin
   short indicator;
   char *char_var;
   long int_var;
-/* "int8" in here would be the 12-byte ifx_int8_t struct, which does not fit
-   Aubit's 8-byte int8 buffer - use the scalar 64 bit host type instead. */
+/* See bindInputValue() for why this is conditional. */
+#if defined(CBIGINTTYPE)
   bigint int8_var;
+#else
+  int8 i8_var;
+#endif
   //char *lvBuff; // [40000];
   /* lvptr removed - LVARCHAR is handled as a char buffer, see DTYPE_LVARCHAR */
   double float_var;
@@ -1797,6 +1937,7 @@ int dstype;
 
    case DTYPE_SERIAL8:
    case DTYPE_INT8:
+#if defined(CBIGINTTYPE)
     EXEC SQL GET DESCRIPTOR: descriptorName VALUE: index: dataType = TYPE,:int8_var = DATA;
 	{
 	iptr=bind[idx].ptr;
@@ -1805,6 +1946,18 @@ int dstype;
       	*iptr = (int8) int8_var;
 
 	}
+#else
+    EXEC SQL GET DESCRIPTOR: descriptorName VALUE: index: dataType = TYPE,:i8_var = DATA;
+	{
+	long long ll8;
+	iptr=bind[idx].ptr;
+
+      	if (isSqlError (1)) return 1;
+		if (ifxint8_to_ll (&i8_var, &ll8) != 0) return 1;
+      	*iptr = (int8) ll8;
+
+	}
+#endif
       break;
 
     case DTYPE_SERIAL:
@@ -3378,7 +3531,12 @@ printField (FILE * unloadFile, int idx, char *descName,int p_datatype,int p_len,
   static int last_char_var=0;
   static short smint_var;
   static long int_var;
-  static bigint int8_var;	/* scalar 64 bit host type - see bindInputValue() */
+/* See bindInputValue() for why this is conditional. */
+#if defined(CBIGINTTYPE)
+  static bigint int8_var;
+#else
+  static int8 i8_var;
+#endif
   static double float_var;
   static float smfloat_var;
   static dec_t decimal_var;
@@ -3463,14 +3621,26 @@ dataType=p_datatype;
 
     case DTYPE_SERIAL8:
     case DTYPE_INT8:
+#if defined(CBIGINTTYPE)
     EXEC SQL GET DESCRIPTOR: descriptorName VALUE: index:indicator=INDICATOR,: int8_var = DATA;
+#else
+    EXEC SQL GET DESCRIPTOR: descriptorName VALUE: index:indicator=INDICATOR,: i8_var = DATA;
+#endif
       if (isSqlError (1))
 	{
 	  rc = 1;
 	  break;
 	}
       if (indicator == -1) { return 0; }
+#if defined(CBIGINTTYPE)
       FPRINTF (unloadFile, "%lld", (long long) int8_var);
+#else
+	  {
+	    long long ll8;
+	    if (ifxint8_to_ll (&i8_var, &ll8) != 0) { rc = 1; break; }
+      FPRINTF (unloadFile, "%lld", ll8);
+	  }
+#endif
       break;
     case DTYPE_FLOAT:
     EXEC SQL GET DESCRIPTOR: descriptorName VALUE: index:indicator=INDICATOR,: float_var =
@@ -4545,11 +4715,11 @@ A4GL_debug("No Copy warnings");
 
 char* A4GLSQLLIB_A4GLSQL_get_errmsg(int a) {
 static char lv_err1[512];
-static char lv_err2[512];
 rgetmsg(a,lv_err1,sizeof(lv_err1));
-SPRINTF1(lv_err2,lv_err1,sqlca.sqlerrm);
-A4GL_trim(lv_err2);
-return lv_err2;
+lv_err1[sizeof(lv_err1)-1]=0;	/* rgetmsg need not terminate a truncated one */
+fill_in_sqlerrm(lv_err1,sizeof(lv_err1));
+A4GL_trim(lv_err1);
+return lv_err1;
 }
 
 
@@ -5064,6 +5234,15 @@ int A4GLSQLLIB_A4GLSQL_cancel ()
  * ----------------------------------------------------------------------- 
  */
 
+/*
+ * Trim trailing blanks (and NULs) from a field on its way into an unload
+ * file, returning its new length.
+ *
+ * The loop stops at str[0] instead of clearing it, and that bound is
+ * deliberate rather than an off-by-one: in an unload file an empty field
+ * means NULL, so a column holding an empty or all-blank CHAR has to keep
+ * one space in order to come back from LOAD as a value and not as a null.
+ */
 static int strip (char *str, int len)
 {
   char *p;
@@ -5301,8 +5480,13 @@ dumprec (FILE * outputfile, struct sqlda *ldesc, int row, void *filterFunc)
 	      break;
 
 	    case CINT8TYPE:
-	      /* INT8/SERIAL8 come back in the Informix ifx_int8_t representation,
-	         so they have to go through ifx_int8toasc() rather than printf. */
+	      /* INT8/SERIAL8 come back in the Informix ifx_int8_t representation, so
+	         they have to go through ifx_int8toasc() rather than printf. That
+	         writes the digits left justified and blank pads out to the length it
+	         is given, without terminating, so the padding has to come back off -
+	         otherwise every value is unloaded padded to the width of the buffer.
+	         strip() is what the DECIMAL case does to dectoasc() output, for the
+	         very same reason. */
 	      {
 		char i8buff[42];
 		char *i8p = i8buff;
@@ -5312,8 +5496,9 @@ dumprec (FILE * outputfile, struct sqlda *ldesc, int row, void *filterFunc)
 		    A4GL_exitwith ("Unable to convert INT8 value");
 		    return 0;
 		  }
+		strip (i8buff, sizeof (i8buff) - 1);
 		while (*i8p == ' ')
-		  i8p++;		/* ifx_int8toasc() blank pads on the left */
+		  i8p++;		/* it does not, but a future version might right justify */
 		if (filterFunc)
 		  {
 		    A4GL_push_int8 ((int8) strtoll (i8p, NULL, 10));

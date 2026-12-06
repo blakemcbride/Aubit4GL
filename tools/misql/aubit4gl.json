@@ -1,0 +1,16 @@
+{
+  "programs": {
+    "misql": {
+      "main": "misql.4gl",
+      "modules": [
+        "misql.4gl",
+        "coxxc04.4gl",
+        "coxxq01.4gl",
+        "coxxx03.4gl"
+      ],
+      "forms": [
+        "*.per"
+      ]
+    }
+  }
+}

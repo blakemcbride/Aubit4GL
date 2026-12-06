@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * CLEAR Command Handler
@@ -42,7 +43,7 @@ export class ClearHandler implements CommandHandler {
     }
 
     if (!this.appService || specs.length === 0) return;
-    console.log('[ClearHandler] clearing:', specs.join(', '));
+    log.debug('[ClearHandler] clearing:', specs.join(', '));
     for (const spec of specs) {
       this.appService.clearFieldSpec(app, windowName, spec);
     }

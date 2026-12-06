@@ -3,6 +3,7 @@ import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * FRONTCALL Command Handler
@@ -64,7 +65,7 @@ export class FrontcallHandler implements CommandHandler {
       args = this.decodeValueStructures(command.attributes?.['vs'] as any[] || []);
     }
 
-    console.log('[FrontcallHandler] Processing front call:', {
+    log.debug('[FrontcallHandler] Processing front call:', {
       name: frontcallName,
       expect: expects,
       argCount: args.length
@@ -155,7 +156,7 @@ export class FrontcallHandler implements CommandHandler {
 
     try {
       const code = args[0];
-      console.log('[FrontcallHandler] Executing JavaScript:', code);
+      log.debug('[FrontcallHandler] Executing JavaScript:', code);
       // @ts-ignore - Direct eval required for ExtJS compatibility
       const result = eval(code);
       this.lastResult.set(appId, [result]);

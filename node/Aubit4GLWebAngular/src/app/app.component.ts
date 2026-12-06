@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
-import { SocketService } from './core/socket.service';
+import { SocketService, ConnectionState } from './core/socket.service';
 import { AuthService, AuthState } from './core/auth.service';
 import { ApplicationService } from './core/application.service';
 import { CommandDispatcherService } from './core/command-dispatcher.service';
 import { Envelope } from './shared/models';
+import { log } from './shared/utils/log';
 
 /**
  * AppComponent
@@ -29,12 +30,20 @@ import { Envelope } from './shared/models';
     <div class="aubit-app" [class.authenticated]="authState.isAuthenticated">
       
       <!-- Loading/Connection Status -->
-      <div class="connection-status" *ngIf="!socketConnected && authState.isAuthenticated">
-        <div class="status-indicator warning">
+      <div class="connection-status" *ngIf="authState.isAuthenticated && connectionState !== 'idle' && connectionState !== 'connected'"
+           role="alert">
+        <div class="status-indicator" [class.warning]="connectionState === 'reconnecting'" [class.fatal]="connectionState !== 'reconnecting'">
           <span class="icon">⚠</span>
-          <span class="message">Connecting to server...</span>
+          <span class="message" [ngSwitch]="connectionState">
+            <ng-container *ngSwitchCase="'reconnecting'">Connection lost - reconnecting, your program is being kept...</ng-container>
+            <ng-container *ngSwitchCase="'expired'">Session expired - the program ended while you were away. Please reload and log in again.</ng-container>
+            <ng-container *ngSwitchDefault>Could not reconnect to the server. Please reload and log in again.</ng-container>
+          </span>
         </div>
       </div>
+
+      <!-- Busy: the 4GL program is working on our last action -->
+      <div class="busy-bar" *ngIf="busy" role="progressbar" aria-label="Working" aria-busy="true"></div>
 
       <!-- Error Display -->
       <div class="error-container" *ngIf="errorMessage">
@@ -84,8 +93,9 @@ import { Envelope } from './shared/models';
 
     .connection-status {
       position: fixed;
-      top: 10px;
-      right: 10px;
+      top: 64px;          /* just below the 56px app bar so Logout stays reachable */
+      left: 50%;
+      transform: translateX(-50%);
       z-index: 10000;
     }
 
@@ -102,6 +112,35 @@ import { Envelope } from './shared/models';
     .status-indicator.warning {
       border: 1px solid #ff9800;
       color: #ff9800;
+    }
+
+    .busy-bar {
+      position: fixed;
+      top: 56px;           /* directly under the app bar */
+      left: 0;
+      right: 0;
+      height: 3px;
+      z-index: 10002;
+      overflow: hidden;
+      background: rgba(25, 118, 210, 0.2);
+    }
+    .busy-bar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 30%;
+      background: #1976d2;
+      animation: busy-slide 1.1s ease-in-out infinite;
+    }
+    @keyframes busy-slide {
+      from { left: -30%; }
+      to   { left: 100%; }
+    }
+
+    .status-indicator.fatal {
+      border: 1px solid #f44336;
+      color: #f44336;
     }
 
     .error-container {
@@ -199,6 +238,8 @@ export class AppComponent implements OnInit, OnDestroy {
   };
   
   socketConnected = false;
+  connectionState: ConnectionState = 'idle';
+  busy = false;
   errorMessage = '';
   showDebug = false;
   applicationCount = 0;
@@ -212,7 +253,7 @@ export class AppComponent implements OnInit, OnDestroy {
     private applicationService: ApplicationService,
     private commandDispatcher: CommandDispatcherService
   ) {
-    console.log('[AppComponent] Initializing...');
+    log.debug('[AppComponent] Initializing...');
     
     // Enable debug mode if URL contains ?debug=true
     const urlParams = new URLSearchParams(window.location.search);
@@ -220,13 +261,13 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    console.log('[AppComponent] Component initialized');
+    log.debug('[AppComponent] Component initialized');
 
     // Subscribe to authentication state
     this.authService.getAuthState$()
       .pipe(takeUntil(this.destroy$))
       .subscribe(state => {
-        console.log('[AppComponent] Auth state changed:', state);
+        log.debug('[AppComponent] Auth state changed:', state);
         this.authState = state;
       });
 
@@ -234,12 +275,21 @@ export class AppComponent implements OnInit, OnDestroy {
     this.socketService.getConnectionStatus$()
       .pipe(takeUntil(this.destroy$))
       .subscribe(connected => {
-        console.log('[AppComponent] Socket connection status:', connected);
+        log.debug('[AppComponent] Socket connection status:', connected);
         this.socketConnected = connected;
-        
-        if (!connected && this.authState.isAuthenticated) {
-          this.showError('Connection lost. Please refresh the page.');
-        }
+      });
+
+    // Busy indicator (program is working on our last action)
+    this.socketService.busy$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(b => this.busy = b);
+
+    // Subscribe to the user-facing connection state (reconnecting / expired / lost)
+    this.socketService.getConnectionState$()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(state => {
+        log.debug('[AppComponent] Connection state:', state);
+        this.connectionState = state;
       });
 
     // Subscribe to socket errors
@@ -247,14 +297,15 @@ export class AppComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(error => {
         console.error('[AppComponent] Socket error:', error);
-        this.showError(`Connection error: ${error.message}`);
+        // Server-reported errors carry a code and a user-ready message
+        this.showError((error as any)?.code ? error.message : `Connection error: ${error.message}`);
       });
 
     // Subscribe to incoming commands
     this.socketService.getCommands$()
       .pipe(takeUntil(this.destroy$))
       .subscribe(async (envelope: Envelope) => {
-        console.log('[AppComponent] Received envelope:', envelope);
+        log.debug('[AppComponent] Received envelope:', envelope);
         
         try {
           await this.commandDispatcher.dispatchEnvelope(envelope);
@@ -274,10 +325,13 @@ export class AppComponent implements OnInit, OnDestroy {
 
     // Handle window close/refresh
     window.addEventListener('beforeunload', this.handleBeforeUnload.bind(this));
+    // Tab is going away: free the 4GL program (and its DB locks) now rather than
+    // after the server's resume grace period.
+    window.addEventListener('pagehide', () => this.socketService.endSession());
   }
 
   ngOnDestroy(): void {
-    console.log('[AppComponent] Component destroying');
+    log.debug('[AppComponent] Component destroying');
     
     this.destroy$.next();
     this.destroy$.complete();

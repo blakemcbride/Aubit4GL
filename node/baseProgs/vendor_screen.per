@@ -1,0 +1,203 @@
+{##############################################################################
+# Applications Developed by: Concepts Dynamic, Inc.
+# @(#) File: /usr/devel/bcs/fcs43.sfm/ex.4gm/i_vendor.4gs/forms/english/s.screen1.per
+# @(#) SCCS Version:   1.12
+# @(#) Last Modified:  02/02/95 at 10:39:53
+# Copyright (c) 1990-1994 Concepts Dynamic, Inc.
+# (License by Concepts Dynamic, Inc.)
+# Use, modification, duplication, and/or distribution of this
+# software is limited to the terms of the software agreement.
+##############################################################################}
+database stores7
+
+screen
+{
+
+                                 Vendor Maintenance                                 
+
+ Code     :[f001     ]Template:[f000     ] Bridge:[f056     ]     Fact:[t] 
+ Name     :[f002                          ]ZpCnCu:[f006           |f07|f016] 
+ Name2    :[f102                          ]Contct:[f008                ]
+ Address1 :[f003                          ]Phone :[f009                ]
+ Address2 :[f004                          ]Fax   :[f010                ]
+ Address3 :[f104                          ]Tax ID:[f026                ]
+ City St  :[f005                       |a0]PO Lmt:[f011          ]
+
+              General Information                      Payment Documentation            
+
+ Status  :[s]          Type    :[e]      Bank Code :[a2 ]     Priority:[zz]
+ Buyer Cd:[f019     ]  Allow BO:[d]      Terms Code:[f012  ]  Discount:[b]
+ Category:[vc]         Minority:[m]      Hold Pmts :[a]       Elec Pay:[q]
+ Creat/CC:[a000    |a001      ][a002  ]  Remit Info:[p]       Chk Type:[z]
+ Last Upd:[u000    |u001      ]          Recv 1099 :[f]       On Dmnd :[g] 
+
+             Default G/L Accounts                            History                    
+
+ Expense:[f025                    ]      Last Activity  :    [f014      ]
+ Freight:[f035                    ]      Current Balance:[f015          ]
+ A/P    :[f045                    ]      Ytd Purchases  :[f027          ]
+ Tax    :[f055                    ]      Ytd Payments   :[f050          ]
+}
+end
+
+tables
+formonly
+
+attributes
+t    = formonly.factored type char, upshift, include = (Y,N), comments =
+ "Factored Vendor (Y,N) ";
+a000 = formonly.creat_usr,comments =
+ "User who created this vendor ";
+a001 = formonly.creat_date, comments =
+ "Date this vendor was created                                         (Zoom)";
+a002 = formonly.open_cost_ctr,comments =
+ "Cost center this vendor was created from                             (Zoom)";
+u000 = formonly.upd_usr,comments =
+ "User who last updated this vendor ";
+u001 = formonly.upd_date, comments =
+ "Date vendor was last updated                                         (Zoom)";
+m    = formonly.minority type char, upshift, include = (Y,N), comments =
+ "Minority vendor (Y,N) ";
+f050 = formonly.ytd_payments type decimal, format = "----------#.##", comments =
+ "Year to date payments for vendor ";
+vc   = formonly.vend_cat,upshift,comments=
+ "Enter the vendor category                                            (Zoom)";
+s    = formonly.vend_status,upshift,include = (N,O,C),comments =
+ "Vendor status (N=New,O=Open,C=Closed) ";
+f001 = formonly.vend_code, upshift, comments =
+ "Enter a vendor code or <RETURN> to have one assigned by the system ";
+f000 = formonly.tmplt_code, upshift, comments =
+ "Enter a template code                                                (Zoom)";
+f056 = formonly.brdg_code, upshift, comments =
+ "Enter a bridge code                                                  (Zoom)";
+a    = formonly.hold_pymnt type char, upshift, include = (Y,N), comments =
+ "Hold all payments to this Vendor (Y,N) ";
+e    = formonly.vend_type, upshift, comments =
+ "R=Rep E=Emp M=MotAuth N=MotNonAuth P=Parts F=FuelAuth G=FuelNonAuth H=Oth";
+zz   = formonly.priority_code,upshift,required,comments =
+ "Enter payment priority code                                          (Zoom)";
+f002 = formonly.vend_name,  comments =
+ "Enter vendor name ";
+f102 = formonly.vend_name2,  comments =
+ "Enter vendor name2 ";
+f003 = formonly.address1, comments =
+ "Enter address line one ";
+f004 = formonly.address2, comments =
+ "Enter address line two ";
+f104 = formonly.address3, comments =
+ "Enter address line three ";
+f005 = formonly.city, comments =
+ "Enter city name ";
+a0   = formonly.state, upshift, comments =
+ "Enter state code                                                     (Zoom)";
+f006 = formonly.zip, upshift, comments =
+ "Enter zip code ";
+f07  = formonly.country, upshift, comments =
+ "Enter country code                                                   (Zoom)";
+f016 = formonly.currency, upshift, comments =
+ "Enter currency code                                                  (Zoom)";
+f008 = formonly.contact, comments =
+ "Enter vendor contact name ";
+f009 = formonly.phone, upshift, comments =
+ "Enter vendor phone number ";
+f010 = formonly.fax, upshift, comments =
+ "Enter vendor fax number ";
+f    = formonly.recv_1099 type char, upshift, include = (Y,N,NULL), comments =
+ "Receive 1099 Flag (Y,N)                                              (Zoom)";
+f026 = formonly.tax_id, upshift, comments =
+ "Enter vendor tax identification ";
+a2   = formonly.bank_id, upshift, required,comments =
+ "Enter bank identification                                            (Zoom)";
+b    = formonly.take_dscnt type char, upshift, include = (Y,N), comments =
+ "Discount flag: Y=Always take Discount, N=Only when applicable ";
+f012 = formonly.terms_code, upshift, comments =
+ "Enter vendor terms code                                              (Zoom)";
+f019 = formonly.buyer_code, upshift, comments =
+ "Enter vendor buyer code ";
+d    = formonly.bo_allowed type char, upshift, include = (Y,N), comments =
+ "Enter vendor allow backorder flag (Y,N) ";
+f014 = formonly.last_pay_date, comments =
+ "Enter date of last activity ";
+f011 = formonly.credit_limit type decimal, format = "----------#.##", comments =
+ "Enter Purchase Order limit for vendor ";
+f015 = formonly.acct_bal type decimal, format = "----------#.##", comments =
+ "Vendor current account balance ";
+f027 = formonly.ytd_purch type decimal, format = "----------#.##", comments =
+ "Year to date purchases for vendor ";
+f025 = formonly.exp_acct_no, comments =
+ "Enter default expense G/L account number                             (Zoom)";
+f035 = formonly.frt_acct_no, comments =
+ "Enter default freight G/L account number                             (Zoom)";
+f045 = formonly.ap_acct_no, comments =
+ "Enter default accounts payable G/L account number                    (Zoom)";
+f055 = formonly.tax_acct_no, comments =
+ "Enter default sales tax G/L account number                           (Zoom)";
+z = formonly.check_type, upshift,include=(S,O,M),comments =
+ "Check type: S=Single check/vend, M=Multi checks/vend, O=One check/invoice ";
+g = formonly.dflt_on_demand type char, upshift,default = "N", include=("N", "Y"),comments =
+ "Default on-demand vendor (Y,N) ";
+p = formonly.remit_advice type char, upshift, include = ("N", "Y"), comments =
+ "Remittance advice and check sort (Y,N) ";
+q = formonly.elec_pay type char,upshift,include = ("N","Y"),comments =
+ "Electronic payment to this vendor (Y,N) ";
+instructions
+screen record s_evendr(
+formonly.vend_code,
+formonly.tmplt_code,
+formonly.brdg_code,
+formonly.vend_name,
+formonly.vend_name2,
+formonly.address1,
+formonly.address2,
+formonly.address3,
+formonly.city,
+formonly.state,
+formonly.zip,
+formonly.country,
+formonly.currency,
+formonly.contact,
+formonly.phone,
+formonly.fax,
+formonly.tax_id,
+formonly.credit_limit,
+formonly.factored,
+formonly.vend_status,
+formonly.vend_type,
+formonly.buyer_code,
+formonly.bo_allowed,
+formonly.vend_cat,
+formonly.minority,
+formonly.creat_usr,
+formonly.creat_date,
+formonly.open_cost_ctr,
+formonly.upd_usr,
+formonly.upd_date
+formonly.bank_id,
+formonly.priority_code,
+formonly.terms_code,
+formonly.take_dscnt,
+formonly.hold_pymnt,
+formonly.elec_pay,
+formonly.remit_advice,
+formonly.check_type,
+formonly.recv_1099,
+formonly.dflt_on_demand,
+formonly.exp_acct_no,
+formonly.frt_acct_no,
+formonly.ap_acct_no,
+formonly.tax_acct_no,
+formonly.last_pay_date,
+formonly.acct_bal,
+formonly.ytd_purch,
+formonly.ytd_payments
+)
+delimiters  "  "
+end
+{
+e    = formonly.vend_type, upshift, include = (R,I,E,M,V,T), comments =
+"Vendor Type: R=Regular I=Inter-Co T=Intra-Co E=Employee M=Motel V=Vehicle";
+f013 = formonly.spec_billing, upshift,comments =
+       "Enter special billing instructions.";
+f017 = formonly.spec_shipping,upshift, comments =
+       "Enter special handling instructions.";
+}

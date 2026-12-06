@@ -3,6 +3,7 @@ import { Application, Command, MenuItem } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * DISPLAYARRAY Command Handler
@@ -47,7 +48,7 @@ export class DisplayarrayHandler implements CommandHandler {
     const rowsData: any[] = Array.isArray(cmd.Rows) ? cmd.Rows.filter((r: any) => r != null) : [];
     const fieldName: string = cmd.Fields?.[0]?.Name ?? cmd.Fields?.[0]?.name ?? '';
 
-    console.log('[DisplayarrayHandler] DISPLAY ARRAY into', fieldName,
+    log.debug('[DisplayarrayHandler] DISPLAY ARRAY into', fieldName,
       '-', rowsData.length, 'rows, context', contextId);
 
     // Resolve the target screen array (FormTable) on the current window's form.
@@ -70,16 +71,17 @@ export class DisplayarrayHandler implements CommandHandler {
         }
       }
       // Clear any rows beyond the data (display arrays repaint the page)
-      const prevCount = (table as any)._rowCount || table.pageSize;
+      const prevCount = table._rowCount || table.pageSize;
       for (let sub = rowsData.length + 1; sub <= Math.max(prevCount, table.pageSize); sub++) {
         for (const col of cols) {
-          const colName = (col as any).colName || col.name;
+          const colName = col.colName || col.name;
           this.appService.setFormFieldValue(app, windowName, `${colName}[${sub}]`, '');
         }
       }
       // Row count drives how many rows the grid renders (ARRCOUNT can exceed
       // pageSize → the grid scrolls).
-      (table as any)._rowCount = Math.max(rowsData.length, table.pageSize);
+      table._rowCount = Math.max(rowsData.length, table.pageSize);
+      table._windowed = true;   // DISPLAY ARRAY only: render a window of rows when huge
     } else {
       console.warn('[DisplayarrayHandler] No screen array table found for', fieldName);
     }
@@ -139,6 +141,6 @@ export class DisplayarrayHandler implements CommandHandler {
 
     if (!app.contexts) app.contexts = new Map();
     app.contexts.set('C' + contextId, context as any);
-    console.log('[DisplayarrayHandler] Context registered: C' + contextId);
+    log.debug('[DisplayarrayHandler] Context registered: C' + contextId);
   }
 }

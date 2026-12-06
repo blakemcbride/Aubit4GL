@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * SETFIELD_ATTRIBUTES Command Handler
@@ -35,7 +36,7 @@ export class SetFieldAttributesHandler implements CommandHandler {
     const field = command.attributes?.['field'] || command.attributes?.['FIELD'];
     const attrs = command.attributes?.['attributes'] || command.attributes?.['ATTRIBUTES'] || {};
 
-    console.log('[SetFieldAttributesHandler] SETFIELD_ATTRIBUTES command received:', {
+    log.debug('[SetFieldAttributesHandler] SETFIELD_ATTRIBUTES command received:', {
       field,
       attributes: attrs
     });
@@ -50,7 +51,7 @@ export class SetFieldAttributesHandler implements CommandHandler {
       // Apply attributes to field DOM element
       this.applyFieldAttributes(field, attrs, app);
 
-      console.log('[SetFieldAttributesHandler] Field attributes set for:', field);
+      log.debug('[SetFieldAttributesHandler] Field attributes set for:', field);
     }
   }
 
@@ -110,7 +111,7 @@ export class SetFieldAttributesHandler implements CommandHandler {
         }
       }
 
-      console.log('[SetFieldAttributesHandler] Attributes applied to field element:', fieldName);
+      log.debug('[SetFieldAttributesHandler] Attributes applied to field element:', fieldName);
     });
 
     if (fieldElements.length === 0) {

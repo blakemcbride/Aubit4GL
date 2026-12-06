@@ -6,7 +6,10 @@
   "scripts": {
     "start": "node server-angular.js",
     "dev": "NODE_ENV=development node server-angular.js",
-    "prod": "NODE_ENV=production node server-angular.js"
+    "prod": "NODE_ENV=production node server-angular.js",
+    "test": "node tools/run-all-tests.js",
+    "test:db": "node tools/run-all-tests.js --db",
+    "rebuild:progs": "tools/rebuild-progs.sh"
   },
   "dependencies": {
     "express": "^4.18.0",

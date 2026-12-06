@@ -9,7 +9,7 @@ let step = 'main';
 const timer = setTimeout(() => { console.log('TIMEOUT at step', step); process.exit(1); }, 35000);
 const send = (t, delay = 300) => setTimeout(() => { console.log('>>', JSON.stringify(t)); socket.emit('trigger', t); }, delay);
 
-socket.on('connect', () => socket.emit('startProgram', { program: 'fgldemo/fgldemo', username: 'aubit4gl' }));
+socket.on('connect', () => require('./login').login('fgldemo/fgldemo').then(token => socket.emit('startProgram', { token }), e => { console.error(e.message); process.exit(1); }));
 
 socket.on('command', env => {
     const cmds = (env.commands || []).filter(c => c);

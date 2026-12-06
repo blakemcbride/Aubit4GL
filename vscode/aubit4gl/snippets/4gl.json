@@ -1,0 +1,18 @@
+{
+  "main": { "prefix": "main", "body": ["main", "\tdefine ${1:x} ${2:integer}", "\t$0", "end main"], "description": "MAIN block" },
+  "function": { "prefix": "func", "body": ["function ${1:name}(${2:args})", "\tdefine ${3:x} ${4:integer}", "\t$0", "\treturn ${5:x}", "end function"], "description": "FUNCTION" },
+  "report": { "prefix": "report", "body": ["report ${1:name}(${2:rec})", "\tdefine ${2:rec} record like ${3:table}.*", "output", "\ttop margin 0", "\tpage length 24", "format", "\ton every row", "\t\tprint ${2:rec}.$0", "end report"], "description": "REPORT" },
+  "if": { "prefix": "if", "body": ["if ${1:condition} then", "\t$0", "end if"] },
+  "ifelse": { "prefix": "ifelse", "body": ["if ${1:condition} then", "\t$2", "else", "\t$0", "end if"] },
+  "for": { "prefix": "for", "body": ["for ${1:i} = ${2:1} to ${3:10}", "\t$0", "end for"] },
+  "while": { "prefix": "while", "body": ["while ${1:condition}", "\t$0", "end while"] },
+  "foreach": { "prefix": "foreach", "body": ["foreach ${1:cursor} into ${2:rec}.*", "\t$0", "end foreach"] },
+  "case": { "prefix": "case", "body": ["case ${1:expr}", "\twhen ${2:value}", "\t\t$0", "\totherwise", "\t\t", "end case"] },
+  "cursor": { "prefix": "cursor", "body": ["let ${1:sql} = \"select * from ${2:table}\"", "prepare ${3:stmt} from ${1:sql}", "declare ${4:curs} cursor for ${3:stmt}", "open ${4:curs}", "fetch ${4:curs} into ${5:rec}.*", "if status = notfound then", "\t$0", "end if", "close ${4:curs}"], "description": "Prepared cursor skeleton" },
+  "menu": { "prefix": "menu", "body": ["menu \"${1:Title}\"", "\tcommand \"${2:Option}\" \"${3:Help text}\"", "\t\t$0", "\tcommand \"Exit\" \"Leave\"", "\t\texit menu", "end menu"] },
+  "input": { "prefix": "input", "body": ["input by name ${1:rec}.* without defaults", "\tafter field ${2:field}", "\t\t$0", "end input", "if int_flag then", "\tlet int_flag = false", "end if"] },
+  "openwindow": { "prefix": "openwin", "body": ["open window ${1:w1} at ${2:2},${3:2} with form \"${4:form}\" attribute (border)", "$0", "close window ${1:w1}"] },
+  "prompt": { "prefix": "prompt", "body": ["prompt \"${1:Question}: \" for ${2:answer}"] },
+  "whenever": { "prefix": "whenever", "body": ["whenever error continue"] },
+  "try-sql": { "prefix": "sqlerr", "body": ["if status < 0 then", "\terror \"SQL error \", status, \": \", err_get(status)", "\texit program 1", "end if"] }
+}

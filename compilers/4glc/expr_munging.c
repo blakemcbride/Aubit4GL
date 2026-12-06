@@ -513,6 +513,15 @@ ensure_bool (char *module, int lineno, struct expr_str *s, int notnull)
 	      ensure_dtype (module, lineno, s->expr_str_u.expr_op->right, DTYPE_CHAR, 0);
 	      fixed++;
 	    }
+	  /* FLOAT/SMALLFLOAT against an integer or another float: compared numerically at run time, no cast needed */
+	  if (!fixed
+	      && (l == DTYPE_FLOAT || l == DTYPE_SMFLOAT || r == DTYPE_FLOAT || r == DTYPE_SMFLOAT)
+	      && (l == DTYPE_FLOAT || l == DTYPE_SMFLOAT || l == DTYPE_INT || l == DTYPE_SMINT)
+	      && (r == DTYPE_FLOAT || r == DTYPE_SMFLOAT || r == DTYPE_INT || r == DTYPE_SMINT))
+	    {
+	      fixed++;
+	    }
+
 	  if (!fixed)
 	    {
 	      char buff[256];

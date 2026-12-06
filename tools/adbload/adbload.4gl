@@ -812,8 +812,10 @@ FUNCTION fopen(p_filename,p_mode)
 code
         trim(p_filename); // library function to remove trailing spaces
         trim(p_mode);
-        p_fileid=fopen(p_filename,p_mode);
-//		lv_file=(long)fopen(p_filename,p_mode);
+        // A 4GL INTEGER is a long, so the FILE * has to be cast to be held in
+        // one. readoneline() casts it straight back with (FILE *). Without the
+        // cast this is an int-from-pointer conversion, which gcc 14 rejects.
+        p_fileid=(long)fopen(p_filename,p_mode);
 
 endcode
 

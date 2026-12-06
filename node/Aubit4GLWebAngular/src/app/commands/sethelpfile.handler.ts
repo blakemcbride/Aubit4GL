@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * SETHELPFILE Command Handler
@@ -35,7 +36,7 @@ export class SetHelpFileHandler implements CommandHandler {
   async handle(app: Application, command: Command): Promise<void> {
     const filename = command.attributes?.['filename'] || command.attributes?.['FILENAME'];
 
-    console.log('[SetHelpFileHandler] SETHELPFILE command received:', {
+    log.debug('[SetHelpFileHandler] SETHELPFILE command received:', {
       filename
     });
 
@@ -43,7 +44,7 @@ export class SetHelpFileHandler implements CommandHandler {
       // Remove file extension if present
       const prefix = filename.replace(/\.[^/.]+$/, '');
       SetHelpFileHandler.helpFilePrefix = prefix;
-      console.log('[SetHelpFileHandler] Help file prefix set to:', prefix);
+      log.debug('[SetHelpFileHandler] Help file prefix set to:', prefix);
     }
   }
 

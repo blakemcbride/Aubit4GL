@@ -3,6 +3,7 @@ import { Application, Command, MenuItem } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * CONSTRUCT Command Handler
@@ -88,7 +89,7 @@ export class ConstructHandler implements CommandHandler {
 
     const windowName = app.currentWindow || '_screen';
 
-    console.log('[ConstructHandler] Creating construct context:', contextId,
+    log.debug('[ConstructHandler] Creating construct context:', contextId,
       'fields:', fieldNames, 'columns:', columns.length, 'window:', windowName);
 
     // Clear criteria values — by column (field names may be wildcards like 'customer.*')
@@ -138,7 +139,7 @@ export class ConstructHandler implements CommandHandler {
       },
 
       ContextActivate: () => {
-        console.log('[ConstructHandler] ContextActivate for', contextId);
+        log.debug('[ConstructHandler] ContextActivate for', contextId);
         context.active = true;
 
         if (this.applicationService) {
@@ -158,7 +159,7 @@ export class ConstructHandler implements CommandHandler {
       },
 
       ContextDeactivate: () => {
-        console.log('[ConstructHandler] ContextDeactivate for', contextId);
+        log.debug('[ConstructHandler] ContextDeactivate for', contextId);
         context.active = false;
 
         if (this.applicationService) {
@@ -172,7 +173,7 @@ export class ConstructHandler implements CommandHandler {
       },
 
       ContextFree: () => {
-        console.log('[ConstructHandler] ContextFree for', contextId);
+        log.debug('[ConstructHandler] ContextFree for', contextId);
         if (context.active) {
           context.ContextDeactivate();
         }
@@ -184,7 +185,7 @@ export class ConstructHandler implements CommandHandler {
     if (!app.contexts) app.contexts = new Map();
     app.contexts.set(`C${contextId}`, context as any);
 
-    console.log('[ConstructHandler] Context created and stored as C' + contextId);
+    log.debug('[ConstructHandler] Context created and stored as C' + contextId);
   }
 
   /**
@@ -196,7 +197,7 @@ export class ConstructHandler implements CommandHandler {
       return;
     }
 
-    console.log('[ConstructHandler] Action:', actionId, eventType);
+    log.debug('[ConstructHandler] Action:', actionId, eventType);
 
     let packet: any = {
       ENVELOPEID: envelopeId,
@@ -212,7 +213,7 @@ export class ConstructHandler implements CommandHandler {
     // Deactivate and free context
     context.ContextDeactivate();
 
-    console.log('[ConstructHandler] Sending response:', packet);
+    log.debug('[ConstructHandler] Sending response:', packet);
     this.socketService.sendTriggered(packet);
   }
 

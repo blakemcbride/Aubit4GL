@@ -65,7 +65,6 @@ static char last_outfile[256] = "";
 void A4GL_set_help_file (char *fname);
 void A4GL_set_lang_file (char *fname_orig);
 
-int aclfgl_a4gl_show_help (int a);
 int aclfgli_show_help (int n);
 char *A4GL_get_helpfilename (void);
 //int aclfgl_aclfgl_libhelp_showhelp(int helpno);

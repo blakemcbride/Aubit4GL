@@ -1,0 +1,510 @@
+FGLLINT - LINT CODES REFERENCE
+==============================
+
+Sources: compilers/4glc/lint.c, lint_main.c, expr_munging.c, rules/lint.rule.
+Every finding is raised through A4GL_lint(module, line, "CODE", "short description", extra).
+
+1. WHAT FGLLINT IS
+------------------
+
+fgllint is the static checker of the Aubit4GL toolchain.  It does not read .4gl source: the compiler first
+writes each module out in "packed" form (a .mif file), and fgllint loads one or more of those files and checks
+them as ONE program.  Because all modules given on the command line are merged into one call tree, checks that
+need to see across modules (function called but not defined, wrong parameter count/types, wrong number of
+returned values, functions never called, duplicate function names, reports never started, ...) only work
+properly when ALL the .mif files of the program are given together.
+
+Run it like this:
+
+   A4GL_LEXTYPE=WRITE A4GL_PACKER=PACKED A4GL_PACKED_EXT=.mif OVERRIDE_PACKER_OUTPUT=x.mif 4glc file.4gl
+   A4GL_PACKER=PACKED A4GL_PACKED_EXT=.mif fgllint x.mif
+   A4GL_PACKER=PACKED A4GL_PACKED_EXT=.mif fgllint a.mif b.mif c.mif      (whole program)
+
+Command line (lint_main.c):
+   fgllint [-e] file.mif [file.mif ...]
+   fgllint -f listfile      read the names of the .mif files from a file, one per line (-fe = -f plus -e)
+   -e   exit status 1 if at least one lint was reported, 0 if none (default: always 0).
+Each name may be given with or without the ".dat" suffix, which is stripped.  A module name loaded twice aborts
+the run.
+
+Output: by default one line per finding on stderr:
+
+   LINT : t1.4gl Line 20 (Severity:5)    IFCONST              IF condition is constant
+   LINT : t1.4gl Line 5 (Severity:5)     FUNCNOTDEF           Function was called but is not defined (g1)
+
+i.e.  module, line, severity, CODE, short description and (in brackets) the "extra" text, which is usually the
+name of the variable/function/report concerned.
+
+2. SEVERITY SCALE
+-----------------
+
+get_severity(code) looks the code up in a table at the top of lint.c (struct s_severities).  Codes that are NOT
+in that table get the default severity 5 (the table entry "DEFAULT", if a severity file defines one, overrides
+it).  Values actually used in the table run from 0 to 8:
+
+   0     off by default.  A finding is dropped when its severity is lower than LINTSEVERITY, and LINTSEVERITY
+         defaults to 1.  All the coding-standard (CS.*) checks that are enforced by one particular site's
+         standards are at 0, plus SMINTBOOL.  Set LINTSEVERITY=0 (or a severity file) to turn them on.
+   1-3   style hints / housekeeping: unused variables, SELECT *, string may not fit, multiple RETURNs, ...
+   4-7   likely mistakes or suspicious code: dead code, different types in comparison/maths, unused GLOBALS,
+         uncalled functions, variable used before set (6), nonsense datatypes in maths (6) ...
+   8     near-certain bugs: RETURN with different number of values (MRETNUM), CALL returning the wrong number of
+         values (FUNCRETCNT).
+   5     (default) - every code that is not in the table: "possible mistake", reported by default.
+
+This matches the intended "1-3 hints / 4-7 probable mistakes / 8+ near-certain bugs" reading, with the
+refinement that 0 = disabled-by-default and that unlisted codes are 5.  Each code below shows its real value;
+"5 (default)" means the code is not in the table.
+
+3. ENVIRONMENT VARIABLES
+------------------------
+
+LINTSEVERITY          Minimum severity to report (integer).  Default 1.  Findings below it are silently dropped.
+                      LINTSEVERITY=4 shows only the likely mistakes; LINTSEVERITY=0 also shows the CS.* checks
+                      that are at severity 0.
+A4GL_LINTSEVERITYFILE Name of a text file that overrides severities.  One entry per line: "CODE number", e.g.
+                        CS.GOTO 5
+                        VARNOTUSED 0
+                      A line "* number" sets the DEFAULT severity and the severity of all codes already known.
+                      (If the file cannot be opened a message is printed and the table is used unchanged.)
+SUPPRESSLINT          If set to a "yes" value, nothing is printed at all (findings are still counted for -e).
+A4GL_LINTSTYLE        Output format.  Unset: the stderr lines above.  TXT, XML or UNL: write to a file instead
+                      (and nothing to stderr):
+                        TXT  "module:line (Severity:n), CODE short-description (extra)"
+                        XML  <LINT MODULE= LINE= CODE= SEVERITY=><DESCRIPTION/><DETAILS/></LINT> inside
+                             <PROGRAM>, together with a <MODULES> source listing and a <FUNCTIONS> list
+                        UNL  pipe separated: module|line|function|offset-in-function|CODE|severity|description|extra|
+A4GL_LINTFILE         Name of the file written when A4GL_LINTSTYLE is TXT/XML/UNL.  Default is lint.txt,
+                      lint.xml or lint.unl in the current directory.
+SUPPRESSWARNINGS      Not a lint variable, but it silences the separate "Warning : ... @ line n" messages.
+
+4. LINT IGNORE AND LINT EXPECT
+------------------------------
+
+Two 4GL statements (rules/lint.rule) control the checker from inside the source.  They are ordinary statements
+that may appear in a function, MAIN or report body, or at module level outside any function.  Note that a
+LINT statement must come after the DEFINE section of a function (a DEFINE after it is a syntax error).
+
+   LINT IGNORE code [, code ...]       switch the named codes off
+   LINT IGNORE +code, -code            "+code" (or plain code) switches it off; "-code" switches the ignore
+                                       off again (restores reporting of that code).  Codes are not case
+                                       sensitive; a CS.* code is written with the dot:  LINT IGNORE CS.GOTO
+   LINT EXPECT code [, code ...]       suppress the named codes for the NEXT STATEMENT ONLY
+
+How they work (has_lint_ignore / has_lint_expect in A4GL_lint): a finding is dropped, before severity is even
+shown, if its code is in either list at the moment it is raised.  The lists are process-global state that is
+updated while fgllint walks the commands; they are not tied to a block, function or module.
+
+LINT EXPECT - scope is exactly one statement.  The list is cleared again after every command is examined
+   (clr_lint_expect), so only the statement immediately following the LINT EXPECT is affected.  Verified:
+
+      LINT EXPECT IFCONST
+      IF 1 THEN ... END IF         <- suppressed
+      IF 1 THEN ... END IF         <- still reported
+
+   (Checks that are done "at function level" rather than on the statement, e.g. unused variables, are not
+   reachable by EXPECT; use IGNORE for those.)
+
+LINT IGNORE - NOT limited to a block or function.  It is switched on when the walk reaches the statement and
+   it stays on until a matching "LINT IGNORE -CODE" is walked; it is never reset at the end of a function or
+   module.  Consequences, all verified with test programs:
+   a) Inside one function, it applies to all following statements of that function, and also to later
+      functions and later modules of the same fgllint run (unless switched off with -CODE).
+   b) fgllint makes several passes over the program (call-tree scan, prototype generation, per-function checks,
+      whole-program checks) and every pass re-walks the LINT statements.  An IGNORE that is never switched off
+      therefore also suppresses findings made in functions that come BEFORE it in the source, when those
+      findings are produced by a pass that runs after the IGNORE has been seen.  In the test, a LINT IGNORE
+      IFCONST in function h3 hid the IFCONST findings in h2 (before it) and h4 (after it).  Per-function
+      checks of variables (VARNOTUSED, VARASSNOTUSED, PARAMNOTUSED, VARUSED, CS.VARHIDE) run at the start of
+      the function check, after the function's own LINT statements have been seen, so a LINT IGNORE
+      anywhere in the function covers them for that function.
+   c) A module-level LINT IGNORE (outside any function) behaves the same way and suppressed that code for the
+      whole program when its module was loaded first or second.
+   d) To get block-like behaviour, always bracket it:
+         LINT IGNORE IFCONST
+         IF 1 THEN ... END IF
+         LINT IGNORE -IFCONST
+      With the bracket, the code is reported again from the "-" statement onward.  Verified: the IF before the
+      "-IFCONST" was quiet, the IF after it was reported, and the next function was reported normally.
+   e) "-CODE" for LINT EXPECT removes ALL expectations (the "-" form is used internally to clear the list).
+   Practical advice: always pair LINT IGNORE with LINT IGNORE -CODE; an unpaired IGNORE silently hides that
+   code in the rest of the program (and, for multi-pass checks, parts of the code before it).
+
+Which codes can LINT hide?  Any code listed below, including the CS.* ones.  There is no way to hide the
+messages that fgllint prints with plain printf (e.g. "Aborting further lint checks").
+
+5. THE CODES
+------------
+
+Format of each entry:
+   CODE  (severity N)  "short description exactly as printed"
+       When it fires.  "extra" shows what is put in brackets after the description.
+
+Where "(trigger not determined)" appears, the code could not be traced to a live trigger in the source.
+
+======================================================================================================
+5.1  VARIABLES
+======================================================================================================
+
+VARNOTUSED  (severity 1)  "Local variable is defined but not used"
+VARNOTUSED  (severity 1)  "Module variable is defined but not used"
+    A variable that is neither read nor assigned anywhere.  Local variables of a function/report, and
+    module-level variables (constants are skipped).  extra = variable name.   DEFINE x INTEGER (never used).
+
+VARASSNOTUSED  (severity 1)  "Local variable is assigned a value but not used"
+VARASSNOTUSED  (severity 1)  "Module variable is assigned a value but not used"
+    The variable is assigned (LET, INTO, ...) but its value is never read.  Function parameters that are
+    never read get PARAMNOTUSED instead.
+
+PARAMNOTUSED  (severity 2)  "Function/Report parameter not used"
+    A FUNCTION or REPORT parameter that is never read.  extra = parameter name.
+
+GVARNOTUSED  (severity 1)  "Global variable is defined but not used"
+    An imported GLOBALS variable (user, not system) which this module neither reads nor assigns.
+
+GVARASSNOTUSED  (severity 1)  "Global variable is assigned a value but not used"
+    An imported GLOBALS variable which this module assigns but never reads.
+
+GLOBALNOTUSED  (severity 4)  "GLOBALS file has been included which does not appear to be used"
+    A module has "GLOBALS 'file'" but none of the variables that come from that file is used or assigned in
+    the module.  Reported at line 1; extra = the globals file.
+
+VARUSED  (severity 6)  "Local variable is used before its assigned a value"
+    The usage tracker flagged a local variable as read before any assignment (flag bit 1 on the variable).
+    extra = variable name.   DEFINE n INTEGER;  LET m = n + 1  (n never set).
+
+VNAMEDTYPE  (severity 6)  "Variable name is the same as a Datatype (got an extra ',' ?)"
+    A variable is called like a 4GL datatype (e.g. DEFINE a, integer  where the comma was meant to be
+    DEFINE a INTEGER).  Not checked for imported globals (checked where they are defined).
+
+VNAMEBOOLINT  (severity 5 (default))  "Variable name is like a boolean - but defined as INTEGER (not SMALLINT)"
+    A simple variable whose name starts with lb_, mb_ or gb_ (the boolean prefix of the naming convention)
+    but is declared INTEGER instead of SMALLINT.
+
+ASSGLOBALS  (severity 5 (default))  "Global variable has been assigned in multiple functions"
+    A global variable is assigned in more than one function of the program; reported once per assigning
+    function.  extra = variable name.
+
+CTIME  (severity 5 (default))  (message text is supplied by the caller)
+    Prints warnings stored in a function's "extra_warnings" list by the 4GL compiler.  Nothing in the
+    current compiler adds to that list (A4GL_add_extra_warning is never called), so it does not fire.
+    (trigger not determined beyond that)
+
+======================================================================================================
+5.2  FUNCTIONS, CALLS AND RETURNS
+======================================================================================================
+
+FUNCNOTDEF  (severity 5 (default))  "Function was called but is not defined"
+    A function called from an expression or a CALL is not defined in any of the modules given, is not a
+    built-in/system function and is not a known "bolton" (library prototype) function.  Needs all modules on
+    the command line.  extra = function name.
+
+FUNCNOTCALLED  (severity 4)  "Function is defined but never called"
+    A FUNCTION that cannot be reached from MAIN by following calls (also through reports and WHENEVER ... CALL).
+    Not reported for functions that come from a module marked as library.  If there is no MAIN at all, every
+    function is unreachable (see NOMAIN).  extra = function name.
+
+FUNCPARMCNT  (severity 5 (default))  "Function called with wrong number of parameters"
+    The number of arguments in a call differs from the number of parameters of the (user or bolton)
+    function.  extra = "Function f expected N passed M".
+
+FUNCPARMTYPE  (severity 5 (default))  "Incompatible parameter for function"
+    Same number of arguments, but one argument's datatype cannot be promoted to the parameter's datatype.
+    extra = "Function f expects 'X' got 'Y' @ parameter n".
+
+FUNCPARAMNUM  (severity 5 (default))  "FUNCTION has a lot of parameters"
+    A function or report is defined with more than 100 parameters.  extra = function name.
+
+FUNCDUP  (severity 5 (default))  "Function name is duplicated"
+    Two functions/reports with the same name (case-insensitive) in different or the same module (a copy in a
+    module marked as library is ignored).  This is fatal: fgllint prints "Aborting further lint checks" and
+    stops.  extra = "NAME First in mod.4gl Lines n (...)".
+
+FUNCRETCNT  (severity 8)  "Function returns too many values"  /  "Function returns too few values"
+    At a CALL f(...) RETURNING list the list does not match what the function returns.  "too many values" =
+    the function returns more values than the RETURNING list takes (including no RETURNING at all for a
+    function that returns something); "too few values" = the RETURNING list is longer than what the
+    function returns.  Both user functions and bolton prototypes.  extra = function name.
+FUNCRETCNT  (severity 8)  "Function RETURNs different numbers of values(7)"
+    While deriving a function's prototype, two RETURN statements of the same function return different
+    numbers of values.  (See also MRETNUM.)
+
+FUNCRETTYPE  (severity 5 (default))  "Return value has a different type"
+    Two RETURN statements of one function return values of the n-th position whose types cannot be promoted
+    to each other (smallint then integer is fine).  extra = "Expression n type A!=B".
+
+FUNCRETMANY  (severity 5 (default))  "Function returns more than one value but is being used where it should
+                                      return only one"
+    A function that returns 2 or more values is used inside an expression, e.g.  LET x = f() + 1.
+FUNCNOTRET  (severity 5 (default))  "Function does not return a value but is being used where it should
+                                     return a value"
+    A function that returns nothing is used inside an expression.  extra = function name.
+
+MRETNUM  (severity 8)  "RETURN with different number of values"
+    A second (or later) RETURN statement in the same function that returns a different number of values than
+    the first one.  extra = "n!=m".
+
+CALLREPORT  (severity 5 (default))  "A CALL has been used - but the target is a REPORT"
+    CALL name() where name is a REPORT.  extra = name.
+
+CALLRETNUM  (severity 5 (default))  "CALL returns a lot of values"
+    A CALL ... RETURNING list with more than 100 variables.
+
+CALLRETEXPR  (severity 5 (default))  "Expression is not directly compatible with Variable"
+    In CALL f() RETURNING v, the type the function returns in that position cannot be promoted to the type of
+    the variable.  extra = "var - types expression (A) != variable (B) @ n".
+
+MAINMAIN  (severity 5 (default))  "MAIN shouldnt be called from MAIN"
+    Reached when the call-tree scan finds a MAIN entry as a callee (a MAIN block being "called").
+
+======================================================================================================
+5.3  PROGRAM / MODULE STRUCTURE
+======================================================================================================
+
+NOMAIN  (severity 5 (default))  "Program has no MAIN"
+    None of the modules lints contains a MAIN block (module shown as [PROGRAM]).  Also happens when you lint a
+    single library module.  Many other whole-program checks are weaker in that case.
+MAINDUP  (severity 5 (default))  "Program has more than one MAIN"
+    More than one MAIN block among the modules.
+MODNAME  (severity 5 (default))  "Module name used for Function and non-function module"
+    Two modules whose names are equal once a leading "F" is removed (the convention for a function module vs.
+    a forms/other module).  extra = the name.
+MODNOTCALLEDSAFE  (severity 6)  "No Functions are called"
+    A module that defines something but none of its functions is reached from MAIN, and none is called from
+    another module either (so the module looks unused).  Skipped for library modules.
+MODNOTCALLEDUNSAFE  (severity 2)  "No functions can be called from MAIN"
+    Like MODNOTCALLEDSAFE, but some function of the module IS called from other modules, so the module is
+    probably used by code that MAIN does not reach.  Skipped for library modules.
+MODNOFUNCS  (severity 5 (default))  "Module has no substantial contents"
+    A module that defines no functions/reports/MAIN, and exports no GLOBALS variable.  Skipped for library modules.
+DBDIFF  (severity 4)  "Module compiled against a different database"
+    The modules were compiled with a different DATABASE name.  extra = "dbA!=dbB".
+TOOCOMPLEX  (severity 2)  "Function is too complex"
+    A function with more than 10 flow-control commands (IF, WHILE, FOR, FOREACH, CASE, MENU, ...), or longer
+    than 250 lines.  extra = function name.
+AUTHSHOOT  (severity 5 (default))  "Module is too long"
+    A module has more than 10000 source lines.  (The name is a joke from a well known xref tool.)
+DEAD  (severity 4)  "Dead code detected"
+    A statement follows an unconditional transfer (RETURN, EXIT PROGRAM, EXIT/CONTINUE, GOTO) in the same
+    block, with no label or WHENEVER in between.  Only the first dead statement of the block is reported.
+        RETURN
+        LET x = 1        <- DEAD
+LABELNOTUSED  (severity 2)  "Label defined but not used"
+    A label in a function that no GOTO and no WHENEVER ... GOTO in the same function refers to.  extra = label.
+
+======================================================================================================
+5.4  FLOW CONTROL: IF, CASE, FOR, WHILE, WHENEVER
+======================================================================================================
+
+IFTRUE  (severity 5 (default))  "IF condition is always TRUE"
+IFFALSE  (severity 5 (default))  "IF condition is always FALSE"
+    The condition of an IF (or ELIF) is just the literal TRUE / FALSE.   IF TRUE THEN ...
+IFCONST  (severity 5 (default))  "IF condition is constant"
+    The condition is built only from literals/constants (e.g. IF 1 THEN, IF "a" = "b" THEN) but is not the
+    plain TRUE/FALSE literal reported by IFTRUE/IFFALSE.
+CASETRUE  (severity 5 (default))  "WHEN condition is always TRUE"
+CASEFALSE  (severity 5 (default))  "WHEN condition is always FALSE"
+CASECONST  (severity 5 (default))  "WHEN condition is constant"
+    As the IF codes, for a WHEN of a CASE that has no expression after CASE (CASE / WHEN cond).
+CASESTR  (severity 5 (default))  "Use of String for WHEN in a CASE with no expression"
+    In a CASE with no expression, a WHEN whose expression is a CHAR/VARCHAR value (instead of a condition).
+WHENDUP  (severity 6)  "DUPLICATE WHEN"
+    Two WHEN branches of one CASE have identical expressions (compared as text).  extra = "seen again line n".
+FORVARNUM  (severity 6)  "Variable used in FOR is not numeric"
+    The loop variable of a FOR is not a numeric type.
+FORENDEXPR  (severity 4)  "Conditional for FOR calls a function (and so might be called many times)"
+    The TO expression of a FOR contains a function call; extra = function name.   FOR i = 1 TO count()
+BADKEY  (severity 5 (default))  "Invalid key code"
+    A key name in ON KEY (...) of INPUT, CONSTRUCT, PROMPT or DISPLAY ARRAY is not a known key.
+BADKEYCONTEXT  (severity 5 (default))  "Invalid key code in this context"
+    ON KEY uses NEXT, PREVIOUS, INSERT, DELETE, NEXTPAGE or PREVPAGE in INPUT/PROMPT/CONSTRUCT, or
+    NEXT, PREVIOUS, INSERT, DELETE in DISPLAY ARRAY - keys that the library already handles.
+NSETCOUNT  (severity 5 (default))  "Cannot see a 'setcount' immediately before an Input/Display array"
+    DISPLAY ARRAY, or INPUT ARRAY ... WITHOUT DEFAULTS, with no earlier CALL set_count(...) in the same
+    function.
+ERRREPNOTDEF  (severity 5 (default))  "WHENEVER function not defined"
+    WHENEVER ... CALL fname where fname is not defined in the program.  extra = fname (also printed on stderr).
+CS.WHENRESET  (severity 5 (default))  "Resetting WHENEVER ... to same settings"
+    Intended: a WHENEVER that sets the same condition to the same action/target as the previous WHENEVER in the
+    function.  The "previous setting" arrays are only ever initialised in the code and never updated, so in
+    practice it does not fire.  (trigger effectively dead)
+
+======================================================================================================
+5.5  ASSIGNMENT, STRINGS AND DATATYPES
+======================================================================================================
+
+LETEXPR  (severity 3)  "Expression is not directly compatible with Variable"
+    In LET, the datatype of the right-hand expression cannot be promoted to the datatype of the left-hand
+    variable (also per element of LET a, b = x, y).  extra = "var - types expression (A) != variable (B)".
+LETCOUNT  (severity 5 (default))  "Mismatch in number of parameters"
+    LET with a different number of expressions and variables (and more than one variable).
+SAMEVARASSIGN  (severity 5 (default))  "Assignment of variable to itself"
+    LET x = x
+CONCATTONONSTR  (severity 5 (default))  "Assigning a string concentenation to a non-character variable"
+    LET n = a, b   (a comma list on the right) where n is not a CHAR/VARCHAR/STRING.  extra = variable.
+CONCATFROMNONSTR  (severity 2)  "Expression in string concatenation assignment, is not a string"
+    In LET s = a, b, ... one of the pieces is not character; extra = "expr [nth expression]".
+STRINGLONG  (severity 3)  "Expression assigned to string may not fit into destination"
+    The known length of the right side (a string literal, or the sum of the pieces of a concatenation)
+    is longer than the CHAR size of the destination variable.
+NONINTSKIP  (severity 5 (default))  "Use of non-integer with SKIP"
+NONINTNEED  (severity 5 (default))  "Use of non-integer with NEED"
+NONINTSPACES  (severity 5 (default))  "Use of non-integer with SPACES"
+    SKIP n LINES, NEED n LINES or  expr SPACES  where expr is not SMALLINT/INTEGER/INT8/SERIAL.
+NONCHARCLIP  (severity 5 (default))  "Use of non-character string with CLIPPED"
+    CLIPPED applied to something that is not CHAR/VARCHAR/NCHAR.
+BOOLNULL  (severity 5 (default))  "Checking for IS NULL or IS NOT NULL on something that looks boolean"
+    IS [NOT] NULL applied to a comparison/boolean expression.
+INTBOOL  (severity 2)  "Converting integer to boolean"
+SMINTBOOL  (severity 0)  "Converting smallint to boolean"
+NONINTBOOL  (severity 6)  "Converting non-integer to boolean"
+    The condition of an IF or WHILE is a value, not a comparison: an INTEGER/SERIAL (INTBOOL), a SMALLINT
+    (SMINTBOOL, off by default) or anything else, e.g. a CHAR (NONINTBOOL).
+DIFFCOMP  (severity 4)  "Different types in comparison"
+    A comparison between two datatypes for which no conversion is known (after the usual smallint/integer/
+    char/varchar adjustments).  extra = "'A'!='B' @ line".
+SAMEVARCOMP  (severity 5 (default))  "Comparing for equality of same variable"
+    A comparison whose two sides are the same variable (x = x).
+LASTKEYLIT  (severity 5 (default))  "Comparing fgl_lastkey against a literal integer"
+    fgl_lastkey() = 13  (use the named key constants).
+CHKSTATUS  (severity 2)  "Checking 'status' for NOTFOUND"
+    status = 100 (or <> 100, MATCHES ...): use NOTFOUND.
+IFSQLCA  (severity 2)  "IF test on sqlca.sqlcode not following SQL statement"
+    A test of sqlca.sqlcode (=, <>, MATCHES) when the previous statement was not an SQL statement
+    (SELECT, FETCH, INSERT, OPEN, EXECUTE, ... ; IF and WHENEVER are skipped over).
+MADMATH  (severity 6)  "Datatypes make no sense in this operation"
+MADMATH  (severity 6)  "Datatypes make no sense in this operation (+)"
+MADMATH  (severity 6)  "Datatypes make no sense in this operation (/)"
+    Arithmetic that cannot be meaningful: DATE + DATE, any arithmetic on DATE in a division, or a CHAR/VARCHAR
+    operand of +, /, *.  extra says which ("+ on two DATEs", "/ involving a CHARs", ...).
+DIFFMATH  (severity 4)  "Different types in operation"
+DIFFMATH  (severity 4)  "Different types in operation (/)"   also "(*)" and "(-)"
+    The two operand types of +, -, *, / are not a combination the checker knows how to promote.
+    extra = "TYPE!=TYPE".
+BOOLMATH  (severity 5 (default))  "BOOLEAN used in maths operation"
+    A comparison/boolean result used as a number in +.
+
+======================================================================================================
+5.6  SQL AND CURSORS
+======================================================================================================
+
+SELECTSTAR  (severity 2)  "SELECT * used"
+    A SELECT whose list contains *.
+SELECTNOTINTO  (severity 4)  "SELECT WITH NO INTO"
+    A SELECT with no INTO list (and not INTO TEMP / INSERT INTO ... SELECT, and not "SELECT <literal>").
+MISMATCHSELECT  (severity 4)  "number of values selected is not the same as the number of variables"
+    The number of columns selected (after expanding *) differs from the number of INTO variables.
+INSERTNOCOLS  (severity 2)  "Insert with no column list used"
+    INSERT INTO t VALUES (...) without a column list.
+INSERTCOLS  (severity 5 (default))  "Number of columns in INSERT does not match number of values"
+    INSERT INTO t (c1, c2) VALUES (v1).  extra = "ncols!=nvalues".  (Not reported for the single column "*".)
+PREPARENOTUSED  (severity 5 (default))  "Prepared statement is not used"
+    A PREPARE whose statement name is never used by an EXECUTE or a DECLARE in the program.
+DECLARENOTUSED  (severity 5 (default))  "Cursor is DECLAREd but not OPENed"
+    A DECLARE whose cursor name is never used in an OPEN or FOREACH.
+DUPCURSOR  (severity 5 (default))  "Cursor name is DECLAREd twice"
+    The same cursor name is DECLAREd more than once anywhere in the program (all modules); reported at both
+    places.  extra = cursor name.
+
+======================================================================================================
+5.7  REPORTS, FORMS AND WINDOWS
+======================================================================================================
+
+REPNOTDEF  (severity 5 (default))  "Report was called but is not defined"
+    START REPORT, OUTPUT TO REPORT or FINISH REPORT names a report that is not defined in any module.
+OUTPUTNOTREPORT  (severity 5 (default))  "An OUTPUT has been used - but the target is not a REPORT"
+    OUTPUT TO REPORT name where name is a function.
+REPNOTUSED  (severity 5 (default))  "Report is never used"
+    A report with no START, OUTPUT or FINISH anywhere in the program.
+REPNOTSTART  (severity 5 (default))  "Report is never started"
+REPNOTOUTPUT  (severity 5 (default))  "Report is never OUTPUTed"
+REPNOTFINISHED  (severity 5 (default))  "Report is never finished"
+    The report is used, but the program has no START REPORT / OUTPUT TO REPORT / FINISH REPORT for it.
+REPORD  (severity 3)  "ORDER BY on report (use ORDER EXTERNAL BY if possible)"
+    A report that uses ORDER BY instead of ORDER EXTERNAL BY.
+REPMODGLOBVAR  (severity 4)  "Global or Module variable used outside of header or trailer in report"
+    A module or global variable read inside a report block of type ON EVERY ROW, ON LAST ROW, FORMAT EVERY ROW,
+    BEFORE GROUP OF or AFTER GROUP OF (the values there are not those of the current row).
+FORMNOTDISP  (severity 5 (default))  "FORM is OPENed but not DISPLAYed"
+    OPEN FORM name with no DISPLAY FORM name anywhere in the program.  extra = form name.
+WINDOWNOTOPEN  (severity 5 (default))  "CURRENT WINDOW for window which is never OPENed"
+WINDOWNOTOPEN  (severity 5 (default))  "CLOSE WINDOW for window which is never OPENed"
+    CURRENT WINDOW IS / CLOSE WINDOW names a window for which there is no OPEN WINDOW in the program
+    (the window "screen" is exempt).
+
+======================================================================================================
+5.8  CODING-STANDARD CHECKS (CS.*)
+======================================================================================================
+
+These implement one site's house coding standard.  Almost all are at severity 0, i.e. OFF unless you set
+LINTSEVERITY=0 (or give the code a severity in A4GL_LINTSEVERITYFILE).  Those that are not in the severity table
+(marked "5 (default)") are ON by default because unlisted codes get 5; those are noted below.
+
+CS.VNAME  (severity 0)  "Global variable does not begin with 'g'"
+CS.VNAME  (severity 0)  "Module variable does not begin with 'm'"
+CS.VNAME  (severity 0)  "Local variable does not begin with 'l'"
+CS.VNAME  (severity 0)  "Variable is not in the form sn_xxxx"
+    Naming convention: scope letter (g/m/l) + type letter + "_" + name, e.g. ln_count.  The second character
+    must match the type: c CHAR, b or s SMALLINT, n INTEGER/SERIAL, d DATE, l DECIMAL, i INTERVAL, r RECORD;
+    "v" is always accepted.  Names shorter than 4 characters or without "_" in position 3 fail.
+    System variables (status, int_flag, quit_flag, fgl_user ...) and imported globals are skipped.
+CS.VARHIDE  (severity 5 (default))  "Coding Standards: Local variable hides an imported Global variable"
+CS.VARHIDE  (severity 5 (default))  "Coding Standards: Local variable hides an exported Global variable"
+CS.VARHIDE  (severity 5 (default))  "Coding Standards: Local variable hides a Module variable"
+CS.VARHIDE  (severity 5 (default))  "Global variable hides an imported Global variable"
+CS.VARHIDE  (severity 5 (default))  "Module variable hides an imported Global variable"
+CS.VARHIDE  (severity 5 (default))  "Module variable hides an exported Global variable"
+    A variable has the same name as one in a wider scope.  extra = name.  Reported by default.
+CS.GOTO  (severity 1)  "Use of GOTO is not recommended"
+    Any GOTO statement.  On by default (severity 1).
+CS.MRET  (severity 1)  "Coding Standards: Multiple RETURNs in function"
+    A second RETURN in a function returning the same number of values as the first (see MRETNUM for a
+    different number).  On by default.
+CS.FRET  (severity 1)  "Coding Standards: Function RETURNs with a the result from another function call"
+    A RETURN whose value list contains a function call.  On by default.
+CS.NOOTHERWISE  (severity 1)  "CASE has no OTHERWISE"
+    A CASE statement without OTHERWISE.  On by default.
+CS.WRITESQLCA  (severity 2)  "Direct assignment to SQLCA record entry"
+    LET sqlca.xxx = ...   On by default.
+CS.WRITEINTFLAG  (severity 3)  "'int_flag' set to value which is neither TRUE or FALSE"
+CS.WRITEQUITFLAG  (severity 5 (default))  "'quit_flag' set to value which is neither TRUE or FALSE"
+    LET int_flag = <anything other than the literal TRUE/FALSE (or 1/0)>.  Same for quit_flag.
+CS.GC_TPAC  (severity 5)  "GC_TPAC used"
+    Site specific: a comparison (IF or WHEN) between a variable whose name contains "gc_tpacode" and a
+    value containing "BL", "AXA", "SP" or "CL".  Severity 5, so it is ON by default despite being CS.*.
+CS.TODAY  (severity 0)  "Coding Standard: Use of TODAY builtin variable"
+CS.DATE  (severity 0)  "Coding Standard: Use of DATE builtin variable"
+CS.CURRENT  (severity 0)  "Coding Standard: Use of CURRENT builtin variable"
+    Use of TODAY, DATE(expr)-style DATE builtin, or CURRENT in an expression (use a standard function instead).
+CS.MESSAGE  (severity 0)  "MESSAGE must not be used directly - use CALL display_message instead"
+    Any MESSAGE statement.
+CS.EXITDIRECT  (severity 0)  "EXIT PROGRAM must not be used directly - use CALL exit_prog instead"
+    EXIT PROGRAM in any function except one called exit_prog.
+CS.EXITNOTMAIN  (severity 0)  "EXIT PROGRAM must only be in main"
+    EXIT PROGRAM in any function other than MAIN.
+CS.DIRECTTRANS  (severity 0)  "BEGIN WORK used directly"
+CS.DIRECTTRANS  (severity 0)  "ROLLBACK WORK used directly"
+CS.DIRECTTRANS  (severity 0)  "COMMIT WORK used directly"
+    The transaction statement used in any function other than begin_work / rollback_work / commit_work.
+CS.GETERRORRECORD  (severity 0)  "Must use 'WHENEVER ERROR CALL get_error_record' before using SQL"
+CS.ERRORHANDLER  (severity 0)  "Must use 'WHENEVER ERROR CALL error_handler' before using SQL"
+    An SQL statement (SELECT, FETCH, EXECUTE, PREPARE, SQL block, other SQL, transaction statement) where
+    the WHENEVER ERROR in force is not CALL get_error_record (resp. CALL error_handler).  Note that the two
+    tests are exclusive: whichever handler is set, the other code is reported, so enabling both always reports
+    one of them.
+CS.CLRGETERRORRECORD  (severity 5 (default))  "'WHENEVER ERROR CALL get_error_record' still in effect at end of function"
+    A function ends while WHENEVER ERROR CALL get_error_record is still active.  Reported by default.
+CS.REPTOP  (severity 0)  "Top of Page ^L not used"
+    A REPORT without an OUTPUT section TOP OF PAGE, or one whose TOP OF PAGE text does not contain ^L.
+CS.BATCHUI  (severity 5 (default))  "Batch mode program is using screen based UI"
+CS.SLEEP  (severity 5 (default))  "Batch mode program is using SLEEP"
+    Site specific: only for programs whose MAIN calls a function named bggdat (taken to mean "batch
+    program").  In such a program's functions, any screen command (INPUT, CONSTRUCT, DISPLAY FORM, MESSAGE,
+    MENU, PROMPT, OPEN WINDOW, ERROR, ...) gives CS.BATCHUI and SLEEP gives CS.SLEEP.
+
+======================================================================================================
+SUMMARY OF CODES THAT CAN NEVER (OR PRACTICALLY NEVER) FIRE
+======================================================================================================
+
+CTIME             nothing feeds the extra_warnings list.
+CS.WHENRESET      the "last WHENEVER" memory is never updated.

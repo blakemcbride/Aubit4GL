@@ -7,6 +7,7 @@
 #define YY_DECL int yylex(int yystate)
 int tagCaseInsensitive=1;
 int ign_kw(int yystate,int kw);
+static void form_dump_expected_tokens (int yystate);   /* completion support, defined in screen.lex */
 
 /*
 =====================================================================

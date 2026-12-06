@@ -176,7 +176,7 @@ struct sql_col_bind_data
     SQLCHAR cn[256];     // 4 COLUMN_NAME
     SQLSMALLINT dt;      // 5 DATA_TYPE
     SQLCHAR dtname[256]; // 6 TYPE_NAME
-    SQLUINTEGER prec;    // 7 PRECISION / COLUMN_SIZE
+    SQLULEN prec;        // 7 PRECISION / COLUMN_SIZE (SQLDescribeCol writes SQLULEN)
     SQLUINTEGER buflen;  // 8 BUFFER_LENGTH
     SQLSMALLINT scale;   // 9 SCALE / DECIMAL_DIGITS
     SQLSMALLINT radix;   // 10 RADIX / NUM_PREC_RADIX
@@ -2300,7 +2300,7 @@ A4GLSQLLIB_A4GLSQL_close_cursor_internal (char *cname,int explicit)
  * @return The size calculated.
  */
 SQLUINTEGER
-A4GL_display_size (SQLSMALLINT coltype, SQLUINTEGER collen, SQLCHAR* colname)
+A4GL_display_size (SQLSMALLINT coltype, SQLULEN collen, SQLCHAR* colname)
 {
     A4GL_trc ("in A4GL_display_size: Coltype=%d %lu %s\n", coltype, (unsigned long) collen, colname);
     switch (coltype)
@@ -5020,7 +5020,7 @@ A4GLSQLLIB_A4GLSQL_unload_data_internal (char *fname, char *delims, void *filter
                             sizeof (databuf), &ind);
             /*
 warning: passing arg 6 of `SQLGetData' from incompatible pointer type
-unsigned long ind;
+SQLLEN ind;
 
 SQLRETURN   SQLGetData(SQLHSTMT StatementHandle,
 SQLUSMALLINT ColumnNumber, SQLSMALLINT TargetType,

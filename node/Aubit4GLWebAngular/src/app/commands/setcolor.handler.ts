@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * SETCOLOR Command Handler
@@ -36,7 +37,7 @@ export class SetColorHandler implements CommandHandler {
     const element = command.attributes?.['element'] || command.attributes?.['ELEMENT'];
     const color = command.attributes?.['color'] || command.attributes?.['COLOR'];
 
-    console.log('[SetColorHandler] SETCOLOR command received:', {
+    log.debug('[SetColorHandler] SETCOLOR command received:', {
       element,
       color
     });
@@ -47,7 +48,7 @@ export class SetColorHandler implements CommandHandler {
       // Apply color to UI elements
       this.applyColor(element, color);
 
-      console.log('[SetColorHandler] Color set:', element, '=', color);
+      log.debug('[SetColorHandler] Color set:', element, '=', color);
     }
   }
 
@@ -89,7 +90,7 @@ export class SetColorHandler implements CommandHandler {
       styleEl.textContent = rule;
     }
 
-    console.log('[SetColorHandler] Color rule applied');
+    log.debug('[SetColorHandler] Color rule applied');
   }
 
   getColorScheme(): any {

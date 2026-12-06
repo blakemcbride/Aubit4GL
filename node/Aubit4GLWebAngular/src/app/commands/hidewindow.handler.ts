@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * HIDEWINDOW Command Handler
@@ -32,7 +33,7 @@ export class HidewindowHandler implements CommandHandler {
   async handle(app: Application, command: Command): Promise<void> {
     const windowName = command.attributes?.['window'] || command.attributes?.['WINDOW'];
 
-    console.log('[HidewindowHandler] Hiding window:', windowName);
+    log.debug('[HidewindowHandler] Hiding window:', windowName);
 
     if (!windowName) {
       console.warn('[HidewindowHandler] No window name specified');
@@ -67,6 +68,6 @@ export class HidewindowHandler implements CommandHandler {
       }
     }
 
-    console.log('[HidewindowHandler] Window hidden:', windowName);
+    log.debug('[HidewindowHandler] Window hidden:', windowName);
   }
 }

@@ -1,5 +1,7 @@
 # Aubit4GL Web Interface
 
+> **Starting fresh? Use the Angular interface: see [QUICKSTART.md](QUICKSTART.md).** The rest of this file describes the older ExtJS interface.
+
 A web-based user interface for running Aubit 4GL applications in modern browsers, replacing traditional Text User Interface (TUI) terminals with a rich web experience.
 
 > **📖 For comprehensive documentation**, see the detailed [Web Interface Guide](README_DETAILED.md) which covers architecture, protocol details, security, debugging, and development workflows.

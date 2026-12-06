@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * TIMEOUT Command Handler
@@ -33,7 +34,7 @@ export class TimeoutHandler implements CommandHandler {
   async handle(app: Application, command: Command): Promise<void> {
     const seconds = parseInt(command.attributes?.['seconds'] || command.attributes?.['SECONDS'] || '0');
 
-    console.log('[TimeoutHandler] TIMEOUT command received:', {
+    log.debug('[TimeoutHandler] TIMEOUT command received:', {
       seconds
     });
 
@@ -45,7 +46,7 @@ export class TimeoutHandler implements CommandHandler {
 
       // Set new timeout
       this.timeoutHandle = window.setTimeout(() => {
-        console.log('[TimeoutHandler] Timeout expired - sending timeout event');
+        log.debug('[TimeoutHandler] Timeout expired - sending timeout event');
         
         // Send timeout event back to application
         this.sendResponse(app, {
@@ -56,7 +57,7 @@ export class TimeoutHandler implements CommandHandler {
         this.timeoutHandle = undefined;
       }, seconds * 1000);
 
-      console.log('[TimeoutHandler] Timeout set for', seconds, 'seconds');
+      log.debug('[TimeoutHandler] Timeout set for', seconds, 'seconds');
     }
   }
 
@@ -67,7 +68,7 @@ export class TimeoutHandler implements CommandHandler {
     if (this.timeoutHandle) {
       clearTimeout(this.timeoutHandle);
       this.timeoutHandle = undefined;
-      console.log('[TimeoutHandler] Timeout cleared');
+      log.debug('[TimeoutHandler] Timeout cleared');
     }
   }
 

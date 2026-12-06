@@ -1,6 +1,7 @@
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
+import { log } from '../shared/utils/log';
 
 /**
  * CLOSEWINDOW Command Handler
@@ -20,7 +21,7 @@ export class ClosewindowHandler implements CommandHandler {
             return;
         }
 
-        console.log(`[ClosewindowHandler] Closing window: ${windowName}`);
+        log.debug(`[ClosewindowHandler] Closing window: ${windowName}`);
 
         // Remove from app state
         if (app.windows.has(windowName)) {

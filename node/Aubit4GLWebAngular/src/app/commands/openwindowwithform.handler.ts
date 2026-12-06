@@ -1,8 +1,10 @@
+import { inheritedLineOptions } from '../shared/utils/line-options';
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
 import { FormParserService } from '../features/forms/form-parser.service';
+import { log } from '../shared/utils/log';
 
 /**
  * OPENWINDOWWITHFORM Command Handler
@@ -47,7 +49,7 @@ export class OpenwindowwithformHandler implements CommandHandler {
     const columns = parseInt(cmd.COLUMNS ?? cmd.columns ?? cmd.W ?? cmd.w ?? '80', 10);
     const border = cmd.BORDER === 1 || cmd.BORDER === '1' || cmd.border === 1 || cmd.border === '1';
 
-    console.log('[OpenwindowwithformHandler] Window:', windowName, { x, y, rows, columns, border });
+    log.debug('[OpenwindowwithformHandler] Window:', windowName, { x, y, rows, columns, border });
 
     // --- Decode form from FORM.Data ---
     // FORM is an object: { Name, File, Data:[base64chunk,...,null] }
@@ -63,7 +65,7 @@ export class OpenwindowwithformHandler implements CommandHandler {
             formDef = this.formParser.parseFormDefinition(formJson);
             if (!app.forms) app.forms = new Map();
             app.forms.set(formDef.name, formDef);
-            console.log('[OpenwindowwithformHandler] Loaded form:', formDef.name, 'fields:', formDef.fields?.length);
+            log.debug('[OpenwindowwithformHandler] Loaded form:', formDef.name, 'fields:', formDef.fields?.length);
           }
         } catch (e) {
           console.error('[OpenwindowwithformHandler] Failed to decode/parse form:', e);
@@ -85,6 +87,7 @@ export class OpenwindowwithformHandler implements CommandHandler {
       visible: true,
       border,
       formLine: app.options?.formLine ?? 3,
+      lineOptions: inheritedLineOptions(app),
       menuLine: app.options?.menuLine ?? 1,
       formName: formDef ? formName : undefined,
       formDefinition: formDef ?? undefined

@@ -1,0 +1,46 @@
+The project file: aubit4gl.json
+===============================
+
+A 4GL program is often many modules, sometimes in several directories, and one directory may hold the modules of several
+programs. aubit4gl.json says which is which. The VS Code extension uses it for Build, Run, Debug, lint and the call graph, and
+4glpc can compile a program straight from it.
+
+    {
+      "sets": { "common": ["../shared/*.4gl"] },
+      "programs": {
+        "payroll": { "main": "pay/main.4gl", "modules": ["pay/*.4gl", "@common", "!pay/old_*.4gl"], "forms": ["pay/forms/*.per"], "c": ["pay/util.c"], "libs": ["m"],
+                     "output": "bin/payroll", "args": ["-v"], "env": {"MODE": "test"}, "cwd": "pay", "dbpath": ["../globals"] },
+        "hr":      { "main": "hr/main.4gl",  "modules": ["hr/*.4gl", "../shared/util.4gl"] }
+      }
+    }
+
+  main      the module with MAIN (required)
+  modules   the modules linked into the program. File names or globs, relative to this file ("..": fine). One asterisk and ? stay
+            inside a directory name, two asterisks cross directories, {a,b} are alternatives. "@name" includes a set, "!pattern"
+            removes what the patterns before it matched. A module may be in several programs.
+            Left out: the VS Code extension finds the modules from the calls the program makes; 4glpc needs the list.
+  forms     the forms (.per) compiled with the program: file names or globs, "@set" and "!pattern" as for modules (optional).
+            4glpc runs fcompile on them (-> .afr.dat next to each form); the VS Code web UI also makes the <form>.json files.
+  embedForms  forms (.per) built INTO the program instead of read from a .afr.dat at run time: each is compiled with "fcompile -c" and
+            "4glpc -t C -c" into <form>.afr.o and linked (what asql's pick and splash forms need). Same patterns as forms.
+  c         C sources (compiled) and objects (.o, linked) of the program. Names or globs (a glob matches .c and .o - do not glob the
+            .c files that 4glc generates next to your modules). "@set" and "!pattern" work as for modules.
+  libs      libraries to link, after everything else: a name ("m" -> -lm), an option as written ("-L../lib", "-Wl,--as-needed"), or a
+            file relative to this file ("../lib/libfoo.a", "vendor/bar.so", "bar.dll", "baz.lib"; the file must exist).
+  output    where the program is written (default: <name>.4ae next to the main module; the directory is created)
+  cwd, args, env   where and how Run/Debug start it        dbpath   extra DBPATH entries (shared GLOBALS) for the compile
+
+Compiling from it
+-----------------
+    4glpc -P payroll                       the nearest aubit4gl.json in this directory or above
+    4glpc -P payroll --project ../aubit4gl.json -g -V      other 4glpc options still apply; -o overrides "output"
+    4glpc --list-programs
+
+4glpc hands the program over to a4gl_project, which reads the file and runs 4glpc again on the modules, so everything 4glpc normally
+does (generate C, compile, link) is unchanged. Intermediate files (.c, .ao) are written next to each source, as for any 4glpc build.
+A problem in the file (missing main module, two modules with one name, a set that does not exist) is reported and stops the build.
+
+    a4gl_project [-f file] --list | --show NAME | --build NAME [4glpc options]      (--show prints what a program resolves to)
+
+In VS Code: Aubit 4GL: Create Project File (writes a first version from the MAIN modules it finds), Add This Module or Form to a Program,
+Add This MAIN as a Program, Select Program. See vscode/aubit4gl/README.md.

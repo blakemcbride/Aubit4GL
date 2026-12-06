@@ -60,11 +60,11 @@ ALL 		=shexec
 
 #FIXME: what if we have PGODBC, IXFODBC, ODBC32 or ... instead of this?
 
-ifneq "@HAVE_UNIXODBC@" "no"
+ifeq "@HAVE_UNIXODBC@" "1"
 	ALL 	+=${ROOT}/bin/odbctest-unixODBC
 endif
 
-ifneq "@HAVE_IODBC@" "no"
+ifeq "@HAVE_IODBC@" "1"
 	ifeq "@IODBC_VERSION@" "???"
 		ALL +=${ROOT}/bin/odbctest-iodbc2
     else

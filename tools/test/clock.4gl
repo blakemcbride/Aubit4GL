@@ -1,6 +1,10 @@
 code
 #ifdef __WIN32__
 #include <windows.h>
+#else
+/* for usleep() below - the generated-code headers do not include this one,
+   so that a 4GL variable can be called read, write, close or dup */
+#include <unistd.h>
 #endif
 endcode
 

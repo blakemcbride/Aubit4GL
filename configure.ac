@@ -316,12 +316,12 @@ AC_ARG_WITH([qrencode],
   [with_qrencode=$withval], [with_qrencode=check])
 
 AC_ARG_WITH([curses],
-  [AS_HELP_STRING([--with-curses], [enable ncurses UI])],
+  [AS_HELP_STRING([--with-curses], [require the ncurses TUI (default: use it if found, warn if not); --without-curses builds CONSOLE only, silently])],
   [with_curses=$withval], [with_curses=check])
 
 AC_ARG_WITH([gtk],
-  [AS_HELP_STRING([--with-gtk], [enable GTK3 UI (experimental)])],
-  [with_gtk=$withval], [with_gtk=no])
+  [AS_HELP_STRING([--with-gtk], [GTK3 programs layout_engine/report_viewer and libLOGREP_* plug-ins; default: use if found (GTK2 is deprecated and ignored)])],
+  [with_gtk=$withval], [with_gtk=check])
 
 AC_ARG_WITH([perl],
   [AS_HELP_STRING([--with-perl], [enable Perl code generator])],
@@ -407,6 +407,28 @@ AC_SUBST([AUBITDIR])
 AC_SUBST([aubitdir])
 AC_DEFINE_UNQUOTED([AUBITDIR], ["$prefix"],
   [Runtime root directory for Aubit4GL install])
+
+dnl ============================================================
+dnl            Values substituted into etc/aubitrc
+dnl ============================================================
+dnl A4GL_SQLUID/A4GL_SQLPWD are no longer written to aubitrc at all, so
+dnl there is nothing here to substitute for them. The old configure.in had
+dnl --with-sqluid/--with-sqlpwd for that; a database password does not
+dnl belong in a file that ships with the product and is read by every
+dnl program that starts, so the setting is left to the environment. Anyone
+dnl who wants it in a file can add the line to their own aubitrc.
+dnl
+dnl aubitrc.in's remaining placeholders. Nothing in this build sets them,
+dnl but an unsubstituted @NAME@ is never a usable value - it reaches the
+dnl runtime as that literal string - so substitute them to empty instead of
+dnl letting the placeholder through. aubitdir_src is the source root, which
+dnl is what aubitdir already holds.
+aubitdir_src="$aubitdir"
+AC_SUBST([aubitdir_src])
+AC_SUBST([CINT])
+AC_SUBST([CINTSYSDIR])
+AC_SUBST([MINGW_ROOTDIR])
+AC_SUBST([WARN_LD_LIBRARY_REASON])
 
 dnl ============================================================
 dnl                    Output files

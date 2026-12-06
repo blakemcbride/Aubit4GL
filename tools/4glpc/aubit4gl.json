@@ -1,0 +1,12 @@
+{
+  "programs": {
+    "4glpc": {
+      "main": "4glpc.4gl",
+      "modules": [
+        "4glpc.4gl",
+        "times.4gl",
+        "readsettings.4gl"
+      ]
+    }
+  }
+}

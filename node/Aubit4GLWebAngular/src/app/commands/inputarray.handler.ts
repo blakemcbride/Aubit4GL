@@ -3,6 +3,7 @@ import { Application, Command, MenuItem, ScreenValue } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * INPUTARRAY Command Handler — `INPUT ARRAY p_items FROM s_items.*`
@@ -100,6 +101,14 @@ export class InputArrayHandler implements CommandHandler {
         return { key: String(ev.KEY), id: String(ev.ID), label };
       });
 
+    /** ON ACTION name blocks: {event:"ON_ACTION",ACTION:"refresh",ID:5} - a toolbar button each, like ON KEY. */
+    const actionEvents: { id: string; label: string }[] = events
+      .filter(ev => (ev.event === 'ON_ACTION' || ev.event === 'ONACTION') && ev.ACTION !== undefined)
+      .map(ev => {
+        const text = String(ev.ACTION).replace(/_/g, ' ').trim();
+        return { id: String(ev.ID), label: text.charAt(0).toUpperCase() + text.slice(1) };
+      });
+
     // Resolve the target screen array (FormTable) on the current window's form
     const win = app.windows.get(windowName);
     const tables = win?.formDefinition?.tables || [];
@@ -115,7 +124,7 @@ export class InputArrayHandler implements CommandHandler {
         '!= ARRVARIABLES', arrvariables, '— SYNCROWS may be rejected by the driver');
     }
 
-    console.log('[InputArrayHandler] context', contextId, 'array', wantTab,
+    log.debug('[InputArrayHandler] context', contextId, 'array', wantTab,
       'count', arrcount, 'max', maxarrsize, 'ins/del', allowinsert, allowdelete,
       'events', events.map(e => e.event + (e.FIELD ? ':' + e.FIELD : '')).join(','));
 
@@ -239,7 +248,7 @@ export class InputArrayHandler implements CommandHandler {
         for (let r = prev + 1; r <= now; r++) {
           if (context.knownRows.has(r)) continue;
           context.knownRows.add(r);
-          console.log('[InputArrayHandler] row', r, 'appended -> INSERT triggers');
+          log.debug('[InputArrayHandler] row', r, 'appended -> INSERT triggers');
           if (before) context.queue.push({ id: before, arrline: r, infield: context.currentField });
           if (after) context.queue.push({ id: after, arrline: r, infield: context.currentField });
         }
@@ -278,7 +287,7 @@ export class InputArrayHandler implements CommandHandler {
           if (sync.length) payload.SYNCROWS = sync;
         }
         context.awaitingReply = true;
-        console.log('[InputArrayHandler] send', entry.id, 'row', entry.arrline,
+        log.debug('[InputArrayHandler] send', entry.id, 'row', entry.arrline,
           'count', payload.ARRCOUNT, 'syncrows', payload.SYNCROWS?.length || 0);
         socketService.sendTriggered(payload);
       },
@@ -364,9 +373,17 @@ export class InputArrayHandler implements CommandHandler {
       onKey(keycode: string): boolean {
         const evt = keyEvents.find(k => k.key === String(keycode));
         if (!evt) return false;
-        console.log('[InputArrayHandler] ON KEY', evt.label, '-> event', evt.id);
+        log.debug('[InputArrayHandler] ON KEY', evt.label, '-> event', evt.id);
         context.enqueue({ id: evt.id, arrline: context.currentRow,
           infield: context.currentField });
+        return true;
+      },
+
+      /** Fire an `ON ACTION name` block: same queue as ON KEY (the 4GL block sees the current cell). */
+      onAction(id: string): boolean {
+        const evt = actionEvents.find(a => a.id === String(id));
+        if (!evt) return false;
+        context.enqueue({ id: evt.id, arrline: context.currentRow, infield: context.currentField });
         return true;
       },
 
@@ -383,6 +400,10 @@ export class InputArrayHandler implements CommandHandler {
         // ON KEY toolbar buttons are coded 'ONKEY:<keycode>'
         if (actionId.startsWith('ONKEY:')) {
           context.onKey(actionId.slice('ONKEY:'.length));
+          return;
+        }
+        if (actionId.startsWith('ONACTION:')) {
+          context.onAction(actionId.slice('ONACTION:'.length));
           return;
         }
         // ACCEPT: append triggers first, then leave the current row
@@ -451,6 +472,9 @@ export class InputArrayHandler implements CommandHandler {
         for (const k of keyEvents) {
           toolbar.push({ label: k.label, code: `ONKEY:${k.key}`, isTitle: false } as MenuItem);
         }
+        for (const a of actionEvents) {
+          toolbar.push({ label: a.label, code: `ONACTION:${a.id}`, isTitle: false } as MenuItem);
+        }
         appService.setWindowToolbar(app, windowName, toolbar);
         context.refreshGrid();
       },
@@ -506,6 +530,6 @@ export class InputArrayHandler implements CommandHandler {
 
     if (!app.contexts) app.contexts = new Map();
     app.contexts.set('C' + contextId, context);
-    console.log('[InputArrayHandler] Context registered: C' + contextId);
+    log.debug('[InputArrayHandler] Context registered: C' + contextId);
   }
 }

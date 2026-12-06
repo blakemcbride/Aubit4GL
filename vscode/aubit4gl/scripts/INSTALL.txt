@@ -1,0 +1,33 @@
+Aubit 4GL for Visual Studio Code
+================================
+
+What it gives you: syntax highlighting, compiler and fgllint diagnostics, completion (variables, record fields, table
+columns, SQL, form fields), go to definition, references, rename, quick fixes, formatter, call graph, form preview and
+designer, database view and Run SQL, a debugger (breakpoints and stepping on .4gl lines), and "Run in Web UI".
+
+What you need
+-------------
+* VS Code 1.80 or later.
+* A BUILT Aubit 4GL tree on Linux (or WSL), built from trunk revision r13142 or later. Older releases lack the compiler
+  hooks the extension uses (NULL and WRITE lextypes, A4GL_ERRFILE, fgllint/fglcalltree in the default build).
+* gcc for Build/Run/Debug; gdb 14 or later for the debugger; Node.js + the built web UI for "Run in Web UI";
+  a database client environment (e.g. INFORMIXDIR) for the SQL features. Missing pieces only disable their own feature.
+* Using Windows? Use VS Code with the Remote - SSH (or WSL) extension, and install this extension IN THE REMOTE WINDOW,
+  so it runs next to your Aubit tree. Nothing needs installing on Windows itself.
+
+Install
+-------
+1. Open VS Code (in the remote window if you use Remote-SSH/WSL).
+2. Extensions view -> "..." menu -> "Install from VSIX..." -> choose the aubit4gl-*.vsix file in this zip.
+   Or from a terminal:   code --install-extension aubit4gl-<version>.vsix
+3. Reload the window.
+
+Set up
+------
+1. Settings -> "aubit4gl.aubitDir" = the directory containing bin/aubit (or export AUBITDIR before starting VS Code).
+2. Open a .4gl file and run the command "Aubit 4GL: Check Setup" (Ctrl+Shift+P). It lists what was found and what each
+   missing item would disable.
+3. Use the buttons at the top right of a .4gl editor (run, debug, lint, web UI) or the "4GL" item in the status bar.
+
+Upgrading: install the newer .vsix the same way; there are no automatic updates. See CHANGELOG.md for what changed.
+Licence: LGPL-2.1-or-later (see LICENSE).

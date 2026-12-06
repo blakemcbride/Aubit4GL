@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * GETKEY Command Handler
@@ -31,7 +32,7 @@ export class GetkeyHandler implements CommandHandler {
 
   async handle(app: Application, command: Command): Promise<void> {
     const envelopeId = String((command as any)._envelopeID ?? '0');
-    console.log('[GetkeyHandler] Waiting for key press');
+    log.debug('[GetkeyHandler] Waiting for key press');
     this.createKeyCapture(app, envelopeId);
   }
 
@@ -45,6 +46,8 @@ export class GetkeyHandler implements CommandHandler {
     `;
 
     const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
     dialog.style.cssText = `
       background: #fff; border: 2px solid #333; border-radius: 8px;
       padding: 30px; text-align: center; min-width: 300px;

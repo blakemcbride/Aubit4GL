@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * SETFONT Command Handler
@@ -40,7 +41,7 @@ export class SetFontHandler implements CommandHandler {
     const size = command.attributes?.['size'] || command.attributes?.['SIZE'];
     const style = command.attributes?.['style'] || command.attributes?.['STYLE'];
 
-    console.log('[SetFontHandler] SETFONT command received:', {
+    log.debug('[SetFontHandler] SETFONT command received:', {
       element,
       font,
       size,
@@ -57,7 +58,7 @@ export class SetFontHandler implements CommandHandler {
       // Apply font to UI elements
       this.applyFont(element, font, size, style);
 
-      console.log('[SetFontHandler] Font set:', element);
+      log.debug('[SetFontHandler] Font set:', element);
     }
   }
 
@@ -112,7 +113,7 @@ export class SetFontHandler implements CommandHandler {
       styleEl.textContent = rule;
     }
 
-    console.log('[SetFontHandler] Font rule applied');
+    log.debug('[SetFontHandler] Font rule applied');
   }
 
   getFontScheme(): any {

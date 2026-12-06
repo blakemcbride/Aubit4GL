@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * SHOWOPTION Command Handler
@@ -32,7 +33,7 @@ export class ShowOptionHandler implements CommandHandler {
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[ShowOptionHandler] Handling SHOWOPTION command:', command);
+    log.debug('[ShowOptionHandler] Handling SHOWOPTION command:', command);
 
     const contextId = command.attributes?.['CONTEXT'] || 
                       command.attributes?.['context'] ||
@@ -42,7 +43,7 @@ export class ShowOptionHandler implements CommandHandler {
                    command.attributes?.['option'] ||
                    command['option'];
 
-    console.log('[ShowOptionHandler] Showing option:', option, 'Context:', contextId);
+    log.debug('[ShowOptionHandler] Showing option:', option, 'Context:', contextId);
 
     if (!option) {
       console.warn('[ShowOptionHandler] No OPTION specified');
@@ -60,7 +61,7 @@ export class ShowOptionHandler implements CommandHandler {
     // Show the option
     this.showOption(optionElement);
 
-    console.log('[ShowOptionHandler] Option shown:', option);
+    log.debug('[ShowOptionHandler] Option shown:', option);
   }
 
   /**
@@ -107,7 +108,7 @@ export class ShowOptionHandler implements CommandHandler {
    * Show the option element
    */
   private showOption(element: HTMLElement): void {
-    console.log('[ShowOptionHandler] Showing element:', element);
+    log.debug('[ShowOptionHandler] Showing element:', element);
 
     // Remove hidden class if present
     element.classList.remove('hidden', 'hide', 'invisible');

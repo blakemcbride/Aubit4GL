@@ -26,7 +26,6 @@ int A4GL_LL_fieldnametoid (char *f, char *s, int n);
 int A4GL_UI_int_get_inc_quotes (int a);
 
 void A4GL_clear_menu (ACL_Menu * menu);
-int aclfgl_a4gl_show_help (int n);
 extern void *inp_current_field;
 extern int field_status_strip_tabname;
 

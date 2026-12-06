@@ -24,6 +24,7 @@ IDEXT [a-zA-Z�ߣ\_0-9]+[a-zA-Z\_0-9]*
 %%
 
 [\r] ;
+<<EOF>>	{ form_dump_expected_tokens (yystate); yyterminate (); }
 [\n] 	{ if (ignorekw==1) {graphics_mode=0;return KW_NL;} else {graphics_mode=0;yylineno--;REJECT; }}
 <escaped>[\n] 	{ if (ignorekw==1) {graphics_mode=0;return KW_NL;} else {graphics_mode=0;REJECT; }}
 [ ]	{ if (ignorekw==1) return KW_WS; }
@@ -499,6 +500,43 @@ int buffpos(void)
   return (int)(yy_c_buf_p-y->yy_ch_buf);
 }
 #include "mk_fstates.c"
+
+
+/*
+ * Code completion support (see docs/completion_support.txt). With A4GL_COMPLETE_FILE set and input that ends at the
+ * cursor, the parser's request for the token after the last one lands here: write what the grammar accepts in this
+ * state - the same table that decides keyword or identifier above - as JSON lines, and stop.
+ */
+extern int a4gl_form_yyerror_count;
+static const struct { int tok; const char *spell; } complete_spell[] = {
+#include "complete_spell.h"
+	{ 0, 0 } };
+
+static void
+form_dump_expected_tokens (int yystate)
+{
+	const char *fname = acl_getenv ("A4GL_COMPLETE_FILE");
+	FILE *out;
+	const int *g;
+	int a, b;
+	if (!fname || !*fname || yystate < 0) return;
+	out = fopen (fname, "w");
+	if (!out) return;
+	fprintf (out, "{\"state\":%d,\"errors\":%d}\n", yystate, a4gl_form_yyerror_count);
+	g = token_groups[yystate];
+	for (a = 0; g[a] >= 0; a++)
+	{
+		int shown = 0;
+		if (g[a] == NAMED || g[a] == NAMED_CASE_SPECIFIC) { fprintf (out, "{\"class\":\"identifier\"}\n"); continue; }
+		if (g[a] == NUMBER_VALUE) { fprintf (out, "{\"class\":\"number\"}\n"); continue; }
+		if (g[a] == CHAR_VALUE) { fprintf (out, "{\"class\":\"string\"}\n"); continue; }
+		for (b = 0; complete_spell[b].spell; b++)
+			if (complete_spell[b].tok == g[a]) { fprintf (out, "{\"token\":\"%d\",\"words\":[\"%s\"]}\n", g[a], complete_spell[b].spell); shown = 1; }
+		(void) shown;
+	}
+	fclose (out);
+	exit (0);
+}
 
 void dummy_not_used_prevent_warning(void);
 

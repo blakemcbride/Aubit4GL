@@ -10,7 +10,7 @@ const timer = setTimeout(() => { console.log('TIMEOUT at step', step); process.e
 
 socket.on('connect', () => {
     console.log('# connected, starting fgldemo');
-    socket.emit('startProgram', { program: 'fgldemo/fgldemo', username: 'aubit4gl' });
+    require('./login').login('fgldemo/fgldemo').then(token => socket.emit('startProgram', { token }), e => { console.error(e.message); process.exit(1); });
 });
 
 socket.on('command', env => {

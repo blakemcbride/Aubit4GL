@@ -2,6 +2,8 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * CLOSEFORM Command Handler
@@ -41,9 +43,11 @@ import { SocketService } from '../core/socket.service';
 export class CloseformHandler implements CommandHandler {
 
   private socketService?: SocketService;
+  private applicationService?: ApplicationService;
 
   init(injector: Injector): void {
     try {
+      this.applicationService = injector.get(ApplicationService as any) as ApplicationService;
       this.socketService = injector.get(SocketService as any) as SocketService;
     } catch (e) {
       console.warn('[CloseformHandler] SocketService not available via injector:', e);
@@ -58,7 +62,10 @@ export class CloseformHandler implements CommandHandler {
       return;
     }
 
-    console.log('[CloseformHandler] Closing form:', formName);
+    log.debug('[CloseformHandler] Closing form:', formName);
+
+    // The form is rendered from window state: take it off every window showing it
+    this.applicationService?.removeFormFromWindows(app, formName);
 
     // Verify form exists
     if (!app.forms || !app.forms.has(formName)) {
@@ -90,7 +97,7 @@ export class CloseformHandler implements CommandHandler {
       }
     }
 
-    console.log('[CloseformHandler] Form closed successfully:', formName);
+    log.debug('[CloseformHandler] Form closed successfully:', formName);
   }
 
   /**
@@ -127,7 +134,7 @@ export class CloseformHandler implements CommandHandler {
       }
     }
 
-    console.log('[CloseformHandler] Form DOM elements removed:', formName);
+    log.debug('[CloseformHandler] Form DOM elements removed:', formName);
   }
 
   /**
@@ -181,6 +188,6 @@ export class CloseformHandler implements CommandHandler {
       inputEl.style.animation = '';
     }
 
-    console.log('[CloseformHandler] Field cleaned up:', field.name);
+    log.debug('[CloseformHandler] Field cleaned up:', field.name);
   }
 }

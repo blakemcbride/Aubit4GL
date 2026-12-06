@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * DRAWBOX Command Handler
@@ -49,7 +50,7 @@ export class DrawboxHandler implements CommandHandler {
     const style = this.getArgValue(command, ['arg5', 'style'], 0);
     const color = this.getArgValue(command, ['arg6', 'color', 'attribute'], 0);
 
-    console.log('[DrawboxHandler] Drawing box:', {
+    log.debug('[DrawboxHandler] Drawing box:', {
       col, row, width, height, style, color
     });
 
@@ -87,8 +88,8 @@ export class DrawboxHandler implements CommandHandler {
     const borderStyle = style !== null ? this.getBoxStyle(style) : 'solid';
     const borderColor = color !== null ? this.getBoxColor(color) : '#000000';
 
-    console.log('[DrawboxHandler] Box style:', borderStyle, 'color:', borderColor);
-    console.log('[DrawboxHandler] Box dimensions (px):', {
+    log.debug('[DrawboxHandler] Box style:', borderStyle, 'color:', borderColor);
+    log.debug('[DrawboxHandler] Box dimensions (px):', {
       x: pixelX, y: pixelY, w: pixelWidth, h: pixelHeight
     });
 

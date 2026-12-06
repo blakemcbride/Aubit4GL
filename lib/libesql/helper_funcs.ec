@@ -923,13 +923,42 @@ A4GL_assertion((mode!='o'&&mode!='i'),"Invalid ESQL copy mode");
  * @todo describe function
  */
 void 
-ESQLAPI_A4GL_copy_int8(int8 *infx,int8 *a4gl,short *p_indicat,int size,char mode) 
+ESQLAPI_A4GL_copy_int8(int8 *infx_p,int8 *a4gl,short *p_indicat,int size,char mode) 
 {
+#ifdef DIALECT_INFORMIX
+/* esqlc turns an int8 host variable into an ifx_int8_t (12 bytes: data[2] + sign, sign 0 = NULL) but Aubit's int8 is a 64 bit
+   integer, so the two cannot be assigned to each other: convert through text, which does not depend on the layout. */
+ifx_int8_t *infx=(ifx_int8_t *)infx_p;
 short indicat=0;
+char txt[64];
 A4GL_assertion((mode!='o'&&mode!='i'),"Invalid ESQL copy mode");
 
-
-
+	if (mode=='i') {
+		if (p_indicat) *p_indicat=0;
+		if (A4GL_isnull(DTYPE_INT8,(void *)a4gl)) {
+			rsetnull(CINT8TYPE,(void *)infx);
+			if (p_indicat) *p_indicat=-1;
+			return;
+		}
+		SPRINTF1(txt,"%lld",(long long)*a4gl);
+		if (ifx_int8cvasc(txt,strlen(txt),infx)) {
+			rsetnull(CINT8TYPE,(void *)infx);
+			if (p_indicat) *p_indicat=-1;
+		}
+	}
+	if (mode=='o') {
+		if (p_indicat) indicat=*p_indicat;
+		if (indicat==-2) return;
+		if (indicat==-1||risnull(CINT8TYPE,(void*)infx)) { A4GL_setnull(DTYPE_INT8,(void *)a4gl,size); return;}
+		if (ifx_int8toasc(infx,txt,sizeof(txt)-1)) { A4GL_setnull(DTYPE_INT8,(void *)a4gl,size); return;}
+		txt[sizeof(txt)-1]=0;
+		*a4gl=(int8)strtoll(txt,NULL,10);
+	}
+#else
+/* the other dialects' int8 is a plain 64 bit integer (CINT8TYPE is long long there) */
+int8 *infx=infx_p;
+short indicat=0;
+A4GL_assertion((mode!='o'&&mode!='i'),"Invalid ESQL copy mode");
 
 	if (mode=='i') {
 		if (p_indicat) *p_indicat=0;
@@ -945,6 +974,7 @@ A4GL_assertion((mode!='o'&&mode!='i'),"Invalid ESQL copy mode");
 		if (indicat==-1||risnull(CINT8TYPE,(void*)infx)) { A4GL_setnull(DTYPE_INT8,(void *)a4gl,size); return;}
 		*a4gl=(*infx) ;  
 	}
+#endif
 }
 
 
@@ -1284,7 +1314,8 @@ for (a=0;a<n;a++) {
 		case DTYPE_TEXT: ESQLAPI_A4GL_copy_blob_text(native,a4gl,i,size,dir); break;
 		case DTYPE_VCHAR: ESQLAPI_A4GL_copy_vchar(native,a4gl,i,size,dir,x,y); break;
 		case DTYPE_INTERVAL: ESQLAPI_A4GL_copy_interval(native,a4gl,i,size,dir); break;
-		case DTYPE_INT8: ESQLAPI_A4GL_copy_int8(native,a4gl,i,size,dir); break;
+		case DTYPE_INT8:
+		case DTYPE_SERIAL8: ESQLAPI_A4GL_copy_int8(native,a4gl,i,size,dir); break;
 		default: A4GL_assertion(1,"Unhandled datatype"); break;
 	}
 }

@@ -222,9 +222,7 @@ static char *posixly_correct;
 /* Avoid depending on library functions or files
    whose names are inconsistent.  */
 
-#ifndef getenv
-extern char *getenv ();
-#endif
+#include <stdlib.h>
 
 static char *
 my_index (str, chr)

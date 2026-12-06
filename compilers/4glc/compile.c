@@ -200,10 +200,10 @@ initArguments (int argc, char *argv[])
   char b[128] = "";
   char c[128] = "";
   char ext[128] = "";
-  char incl_path[1028] = "";
+  char incl_path[16384] = "";	/* holds GTK_INC_PATH from aubitrc: Homebrew pkg-config output is ~2KB */
   char sys_incl_path[30] = ""; /* 2023-02-15 CDL */
-  char l_path[1028] = "";
-  char l_libs[1028] = "";
+  char l_path[8192] = "";
+  char l_libs[8192] = "";
   char buff[BIG_STRING] = "";
   //char all_objects[4000] = "";
   char *all_objects = acl_malloc2(BIG_STRING);
@@ -1824,6 +1824,8 @@ printUsage_help (char *argv[])
  *
  * @param s The string that contains the error
  */
+int a4gl_yyerror_count = 0;	/* errors reported so far (lexer.c: completion support) */
+
 void
 a4gl_yyerror (char *s)
 {
@@ -1832,6 +1834,7 @@ a4gl_yyerror (char *s)
   long ld;
   //char a;
   const char *matchstr="unexpected NAMED_GEN";
+  a4gl_yyerror_count++;
 #ifdef DEBUG
   A4GL_debug("s=%s\n",s);
   A4GL_debug("errbuff=%s\n",errbuff);
@@ -1901,6 +1904,12 @@ a4gl_yyerror (char *s)
 
 
   fprintf (f, "| %s%s (%s)", s, errbuff, yytext);
+  /* Opt-in (editors set it): say what the parser would have accepted at this point */
+  if (strncmp (s, "syntax error", 12) == 0 && A4GL_isyes (acl_getenv ("A4GL_EXPECTED_TOKENS")))
+    {
+      const char *ex = A4GL_expected_tokens_text ();
+      if (ex && *ex) fprintf (f, " - expected: %s", ex);
+    }
 
   if (atoi(acl_getenv("RUNNING_TEST"))) {
         char buff[256];

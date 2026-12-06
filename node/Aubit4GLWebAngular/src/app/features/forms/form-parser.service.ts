@@ -185,10 +185,11 @@ export class FormParserService {
       size,
       attributes: {
         isInput: !item.noEntry,
-        isRequired: false,
+        isRequired: !!item.required,
         isDisplay: !!item.noEntry,
         picture: widget.picture,
-        comments: []
+        // COMMENTS: shown on the comment (message) line while the field has focus
+        comments: (widget.comments ?? item.comments) ? [this.decodeXmlText(String(widget.comments ?? item.comments)).trim()] : []
       },
       value: undefined,
       validation: this.parseValidation(item, sqlType),
@@ -198,8 +199,18 @@ export class FormParserService {
       fieldId: item.fieldId,
       sqlTabName: item.sqlTabName,
       tabIndex: item.tabIndex,
-      widget
+      widget,
+      required: !!item.required && !item.noEntry,
+      include: item.include,
+      defaultValue: item.defaultValue,
+      shift: widget.shift === 'up' || widget.shift === 'down' ? widget.shift : undefined
     };
+  }
+
+  /** The form compiler leaves XML entities in text (&apos; &quot; ...) */
+  private decodeXmlText(t: string): string {
+    return t.replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   }
 
   /**

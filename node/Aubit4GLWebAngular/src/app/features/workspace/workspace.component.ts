@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, startWith } from 'rxjs';
@@ -8,6 +8,7 @@ import { ApplicationService } from '../../core/application.service';
 import { SocketService } from '../../core/socket.service';
 import { Application, WindowState, MenuItem } from '../../shared/models';
 import { WindowComponent } from '../window/window.component';
+import { log } from '../../shared/utils/log';
 
 /**
  * WorkspaceComponent
@@ -47,13 +48,21 @@ import { WindowComponent } from '../window/window.component';
           </div>
         </div>
 
-        <!-- Render all windows reactively -->
-        <app-window
-          *ngFor="let win of windowList; trackBy: trackByWindowName"
-          [windowState]="win"
-          (menuAction)="onMenuAction($event)"
-          (toolbarAction)="onToolbarAction($event)">
-        </app-window>
+        <!-- Render all windows reactively. scale-box shrinks the whole character grid
+             to fit a narrow viewport (phones); 1 on anything wide enough. -->
+        <div class="scale-box" [style.zoom]="scale">
+          <app-window
+            *ngFor="let win of windowList; trackBy: trackByWindowName"
+            [windowState]="win"
+            (menuAction)="onMenuAction($event)"
+            (toolbarAction)="onToolbarAction($event)">
+          </app-window>
+        </div>
+      </div>
+
+      <!-- Program output (plain DISPLAY statements) -->
+      <div class="console-drawer" *ngIf="consoleOpen" role="log" aria-live="polite" aria-label="Program output">
+        <div class="console-line" *ngFor="let l of outputLines">{{ l }}</div>
       </div>
 
       <!-- Status Bar -->
@@ -70,6 +79,10 @@ import { WindowComponent } from '../window/window.component';
           </span>
         </div>
         <div class="status-right">
+          <button class="status-item output-toggle" *ngIf="outputLines.length"
+            [attr.aria-expanded]="consoleOpen" (click)="consoleOpen = !consoleOpen">
+            Output ({{ outputLines.length }})
+          </button>
           <span class="status-item">Ready</span>
         </div>
       </div>
@@ -105,6 +118,7 @@ import { WindowComponent } from '../window/window.component';
     }
 
     .app-title {
+      white-space: nowrap;
       font-weight: 600;
       font-size: 18px;
       color: #ffffff;
@@ -116,7 +130,12 @@ import { WindowComponent } from '../window/window.component';
       font-weight: 300;
     }
 
+    .app-bar-left { min-width: 0; }
     .app-info {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       color: rgba(255,255,255,0.85);
       font-size: 14px;
     }
@@ -149,6 +168,12 @@ import { WindowComponent } from '../window/window.component';
     }
 
     /* Canvas */
+    .scale-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
     .canvas-area {
       flex: 1;
       position: relative;
@@ -211,6 +236,28 @@ import { WindowComponent } from '../window/window.component';
       gap: 16px;
     }
 
+    .console-drawer {
+      flex-shrink: 0;
+      max-height: 160px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column-reverse;   /* stays scrolled to the newest line */
+      background: #1f2933;
+      color: #e4e7eb;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      padding: 6px 14px;
+    }
+    .console-line { white-space: pre-wrap; }
+    .output-toggle {
+      background: none;
+      border: 1px solid #1976d2;
+      border-radius: 3px;
+      color: #1976d2;
+      cursor: pointer;
+      margin-right: 12px;
+    }
+
     .status-item {
       display: flex;
       align-items: center;
@@ -221,6 +268,10 @@ export class WorkspaceComponent implements OnInit, OnDestroy {
   currentApp: Application | null = null;
   username: string | null = null;
   applicationCount = 0;
+  consoleOpen = false;
+
+  /** Zoom that makes the widest window fit the viewport (1 when it already does) */
+  scale = 1;
 
   /** Flat list of windows for template iteration */
   windowList: WindowState[] = [];
@@ -234,6 +285,11 @@ export class WorkspaceComponent implements OnInit, OnDestroy {
     private router: Router
   ) { }
 
+  /** Plain DISPLAY output captured for the current application */
+  get outputLines(): string[] {
+    return (this.currentApp?.stdoutBuffer || []).map(l => l.content);
+  }
+
   get currentFormName(): string | null {
     for (const win of this.windowList) {
       if (win.formDefinition) return win.formDefinition.name;
@@ -242,7 +298,7 @@ export class WorkspaceComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    console.log('[WorkspaceComponent] Initializing...');
+    log.debug('[WorkspaceComponent] Initializing...');
 
     if (!this.authService.isAuthenticated()) {
       this.router.navigate(['/login']);
@@ -296,6 +352,25 @@ export class WorkspaceComponent implements OnInit, OnDestroy {
     }
 
     this.windowList = windows;
+    this.updateScale();
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.updateScale();
+  }
+
+  /**
+   * Window geometry is in character cells (ch/em units of a 14px monospace font, ~8.4px per
+   * column). Work out how wide the widest window needs to be and shrink to fit.
+   */
+  private updateScale(): void {
+    const CHAR_PX = 14 * 0.6;
+    const PADDING_PX = 32;
+    const cols = this.windowList.reduce((m, w) => Math.max(m, (w.isMainScreen ? 0 : (w.x || 0)) + (w.width || 80)), 80);
+    const needed = cols * CHAR_PX + PADDING_PX;
+    const s = Math.min(1, window.innerWidth / needed);
+    this.scale = Math.round(Math.max(0.4, s) * 100) / 100;
   }
 
   trackByWindowName(index: number, win: WindowState): string {
@@ -304,7 +379,7 @@ export class WorkspaceComponent implements OnInit, OnDestroy {
 
   /** Handle menu item clicks from WindowComponent */
   onMenuAction(item: MenuItem): void {
-    console.log('[WorkspaceComponent] Menu action:', item.label, item.code);
+    log.debug('[WorkspaceComponent] Menu action:', item.label, item.code);
     const menuItem = item as any;
     if (menuItem._envelopeID) {
       this.socketService.sendTriggered({
@@ -316,7 +391,7 @@ export class WorkspaceComponent implements OnInit, OnDestroy {
 
   /** Handle toolbar action clicks (OK/Cancel from INPUT/CONSTRUCT) */
   onToolbarAction(item: MenuItem): void {
-    console.log('[WorkspaceComponent] Toolbar action:', item.label, item.code);
+    log.debug('[WorkspaceComponent] Toolbar action:', item.label, item.code);
     // Toolbar actions are routed through the active context in WindowComponent
     // This handler is a fallback for any unhandled toolbar actions
   }

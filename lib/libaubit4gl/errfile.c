@@ -61,6 +61,35 @@
 
 static char buff[2048];
 static FILE *fout = 0;
+
+/*
+ * Open the compiler's error report. Normally <module>.err. If A4GL_ERRFILE is set the report goes
+ * there instead, and "-" means standard output - so an editor can read the diagnostics from a
+ * check-only compile (A4GL_LEXTYPE=NULL) without anything being written to disk.
+ */
+static FILE *
+open_errreport (char *fname, const char *mode)
+{
+  char *redirect = acl_getenv ("A4GL_ERRFILE");
+  if (redirect && *redirect)
+    {
+      if (strcmp (redirect, "-") == 0)
+	return stdout;
+      fname = redirect;
+    }
+  return A4GL_mja_fopen (fname, (char *) mode);
+}
+
+static void
+close_errreport (FILE * f)
+{
+  if (f == stdout)
+    {
+      fflush (stdout);
+      return;
+    }
+  fclose (f);
+}
 static long le;
 static int errline;
 static char crlf[20]="\n";
@@ -101,9 +130,9 @@ A4GL_write_errfile (FILE * f, char *fname, long as, int lineno)
   //int errorno;
 
 #ifdef __WIN32__
-  fout = A4GL_mja_fopen (fname, "wb");
+  fout = open_errreport (fname, "wb");
 #else
-  fout = A4GL_mja_fopen (fname, "w");
+  fout = open_errreport (fname, "w");
 #endif
   if (fout == 0)
     {
@@ -167,7 +196,7 @@ A4GL_write_cont (FILE * f)
       s = fread (buff, (size_t) 1, a, f);
       fwrite (buff, (size_t) s, 1, fout);
     }
-  fclose (fout);
+  close_errreport (fout);
 }
 
 
@@ -248,7 +277,7 @@ A4GL_write_errfile_many_errors (char *errfile, FILE * fin, struct s_module_error
   char lnbuff[20000];
   int ln;
   int maxed = 0;
-  fout = A4GL_mja_fopen (errfile, "w");
+  fout = open_errreport (errfile, "w");
   if (fout == 0)
     {
       PRINTF ("Unable to open %s\n", errfile);
@@ -279,7 +308,7 @@ A4GL_write_errfile_many_errors (char *errfile, FILE * fin, struct s_module_error
 	    }
 	}
     }
-  fclose (fout);
+  close_errreport (fout);
 }
 
 /* ================================== EOF ============================= */

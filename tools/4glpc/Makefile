@@ -39,7 +39,7 @@ include 	${ROOT}/incl/Makefile-common
 ##                              Settings
 ## ==================================================================
 
-ALL 	=${ROOT}/bin/4glpc ${ROOT}/${HELP_DESTINATION}/4glpc.hlp
+ALL 	=${ROOT}/bin/4glpc ${ROOT}/bin/a4gl_project ${ROOT}/${HELP_DESTINATION}/4glpc.hlp
 
 ## ==================================================================
 ##                              Targets
@@ -50,6 +50,9 @@ all: ${ROOT}/bin/4glc ${ALL}
 
 ${ROOT}/${HELP_DESTINATION}/4glpc.hlp: helpfile.msg ${ROOT}/bin/amkmessage
 	${ROOT}/bin/amkmessage $< $@
+
+${ROOT}/bin/a4gl_project: a4gl_project.c
+	${CC} -O1 -Wall -o $@ $<
 
 ${ROOT}/bin/4glpc: 4glpc.o times.o readsettings.o 
 	${LD_EXE}  $^ -g -o $@ -L${LIBROOT} -l${AUBITLIBFULL} 
@@ -92,5 +95,5 @@ $(ROOT)/lib/libaubit4gl/libaubit4gl_static.a:
 ## ==================================================================
 
 clean:
-	${RM}  *.o *.c *.h *.err *.glb ${ALL} *~ *.bak *.warn
+	${RM}  *.o 4glpc.c times.c readsettings.c *.h *.err *.glb ${ALL} *~ *.bak *.warn
 

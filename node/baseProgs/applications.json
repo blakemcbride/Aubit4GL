@@ -52,4 +52,16 @@
 {"name": "fcalltest"}
 ,
 {"name": "iarrtest"}
+,
+{"name": "busytest"}
+,
+{"name": "attrtest"}
+,
+{"name": "onkeytest"}
+,
+{"name": "bigarray"}
+,
+{"name": "attrdisplay"}
+,
+{"name": "linetest"}
 ]

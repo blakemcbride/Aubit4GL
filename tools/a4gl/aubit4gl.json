@@ -1,0 +1,27 @@
+{
+  "programs": {
+    "a4gl": {
+      "main": "a4gl.4gl",
+      "modules": [
+        "a4gl.4gl",
+        "form.4gl",
+        "main.4gl",
+        "module.4gl",
+        "program.4gl",
+        "../asql/filehand.4gl",
+        "../asql/generic_db.4gl",
+        "subrouts.4gl",
+        "times.4gl",
+        "../../lib/extra_libs/pick/pick.4gl"
+      ],
+      "embedForms": [
+        "prog.per",
+        "settings.per",
+        "entities.per",
+        "warn.per",
+        "splash.per",
+        "../../lib/extra_libs/pick/pick{10,20,38,78}.per"
+      ]
+    }
+  }
+}

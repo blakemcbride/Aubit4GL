@@ -346,6 +346,8 @@ int a_isprint(int a);
   void aclfgl_key_callback(void *p, int Keycode);
   void acli_datetime (char *s, int n);
 void A4GL_set_program_timeout(long n);
+void A4GL_cast_top_of_stack_to_dtype(int dtype);   /* stack.c - used by generated report code */
+void a4gl_usleep (int a);                          /* others.c - used by generated SLEEP code */
 
   int aclfgl_err_get (int statusnumber);	/* CHECK */
   int aclfgl_err_print (int statusnumber);	/* THESE SHOULD BE PASSED */
@@ -360,6 +362,17 @@ int A4GL_fgl_error (int a, char *s, int err, int stat);
 
 int A4GL_init_connection (char *dbName);
 int A4GL_init_connection_with_sqltype (char *dbName,char *sqltype);
+
+/* The SESSION family, moved here from a4gl_sql.h. 4GL-generated code calls
+   these (compile_c_sql.c emits them for CONNECT TO / SET CONNECTION), but
+   a4gl_sql.h is deliberately not in the generated-code include path because
+   it is not copied by a make install - so the declarations have to live in
+   the shared header instead, or every generated module that connects gets
+   an implicit declaration. */
+int A4GL_init_session (char *sessname, char *dsn, char *usr, char *pwd);
+int A4GL_init_session_with_sqltype (char *sessname, char *dsn, char *usr,
+				    char *pwd, char *sqltype);
+int A4GL_set_conn (char *sessname);
 
 
 
@@ -654,6 +667,46 @@ be used in applications which link to the library).
 int A4GL_isnull (int type, char *buff);
 int A4GL_read_columns (char *tabname, char *xcolname, int *dtype, int *size);
 int aclfgl_a4gl_get_info (int np);
+
+/* The rest of the 4GL-callable builtins listed in lib/generated/std_funcs.c.
+   The compiler turns a call to one of these into aclfgl_<name>(nargs), so
+   without a prototype here every generated module that calls one gets an
+   implicit declaration - an error since gcc 14:
+
+     error: implicit declaration of function 'aclfgl_a4gl_get_ui_mode'
+
+   Signatures checked against the definitions in lib/libaubit4gl (builtin.c,
+   stack.c, fglwrap.c, extfile.c, fglextra.c, calldll.c); they all take the
+   argument count and return the number of values pushed. */
+int aclfgl_a4gl_get_ui_mode (int n);
+int aclfgl_a4gl_show_help (int n);
+int aclfgl_aclfgl_byte_as_str (int n);
+int aclfgl_aclfgl_text_as_str (int n);
+int aclfgl_aclfgl_function_in_library (int n);
+int aclfgl_fgl_buffertouched (int n);
+int aclfgl_fgl_compare (int n);
+int aclfgl_fgl_dialog_getbuffer (int n);
+int aclfgl_fgl_dialog_getcursor (int n);
+int aclfgl_fgl_dialog_getfieldname (int n);
+int aclfgl_fgl_dialog_setbuffer (int n);
+int aclfgl_fgl_dialog_setcurrline (int n);
+int aclfgl_fgl_dialog_setcursor (int n);
+int aclfgl_fgl_dialog_setkeylabel (int n);
+int aclfgl_fgl_getppid (int n);
+int aclfgl_fgl_keysetlabel (int n);
+int aclfgl_fgl_round (int n);
+int aclfgl_fgl_scr_size (int n);
+int aclfgl_fgl_setkeylabel (int n);
+int aclfgl_fgl_settitle (int n);
+int aclfgl_fgl_username (int n);
+int aclfgl_fgl_winbutton (int n);
+int aclfgl_fgl_winquestion (int n);
 int A4GL_open_gui_form (long *form_variable,char *name_orig, int absolute, int nat, char *like, int disable, void *handler_e, void *handler_c);
+
+/* DISPLAY ... ATTRIBUTE and the INPUT field controls turn into a call to this
+   (see print_endis_* in lib/liblex/lex_esqlc/cmds_funcs.c), so it is needed
+   here too - it was declared only in a4gl_libaubit4gl.h, which generated code
+   does not include. Signature checked against lib/libaubit4gl/ui.c. */
+int A4GL_endis_fields (int en_dis, ...);
 
 #endif				/* #ifndef FGLDEF_INCL */

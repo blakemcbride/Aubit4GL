@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { FormParserService } from '../features/forms/form-parser.service';
+import { log } from '../shared/utils/log';
 
 /**
  * OPENFORM Command Handler
@@ -111,7 +112,7 @@ export class OpenformHandler implements CommandHandler {
       if (!app.forms) app.forms = new Map();
       app.forms.set(formDef.name, formDef);
 
-      console.log(`[OpenformHandler] Loaded form '${formDef.name}' with ${formDef.fields.length} fields`);
+      log.debug(`[OpenformHandler] Loaded form '${formDef.name}' with ${formDef.fields.length} fields`);
 
     } catch (e) {
       console.error('[OpenformHandler] Error parsing form definition:', e);

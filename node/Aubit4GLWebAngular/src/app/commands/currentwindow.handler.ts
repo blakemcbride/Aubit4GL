@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * CURRENTWINDOW Command Handler
@@ -30,7 +31,7 @@ export class CurrentwindowHandler implements CommandHandler {
       return;
     }
 
-    console.log('[CurrentwindowHandler] Setting current window:', windowName);
+    log.debug('[CurrentwindowHandler] Setting current window:', windowName);
 
     if (!app.windows || !app.windows.has(windowName)) {
       console.warn('[CurrentwindowHandler] Window not found:', windowName);

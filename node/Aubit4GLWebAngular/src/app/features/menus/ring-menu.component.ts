@@ -1,5 +1,6 @@
 import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { log } from '../../shared/utils/log';
 
 /**
  * RingMenuComponent
@@ -133,11 +134,11 @@ export class RingMenuComponent implements OnInit {
   selectedIndex: number = 0;
 
   ngOnInit(): void {
-    console.log('[RingMenuComponent] Initialized with', this.items.length, 'items');
+    log.debug('[RingMenuComponent] Initialized with', this.items.length, 'items');
   }
 
   selectItem(item: any): void {
-    console.log('[RingMenuComponent] Selected item:', item);
+    log.debug('[RingMenuComponent] Selected item:', item);
     this.selectionEvent.emit(item);
   }
 }

@@ -1,0 +1,12 @@
+{
+  "programs": {
+    "Example4glUnit": {
+      "main": "Example4glUnit.4gl",
+      "modules": [
+        "Example4glUnit.4gl",
+        "4glUnit.4gl",
+        "fglTestData.4gl"
+      ]
+    }
+  }
+}

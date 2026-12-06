@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command, ScreenValue } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * READFIELDS Command Handler
@@ -58,7 +59,7 @@ export class ReadfieldsHandler implements CommandHandler {
   async handle(app: Application, command: Command): Promise<void> {
     const fieldList = command.attributes?.['fieldlist'] || command.attributes?.['FIELDLIST'];
 
-    console.log('[ReadfieldsHandler] Reading field values');
+    log.debug('[ReadfieldsHandler] Reading field values');
 
     // Get current form
     if (!app.currentWindow || !app.forms) {
@@ -84,7 +85,7 @@ export class ReadfieldsHandler implements CommandHandler {
     // Get the field that currently has focus
     const inField = this.getCurrentFocusedField(app);
 
-    console.log('[ReadfieldsHandler] Screen Value Set:', {
+    log.debug('[ReadfieldsHandler] Screen Value Set:', {
       fieldCount: svs.length,
       focusedField: inField
     });
@@ -212,7 +213,7 @@ export class ReadfieldsHandler implements CommandHandler {
       SVS: svs
     };
 
-    console.log('[ReadfieldsHandler] Sending TRIGGERED packet:', triggeredPacket);
+    log.debug('[ReadfieldsHandler] Sending TRIGGERED packet:', triggeredPacket);
 
     // Send via socket
     try {

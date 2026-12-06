@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * ADDTOTOOLBAR Command Handler
@@ -34,7 +35,7 @@ export class AddToToolbarHandler implements CommandHandler {
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[AddToToolbarHandler] Handling ADDTOTOOLBAR command:', command);
+    log.debug('[AddToToolbarHandler] Handling ADDTOTOOLBAR command:', command);
 
     const tag = command.attributes?.['TAG'] || 
                 command.attributes?.['tag'] ||
@@ -60,7 +61,7 @@ export class AddToToolbarHandler implements CommandHandler {
                        command.attributes?.['alwaysshow'] ||
                        command['alwaysshow'];
 
-    console.log('[AddToToolbarHandler] Adding toolbar button:', {
+    log.debug('[AddToToolbarHandler] Adding toolbar button:', {
       tag, button, image, tooltip, keyval, alwaysshow
     });
 
@@ -104,7 +105,7 @@ export class AddToToolbarHandler implements CommandHandler {
 
     // Add click handler
     buttonEl.addEventListener('click', () => {
-      console.log('[AddToToolbarHandler] Toolbar button clicked:', tag);
+      log.debug('[AddToToolbarHandler] Toolbar button clicked:', tag);
       
       if (this.socketService) {
         try {
@@ -132,7 +133,7 @@ export class AddToToolbarHandler implements CommandHandler {
     if (keyval) {
       document.addEventListener('keydown', (e) => {
         if (this.matchesKeyval(e, keyval)) {
-          console.log('[AddToToolbarHandler] Keyboard shortcut triggered:', keyval);
+          log.debug('[AddToToolbarHandler] Keyboard shortcut triggered:', keyval);
           buttonEl.click();
         }
       });
@@ -140,7 +141,7 @@ export class AddToToolbarHandler implements CommandHandler {
 
     // Add button to toolbar
     toolbar.appendChild(buttonEl);
-    console.log('[AddToToolbarHandler] Toolbar button added:', tag);
+    log.debug('[AddToToolbarHandler] Toolbar button added:', tag);
   }
 
   /**

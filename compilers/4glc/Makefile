@@ -134,7 +134,7 @@ ifdef COMSPEC
     4GL_LIB     =-l4glc
 endif
 
-ALL				+=${ROOT}/bin/4glc 
+ALL				+=${ROOT}/bin/4glc ${ROOT}/bin/fgllint ${ROOT}/bin/fglcalltree
 
 
 

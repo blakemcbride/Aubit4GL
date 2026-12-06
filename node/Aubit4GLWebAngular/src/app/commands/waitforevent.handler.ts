@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * WAITFOREVENT Command Handler
@@ -21,7 +22,7 @@ export class WaitforeventHandler implements CommandHandler {
     const cmd = command as any;
     const contextId = cmd.CONTEXT ?? cmd.context;
 
-    console.log('[WaitforeventHandler] WAITFOREVENT Context:', contextId);
+    log.debug('[WaitforeventHandler] WAITFOREVENT Context:', contextId);
 
     // A WAITFOREVENT with NO CONTEXT key is the JSON driver's frontcall-return
     // request (uilib_do_frontcall emits {"type":"WAITFOREVENT"} and blocks until
@@ -33,7 +34,7 @@ export class WaitforeventHandler implements CommandHandler {
       if (appAny._frontcallResult !== undefined) {
         const result: any[] = appAny._frontcallResult;
         appAny._frontcallResult = undefined;
-        console.log('[WaitforeventHandler] FRONTCALL return:', result);
+        log.debug('[WaitforeventHandler] FRONTCALL return:', result);
         this.socketService.sendTriggered({
           ENVELOPEID: envelopeId,
           ID: 'FRONTCALLRETURN',
@@ -41,14 +42,14 @@ export class WaitforeventHandler implements CommandHandler {
         } as any);
       } else {
         // frontcall still executing (async dialog) — it will send on completion
-        console.log('[WaitforeventHandler] FRONTCALL result pending');
+        log.debug('[WaitforeventHandler] FRONTCALL result pending');
         appAny._frontcallAwaiting = envelopeId;
       }
       return;
     }
 
     if (contextId === 'GETKEY') {
-      console.log('[WaitforeventHandler] GETKEY - ready for key input');
+      log.debug('[WaitforeventHandler] GETKEY - ready for key input');
       return;
     }
 
@@ -58,12 +59,12 @@ export class WaitforeventHandler implements CommandHandler {
     if (!context) {
       console.error(`[WaitforeventHandler] No context found: ${contextKey}`);
       if (app.contexts) {
-        console.log('[WaitforeventHandler] Available:', Array.from(app.contexts.keys()));
+        log.debug('[WaitforeventHandler] Available:', Array.from(app.contexts.keys()));
       }
       return;
     }
 
-    console.log(`[WaitforeventHandler] Activating ${contextKey} (Type: ${(context as any).type})`);
+    log.debug(`[WaitforeventHandler] Activating ${contextKey} (Type: ${(context as any).type})`);
 
     // Call ContextActivate if it exists — pass the WAITFOREVENT command:
     // INPUT ARRAY contexts read Rows (driver-pushed row data) and the fresh

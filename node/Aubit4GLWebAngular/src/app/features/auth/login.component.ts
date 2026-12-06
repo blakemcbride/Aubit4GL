@@ -10,6 +10,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatCardModule } from '@angular/material/card';
 
 import { AuthService, AvailableApplication } from '../../core/auth.service';
+import { log } from '../../shared/utils/log';
 
 /**
  * LoginComponent
@@ -200,7 +201,7 @@ export class LoginComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    console.log('[LoginComponent] Initializing...');
+    log.debug('[LoginComponent] Initializing...');
     
     try {
       // Load available applications
@@ -211,6 +212,18 @@ export class LoginComponent implements OnInit {
         this.loginForm.patchValue({
           program: this.applications[0].name
         });
+      }
+
+      // Developer server only (server-dev.js): the editor opens /login?autologin=1&program=NAME&secret=... and the page signs in by itself
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('autologin') === '1' && q.get('program') && q.get('secret') && await this.authService.isDevMode()) {
+        const program = q.get('program') as string;
+        const secret = q.get('secret') as string;
+        window.history.replaceState(null, '', window.location.pathname);       // the secret does not stay in the address bar or history
+        this.loading = true;
+        const ok = await this.authService.login('', '', program, secret);
+        this.loading = false;
+        if (ok) { await this.router.navigate(['/workspace']); } else { this.errorMessage = 'Developer sign-in failed (open the page from the editor again).'; }
       }
     } catch (error: any) {
       console.error('[LoginComponent] Failed to load applications:', error);
@@ -229,12 +242,12 @@ export class LoginComponent implements OnInit {
     const { username, password, program } = this.loginForm.value;
 
     try {
-      console.log('[LoginComponent] Attempting login...');
+      log.debug('[LoginComponent] Attempting login...');
       
       const success = await this.authService.login(username, password, program);
 
       if (success) {
-        console.log('[LoginComponent] Login successful, navigating to workspace...');
+        log.debug('[LoginComponent] Login successful, navigating to workspace...');
         await this.router.navigate(['/workspace']);
       } else {
         this.errorMessage = 'Authentication failed. Please check your credentials and try again.';

@@ -1,6 +1,7 @@
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
+import { log } from '../shared/utils/log';
 
 /**
  * FREE Command Handler
@@ -24,7 +25,7 @@ export class FreeHandler implements CommandHandler {
       command.attributes?.['CONTEXT'] ?? command.attributes?.['context'];
     const c = app.contexts.get('C' + context);
     if (!c) {
-      console.log('FREE No context ' + context);
+      log.debug('FREE No context ' + context);
       return;
     }
     if ('ContextFree' in c) {

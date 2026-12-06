@@ -1,0 +1,438 @@
+REST / JSON services for 4GL functions
+======================================
+
+Contents
+    1.  What this is, and when to use it
+    2.  How it fits together
+    3.  Requirements
+    4.  Quick start
+    5.  Building by hand (what build-rest.sh does)
+    6.  Writing functions that can be exported
+    7.  Data types
+    8.  HTTP API reference
+    9.  The gateway (gateway.js) reference
+   10.  The worker protocol (JSON lines) reference
+   11.  The C interface in libaubit4gl
+   12.  Deployment and security
+   13.  Troubleshooting
+   14.  Limitations
+   15.  Files and tests
+
+
+1. What this is, and when to use it
+-----------------------------------
+Expose existing 4GL functions as HTTP + JSON endpoints, with an OpenAPI description, without writing any
+glue code and without gSOAP.  New applications (web front ends, mobile apps, integrations, scripts) can
+then call your 4GL business logic while the logic itself stays in 4GL.  This is the way to modernise
+a 4GL application one screen at a time.
+
+The older SOAP route (gSOAP, fglproto -w, soapcpp2) is described in web_services.txt; it is still there
+and is still the only route for CALLING other people's SOAP services (wsdl2fgl).  For serving your own
+functions, prefer this one: it needs nothing beyond Node.js 18+ and the Aubit compiler.
+
+
+2. How it fits together
+-----------------------
+    HTTP client ---> gateway.js (Node) ---> pool of worker processes ---> your 4GL functions
+                     auth, routing,         each worker is a tiny 4GL       (a shared library built with
+                     queue, OpenAPI,        program that calls              4glpc --as-dll, loaded with
+                     timeouts, restarts     run_rest_server("api.json")     dlopen; functions found by name)
+
+ * Your functions are compiled into an ordinary shared library:  4glpc --as-dll -o functions.so mod.4gl
+ * rest_api.json describes them: the library's name and, for every function, its parameter and return
+   names and types.  It is produced from the compiler's own metadata (fglproto) by gen-rest.js.
+ * A worker is a 4GL program whose MAIN calls run_rest_server("rest_api.json").  That function is part of
+   libaubit4gl: it takes the file name from the 4GL stack, finds the file (current directory, then DBPATH),
+   opens the library, resolves each function with dlsym, and then serves JSON requests on stdin/stdout.
+   There is no C to write, compile or link.
+ * Each worker handles ONE call at a time.  The gateway starts N workers (--workers), queues requests when
+   all are busy, enforces a per-call timeout (the worker is killed and replaced), and restarts workers
+   that die.
+
+
+3. Requirements
+---------------
+ * A built Aubit4GL tree (bin/aubit, bin/fglproto, libaubit4gl) at version 1.8 or later that includes
+   the REST server (lib/libaubit4gl/rest_server.c; "nm -D libaubit4gl.so | grep run_rest_server").
+ * Node.js 18 or later for gen-rest.js and gateway.js (no npm packages needed).
+ * AUBITDIR pointing at the tree (build-rest.sh and gateway.js default sensibly when run from inside it).
+ * Whatever your functions themselves need: a database driver (A4GL_SQLTYPE, INFORMIXSERVER, ...), etc.
+
+
+4. Quick start
+--------------
+Write the functions (functions.4gl):
+
+    function get_tabname(lv_id)
+    define lv_id integer
+    define lv_tabname char(18)
+        select tabname into lv_tabname from systables where tabid = lv_id
+        return lv_tabname
+    end function
+
+Build, serve, call:
+
+    tools/rest/build-rest.sh --database mydb functions.4gl
+        -> rest_build/functions.so      (your modules, compiled with 4glpc --as-dll)
+           rest_build/rest_api.json     (names that library and describes every function)
+           rest_build/rest_server.4ae   (the tiny worker program: main / call run_rest_server / end main)
+
+    node tools/rest/gateway.js --program rest_build/rest_server.4ae --api rest_build/rest_api.json \
+         --port 8090 --workers 4 --api-key SECRET --env DBDATE=Y4MD-
+
+    curl -XPOST localhost:8090/api/get_tabname -H 'Authorization: Bearer SECRET' -d '{"lv_id": 1}'
+        {"result":"systables","status":0}
+
+    curl localhost:8090/api/openapi.json -H 'Authorization: Bearer SECRET'     (import into Swagger UI etc.)
+
+build-rest.sh options:   --database NAME   put a DATABASE statement in the worker program (see 6.3)
+                         --outdir DIR      output directory (default ./rest_build)
+Every non-LOCAL function in the modules you list is exported.  List all modules that define functions you
+want to export.  Modules that your functions merely CALL are compiled in too if you list them (they are
+exported as well - see 12 about what that means) or, to keep them private, build by hand (section 5).
+
+
+5. Building by hand (what build-rest.sh does)
+---------------------------------------------
+    4glpc -t WRITE functions.4gl           # once per module: dumps the module's function definitions
+    fglproto -w functions                  # reads the dumps; writes prototypes.js (parameter/return metadata)
+    node tools/rest/gen-rest.js prototypes.js . --dll functions.so
+                                           # writes rest_api.json
+    4glpc --as-dll -o functions.so functions.4gl [other.4gl ...]
+                                           # the library the JSON names (use --as-dll for every module
+                                           # that defines functions you export)
+
+    # rest_main.4gl - the whole worker program:
+    #     database mydb                     (only if the functions use SQL)
+    #     main
+    #         call run_rest_server("rest_api.json")
+    #     end main
+    4glpc -o rest_server.4ae rest_main.4gl
+
+    # to let the gateway choose the API file instead of hard-coding it:
+    #     main
+    #         if num_args() > 0 then call run_rest_server(arg_val(1))
+    #         else call run_rest_server("rest_api.json") end if
+    #     end main
+    # (the gateway always passes the --api file as the program's first argument)
+
+The files:
+    prototypes.js   fglproto's metadata: for each exported function its parameters and RETURN values with
+                    types.  (Also written: prototypes.h, prototypes_server.c ... for the SOAP route; ignored.)
+    rest_api.json   The API contract:  {"dll": "functions.so", "functions": {"add": {"params": [{"name":"a",
+                    "type":"integer","decl":"int"}, ...], "returns": [{"name":"rval_0","type":"integer",
+                    "decl":"int"}]}, ...}}   "decl" is the exact kind (int, short, double, string) the
+                    server pushes/pops; "type" is the JSON type used for OpenAPI.  Read by the worker (to
+                    know what to export and how) and by the gateway (/api/functions, /api/openapi.json).
+    functions.so    your code.  Exported symbols are aclfgl_<name>; LOCAL functions are not exported.
+Re-run the steps whenever a function's signature changes.  Nothing generated needs editing.
+
+Where things are looked for at start-up:
+    the API file    as given (relative to the current directory), then along DBPATH
+    the library     next to the API file, then by its name as given (LD_LIBRARY_PATH, rpath ...), then DBPATH
+So the worker can be started from any directory if DBPATH names the directory holding the files, or if the
+gateway passes the absolute path of the API file (it does).
+
+To export only some functions, put them in their own module, or mark the others LOCAL.
+
+
+6. Writing functions that can be exported
+-----------------------------------------
+6.1  Which functions are exported
+    Every function in the modules given to "4glpc -t WRITE" / fglproto that is not LOCAL, except MAIN.
+    Function names are case-insensitive, as in 4GL: "Get_TabName" is called as get_tabname (any case).
+
+6.2  Parameters and RETURN
+    Parameters: INTEGER, SMALLINT, FLOAT/SMALLFLOAT, DECIMAL, MONEY, CHAR, VARCHAR, DATE, DATETIME,
+    INTERVAL (see section 7).  Not supported: TEXT/BYTE, arrays, records as parameters (pass the fields).
+    RETURN: any number of values of the same types.  A function may return a record (RETURN rec.*): the
+    result is a JSON object with the record's field names.
+    fglproto works out the type of each RETURN from the expression, so RETURN something it can type:
+        OK:       return a + b        return lv_name        return rec.*       return n * 2, label
+        NOT OK:   return NULL         return (a > b)        -> fglproto stops with "Unhandled datatype"
+    Assign to a variable first:  let r = NULL ... return r      /      let big = (n > 10) ... return big
+    Every RETURN in a function must return the same number of values (the first RETURN defines it).
+
+6.3  The database
+    The module that contains MAIN connects to the database when the program starts.  So the generated
+    MAIN module must contain a DATABASE statement if any function uses SQL - that is what --database NAME
+    to build-rest.sh does.  Without it your SQL fails with "Database not selected yet" (-349).
+    Choose the driver as for any Aubit program: A4GL_SQLTYPE (esql, pg8, ...) plus that driver's own
+    variables (INFORMIXDIR, INFORMIXSERVER, PG*, ...), set in the environment of the gateway or with
+    --env KEY=VALUE.  Database connections are per worker: --workers N means N connections.
+
+6.4  State between calls
+    Calls are atomic and independent.  Local variables start fresh on every call.  BUT each worker is
+    one long-running process: GLOBALS and module variables, open cursors, prepared statements and
+    transactions persist across the calls that happen to run in that worker, and consecutive calls from
+    one client may be served by different workers.  So:
+      - do not rely on globals or cursors surviving from one call to the next;
+      - do not leave a transaction open at the end of a call (BEGIN WORK ... COMMIT WORK inside one call);
+      - it IS fine (and efficient) to keep read-only caches or prepared statements in globals,
+        initialised on first use.
+
+6.5  Output, errors and EXIT PROGRAM
+    DISPLAY, ERROR and MESSAGE output from your functions goes to the worker's stderr (the gateway shows it
+    as "[w1] ..." in its log).  It never reaches the client and cannot corrupt the protocol.
+    A runtime error that stops the program, or EXIT PROGRAM, kills the worker: the caller gets 502
+    worker_crashed and the gateway starts a replacement.  For ordinary errors prefer WHENEVER ERROR CONTINUE
+    and returning a status/message.  The 4GL STATUS after each call is reported to the client as "status"
+    (0 ok, 100 NOTFOUND, negative = SQL/runtime error).  A SQL error inside your function is NOT turned into
+    an HTTP error on its own: check it in the function (and RETURN a result the client can interpret) or look
+    at "status".
+
+
+7. Data types
+-------------
+    4GL type                 JSON in                     JSON out
+    INTEGER                  integer (-2147483647..)     number
+    SMALLINT                 integer (-32768..32767)     number
+    FLOAT, SMALLFLOAT        number                      number
+    DECIMAL, MONEY           number                      number (a double: ~15 significant digits)
+    CHAR, VARCHAR, NCHAR     string (a number is also    string, trailing blanks removed
+                             accepted and converted)
+    DATE, DATETIME,          string in the formats the    string, formatted by the worker's DBDATE /
+    INTERVAL                 4GL program accepts          DATETIME rules - set DBDATE=Y4MD- for ISO dates
+    NULL                     null                        numbers: null.  CHAR: "" (4GL does not tell
+                                                          NULL from empty)
+ * Numbers must really be numbers: "5" for an INTEGER is rejected with 400; 1.5 for an INTEGER is rejected.
+ * Out-of-range values are rejected (400), not truncated.
+ * String values are UTF-8 on the wire; the 4GL program sees the bytes.  Use a UTF-8 locale and CHAR sizes
+   in BYTES for non-ASCII text.
+ * Examples:  {"n": 12, "label": "abc", "ratio": 1.5}      {"d": "2026-10-02"}      {"x": null}
+
+
+8. HTTP API reference
+---------------------
+Base path /api.  All bodies and responses are JSON (UTF-8).  If an API key is set (9.3) every endpoint
+except /api/health needs it:   Authorization: Bearer KEY    or    X-API-Key: KEY.
+
+8.1  POST /api/<function>
+    Request body either
+        {"param1": v1, "param2": v2}     named - the 4GL parameter names; all required, unknown ones rejected
+        [v1, v2]                         positional
+    A function with no parameters accepts an empty body, {} or [].
+    Success, 200:
+        {"result": <value>, "status": <4GL STATUS>}
+        - one RETURNed value:      "result" is that value
+        - several RETURNed values: "result" is an object keyed by the returned names (for RETURN rec.* the
+                                   column names; for expressions rval_0, rval_1 ...); see /api/functions
+        - none:                    "result": null
+    Errors: {"error": {"code": "<code>", "message": "<text>"}}
+
+    HTTP  code                 meaning
+    400   bad_request          body is not valid JSON / not an object or array
+    400   bad_args             wrong number of arguments, wrong JSON type, out of range, missing or unknown
+                               named parameter (the message names the parameter)
+    401   unauthorized         missing or wrong API key
+    404   unknown_function     no such exported function;  404 not_found for any other URL
+    405   method_not_allowed   functions are called with POST only
+    413   payload_too_large    body over 1 MB
+    502   worker_crashed       the worker exited during the call (EXIT PROGRAM, crash, killed); restarted
+    503   overloaded           queue is full (--max-queue);   503 unavailable: no worker can start
+    504   timeout              the call took longer than --timeout; the worker was killed and replaced
+    500   internal_error / bad_return   the function returned a different number of values than declared
+
+    Example:
+        curl -s -XPOST localhost:8090/api/describe -H 'content-type: application/json' \
+             -d '{"n": 12, "label": "abc", "ratio": 1.5}'
+        {"result":{"rval_0":24,"rval_1":"abc","rval_2":3,"rval_3":1},"status":0}
+
+8.2  GET /api/functions        the exported functions:
+        {"get_tabname": {"params":[{"name":"lv_id","type":"integer","decl":"int"}],
+                         "returns":[{"name":"rval_0","type":"string"}]}, ...}
+8.3  GET /api/openapi.json     an OpenAPI 3.0.3 document (paths, parameter schemas, error responses and, if
+                               an API key is set, the bearer security scheme).  "servers" is taken from
+                               the Host header of the request.
+8.4  GET /api/health           {"ok": true, "total": 4, "ready": 4, "busy": 1, "queued": 0}   (no key needed;
+                               ok is false when no worker is running - use it for load-balancer checks)
+8.5  OPTIONS                   204; CORS headers only if --cors is given.
+     Responses carry "Cache-Control: no-store".
+
+
+9. The gateway (gateway.js) reference
+-------------------------------------
+    node tools/rest/gateway.js --program FILE --api FILE [options]
+
+9.1  Options
+    --program FILE      the worker program (rest_server.4ae)                              required
+    --api FILE          rest_api.json                                                      required
+    --port N            listen port                                                        8090
+    --host ADDR         listen address                                                     127.0.0.1
+    --workers N         worker processes = concurrent calls = database connections       2
+    --timeout MS        per-call time limit; the worker is killed when it is exceeded     30000
+    --max-queue N       calls allowed to wait when all workers are busy; more get 503     100
+    --api-key KEY       require this key (also $A4GL_REST_API_KEY)                         none (!)
+    --cors ORIGIN       send Access-Control-Allow-* headers for this origin ("*" allowed)  off
+    --title TEXT        title in the OpenAPI document                                      "4GL functions"
+    --aubitdir DIR      Aubit tree whose lib/ and bin/ the workers need (default $AUBITDIR) $AUBITDIR
+    --env KEY=VALUE     environment for the workers (repeatable): DBDATE, A4GL_SQLTYPE,
+                        INFORMIXSERVER, database credentials ...
+
+9.2  Behaviour
+    Scheduling   a call goes to an idle worker, else it waits in a first-come-first-served queue.
+    Timeouts     when a call exceeds --timeout the worker's whole process group is killed (so child
+                 processes started with RUN die too); the caller gets 504; a new worker takes its place.
+    Restarts     a worker that exits is restarted with back-off (0.2 s growing to at most 5 s).  If a worker fails
+                 5 times in a row within 2 seconds of starting it is abandoned (the usual cause is a
+                 missing library or database); with every worker abandoned /api/health reports ok=false
+                 and calls get 503.
+    Shutdown     SIGTERM / SIGINT stop the workers and exit.
+    Logging      to stdout, one line per request ("POST /api/add 200 3ms") and the workers' stderr
+                 prefixed "[wN]".  Send it to your log system.
+9.3  API key
+    Compared in constant time.  Without a key anyone who can reach the port can call every exported
+    function; the gateway prints "NO API key" at start-up as a reminder.  See 12.
+
+9.4  Embedding
+    const { startGateway } = require('./tools/rest/gateway');
+    const g = await startGateway({ program, api, port: 0, workers: 4, timeout: 30000, apiKey, env: {...} });
+    g.port; await g.close();         (this is how the tests use it; "log" may be a function)
+
+
+10. The worker protocol (JSON lines)
+------------------------------------
+A worker is any program that calls run_rest_server().  You can drive one directly from a shell, or write
+your own gateway in any language.  One JSON object per line on stdin; one JSON object per line on stdout.
+Requests are processed strictly in order; the worker answers each before reading the next.
+
+    request:   {"id": 7, "fn": "add", "args": [1, 2]}
+               {"id": 7, "fn": "add", "params": {"a": 1, "b": 2}}
+               "id" is echoed back (number or string, optional); "fn" is matched case-insensitively.
+    response:  {"id": 7, "ok": true,  "status": 0, "result": [3]}              result = one entry per RETURN
+               {"id": 7, "ok": false, "error": {"code": "bad_args", "message": "add takes 2 argument(s), got 1"}}
+    codes:     bad_request (not JSON / not an object / no "fn"), unknown_function, bad_args, bad_return
+
+    $ printf '{"id":1,"fn":"add","args":[2,3]}\n' | ./rest_server.4ae
+    {"id":1,"ok":true,"status":0,"result":[5]}
+
+ * Arguments are validated against the declared types BEFORE anything is pushed on the 4GL stack, so a bad
+   request cannot corrupt the worker.
+ * stdout carries only protocol lines: at start-up the server duplicates the original stdout for itself and
+   points fd 1 (what DISPLAY writes to) at stderr.
+ * End of input ends the loop and the program exits normally.
+ * If the API file or the library cannot be loaded the worker prints why on stderr and exits with
+   status 2 (see section 13 for the messages).
+
+
+11. The 4GL interface (libaubit4gl)
+----------------------------------
+Source: lib/libaubit4gl/rest_server.c.  Header (for C callers): incl/a4gl_rest.h.
+
+    call run_rest_server("rest_api.json")           load the API file, then serve requests until stdin closes
+    call run_rest_server()                          the same; the file name defaults to rest_api.json
+    call rest_register("rest_api.json") returning n load the API file only; n = number of functions, or -1
+                                                    on error (the reason is written to stderr)
+
+Both take the file name from the 4GL stack (a CHAR expression).  run_rest_server() without an argument
+serves whatever rest_register() already loaded, or loads rest_api.json if nothing was.  After a failed
+load run_rest_server() prints the reason and exits with status 2.  Use rest_register() when you want to
+do something between loading and serving, for example read your own configuration:
+
+    main
+        define n integer
+        call rest_register("rest_api.json") returning n
+        if n < 0 then exit program 1 end if
+        display "serving ", n using "<<<", " functions"       # goes to stdout, before the loop starts
+        call run_rest_server()
+    end main
+
+Note: output written BEFORE the server loop starts uses the real stdout; the loop then reserves stdout for
+the protocol and sends your program's output to stderr.  Keep start-up output on stderr (ERROR / MESSAGE
+go there too) if the worker is run under the gateway.
+
+
+12. Deployment and security
+---------------------------
+ * EVERY exported (non-LOCAL) function is callable by anybody holding the API key.  Export deliberately:
+   put the API functions in their own module, mark helpers LOCAL, and have each function validate what it
+   is given - the layer checks types, not business rules.
+ * The gateway has no TLS and binds to 127.0.0.1.  Always run it behind a reverse proxy that terminates
+   HTTPS, and always set an API key (or do authentication in the proxy).  nginx example:
+
+        location /api/ {
+            proxy_pass         http://127.0.0.1:8090;
+            proxy_set_header   Host $host;
+            client_max_body_size 1m;
+            proxy_read_timeout 60s;           # a little above the gateway's --timeout
+        }
+
+ * Workers run as the user that starts the gateway.  Give that user only the database rights the API needs.
+ * Size --workers to the database and CPU you have: each worker is one process and one DB connection, and
+   the number of concurrent calls equals the number of workers.  Slow calls (reports, big queries) hold a
+   worker for their whole duration; use --timeout and --max-queue to protect the rest.
+ * Run it under a supervisor.  systemd example:
+
+        [Unit]
+        Description=4GL REST gateway
+        After=network.target
+        [Service]
+        User=aubit
+        Environment=AUBITDIR=/opt/aubit4gl A4GL_SQLTYPE=esql INFORMIXSERVER=prod DBDATE=Y4MD-
+        EnvironmentFile=/etc/aubit-rest.env              # A4GL_REST_API_KEY=...
+        ExecStart=/usr/bin/node /opt/aubit4gl/tools/rest/gateway.js \
+            --program /srv/api/rest_server.4ae --api /srv/api/rest_api.json --workers 4 --port 8090
+        Restart=always
+        [Install]
+        WantedBy=multi-user.target
+
+ * Rebuild and restart the gateway when function signatures change (the worker and rest_api.json must
+   come from the same build).  Restart one instance at a time behind a load balancer for zero downtime;
+   /api/health says when an instance is ready.
+
+
+13. Troubleshooting
+-------------------
+    Symptom                                             Cause / fix
+    fglproto stops with "Unhandled datatype" /          A RETURN it cannot type, e.g. "return null" or "return (a > b)".
+      "Assertion failed"                                Return a variable (6.2).
+    "Database not selected yet" (-349)                  The MAIN module has no DATABASE statement:
+                                                        build-rest.sh --database NAME (6.3).
+    Worker exit code 127, /api/health ready=0           libaubit4gl (or a database library) not found: set AUBITDIR
+                                                        or --aubitdir; add database libs to LD_LIBRARY_PATH via
+                                                        --env.  Run rest_server.4ae by hand to see the message.
+    "cannot read API file 'x'"                          Wrong name/path: it is looked for in the current directory
+                                                        and along DBPATH.  Give an absolute path or set DBPATH.
+    "cannot load function library 'x' (tried: ...)"     The .so named in rest_api.json was not found next to the
+                                                        API file, on LD_LIBRARY_PATH or DBPATH, or it needs another
+                                                        library; the message ends with dlopen's own explanation.
+    "function library 'x' does not contain: f, g"       The library is older than rest_api.json, or the function is
+                                                        LOCAL.  Rebuild with 4glpc --as-dll and re-run gen-rest.js.
+    "parameter 1 has no usable name/decl"               rest_api.json was edited, or made for another version; regenerate.
+    404 unknown_function for a function you wrote       It is LOCAL, or its module was not given to build-rest.sh /
+                                                        fglproto -w, or the build is out of date.  GET /api/functions.
+    400 "has the wrong JSON type"                       Send numbers as numbers (5, not "5"), integers without a
+                                                        fraction, and respect SMALLINT/INTEGER ranges.
+    Dates look like 02/23/2015                          The worker's DBDATE.  --env DBDATE=Y4MD-
+    502 worker_crashed on every call to one function    The function runs EXIT PROGRAM or hits a fatal runtime error.
+                                                        Run it by hand (section 10) and read the worker's stderr.
+    504 timeout                                         The function is slow or blocked (a lock wait?).  Raise
+                                                        --timeout or fix the function.
+    Results differ between calls                        Globals/cursors persisted in a worker (6.4).
+    Nothing in the log from DISPLAY                     It is in the log, prefixed "[w1]" - and never in the response.
+
+
+14. Limitations
+---------------
+ * No streaming and no cursors across calls: one request, one response, whole result in memory.  Return
+   lists by calling a function repeatedly with a position, or build them into one RETURN... (arrays as
+   RETURN values are not supported).
+ * TEXT/BYTE, arrays and records as parameters are not supported; DECIMAL goes through a double.
+ * One call at a time per worker; no per-user sessions or login - authenticate in front of the gateway.
+ * fglproto's return type inference (6.2), and the exported list is every non-LOCAL function of the modules.
+ * Windows: not tested.  The gateway uses process groups to kill workers (POSIX).
+
+
+15. Files and tests
+-------------------
+    lib/libaubit4gl/rest_server.c   run_rest_server() / rest_register(): API file, library loading, JSON loop
+    incl/a4gl_rest.h               its header (only needed by C callers)
+    tools/rest/gen-rest.js         prototypes.js -> rest_api.json
+    tools/rest/build-rest.sh       the one-command build
+    tools/rest/gateway.js          the HTTP gateway;   tools/rest/lib/pool.js (worker pool), openapi.js
+    tools/rest/examples/           rest_example.4gl: functions of every kind, used by the tests
+    tools/rest/test/rest.test.js   end-to-end tests: real compiler -> HTTP
+
+    node --test tools/rest/test/rest.test.js
+    A4GL_REST_TEST_DB=mydb A4GL_SQLTYPE=esql INFORMIXSERVER=... node --test tools/rest/test/rest.test.js
+        (the second form adds the database test; it uses tools/test/gsoap/functions.4gl against systables)

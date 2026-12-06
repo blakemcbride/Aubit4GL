@@ -645,6 +645,11 @@ ac_header_c_list=
 ac_subst_vars='AUBIT_REPORT_URL
 LTLIBOBJS
 LIBOBJS
+WARN_LD_LIBRARY_REASON
+MINGW_ROOTDIR
+CINTSYSDIR
+CINT
+aubitdir_src
 aubitdir
 AUBITDIR
 target_os
@@ -817,6 +822,7 @@ XDIALOG_VERSION
 XDIALOG
 DIALOG_TYPE
 DIALOG
+GTK2BUILD
 GTKBUILD
 GLIB_CFLAGS
 GLIB_NAME
@@ -842,6 +848,7 @@ HAVE_PDCURSES
 CURSES_INC_PATH
 CURSES_LIB_PATH
 CURSES_LIB_NAME
+WIDE_CURSES_LIBS
 HAVE_WIDE_NCURSES
 HAVE_CURSES
 NCURSES_LIBS
@@ -1753,8 +1760,12 @@ Optional Packages:
   --with-libxml2          enable libxml2
   --with-haru             enable libHaru PDF
   --with-qrencode         enable libqrencode
-  --with-curses           enable ncurses UI
-  --with-gtk              enable GTK3 UI (experimental)
+  --with-curses           require the ncurses TUI (default: use it if found,
+                          warn if not); --without-curses builds CONSOLE only,
+                          silently
+  --with-gtk              GTK3 programs layout_engine/report_viewer and
+                          libLOGREP_* plug-ins; default: use if found (GTK2 is
+                          deprecated and ignored)
   --with-perl             enable Perl code generator
   --with-python           enable the embedded Python object type [default:
                           auto]
@@ -6084,7 +6095,7 @@ if test ${with_gtk+y}
 then :
   withval=$with_gtk; with_gtk=$withval
 else case e in #(
-  e) with_gtk=no ;;
+  e) with_gtk=check ;;
 esac
 fi
 
@@ -8359,6 +8370,7 @@ fi
 
   HAVE_CURSES=0
   HAVE_WIDE_NCURSES=0
+  WIDE_CURSES_LIBS=
   CURSES_LIB_NAME=
   CURSES_LIB_PATH=
   CURSES_INC_PATH=
@@ -8434,10 +8446,57 @@ else
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
 printf "%s\n" "yes" >&6; }
         HAVE_WIDE_NCURSES=1
+       WIDE_CURSES_LIBS="-lncursesw -lpanelw -lformw"
+fi
+
+                        if test "$HAVE_WIDE_NCURSES" = "1"; then
+      aubit_save_LIBS=$LIBS
+      aubit_save_CPPFLAGS=$CPPFLAGS
+      LIBS="$NCURSESW_LIBS $WIDE_CURSES_LIBS $LIBS"
+      CPPFLAGS="$CPPFLAGS $NCURSESW_CFLAGS"
+      { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether $WIDE_CURSES_LIBS links" >&5
+printf %s "checking whether $WIDE_CURSES_LIBS links... " >&6; }
+if test ${aubit_cv_ncursesw_links+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e) cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+#include <curses.h>
+#include <panel.h>
+#include <form.h>
+int
+main (void)
+{
+initscr(); update_panels(); (void)new_form(NULL);
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_c_try_link "$LINENO"
+then :
+  aubit_cv_ncursesw_links=yes
+else case e in #(
+  e) aubit_cv_ncursesw_links=no ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam \
+    conftest$ac_exeext conftest.$ac_ext ;;
+esac
+fi
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $aubit_cv_ncursesw_links" >&5
+printf "%s\n" "$aubit_cv_ncursesw_links" >&6; }
+      LIBS=$aubit_save_LIBS
+      CPPFLAGS=$aubit_save_CPPFLAGS
+      if test "$aubit_cv_ncursesw_links" = "yes"; then
 
 printf "%s\n" "#define HAVE_WIDE_NCURSES 1" >>confdefs.h
 
-fi
+      else
+        HAVE_WIDE_NCURSES=0
+        WIDE_CURSES_LIBS=
+      fi
+    fi
 
 
 pkg_failed=no
@@ -8763,6 +8822,99 @@ fi
     fi
   fi
 
+        if test "$HAVE_CURSES" = "1" && test "$HAVE_WIDE_NCURSES" = "0"; then
+    aubit_save_LIBS=$LIBS
+    aubit_save_CPPFLAGS=$CPPFLAGS
+    LIBS="$CURSES_LIB_NAME $LIBS"
+    CPPFLAGS="$CPPFLAGS -D_XOPEN_SOURCE_EXTENDED -DNCURSES_WIDECHAR=1"
+    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking whether plain ncurses has wide-character support" >&5
+printf %s "checking whether plain ncurses has wide-character support... " >&6; }
+if test ${aubit_cv_ncurses_wide_in_narrow+y}
+then :
+  printf %s "(cached) " >&6
+else case e in #(
+  e) cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+#include <curses.h>
+#include <panel.h>
+#include <form.h>
+#include <wchar.h>
+#include <locale.h>
+int
+main (void)
+{
+cchar_t c; wchar_t w[2] = { L'x', 0 };
+            setcchar(&c, w, 0, 0, NULL);
+            add_wch(&c); get_wch((wint_t *)&w[0]);
+            wadd_wch(stdscr, &c); mvwadd_wch(stdscr, 0, 0, &c);
+            update_panels(); (void)new_form(NULL);
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_c_try_link "$LINENO"
+then :
+  aubit_cv_ncurses_wide_in_narrow=yes
+else case e in #(
+  e) aubit_cv_ncurses_wide_in_narrow=no ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam \
+    conftest$ac_exeext conftest.$ac_ext ;;
+esac
+fi
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $aubit_cv_ncurses_wide_in_narrow" >&5
+printf "%s\n" "$aubit_cv_ncurses_wide_in_narrow" >&6; }
+    LIBS=$aubit_save_LIBS
+    CPPFLAGS=$aubit_save_CPPFLAGS
+    if test "$aubit_cv_ncurses_wide_in_narrow" = "yes"; then
+      HAVE_WIDE_NCURSES=1
+      WIDE_CURSES_LIBS="$CURSES_LIB_NAME"
+
+printf "%s\n" "#define HAVE_WIDE_NCURSES 1" >>confdefs.h
+
+    fi
+  fi
+
+              if test "$with_curses" != "no" && test "$HAVE_CURSES" != "1"; then
+    if test "$with_curses" = "yes"; then
+      as_fn_error $? "--with-curses was given but the ncurses development files were not found (Debian/Ubuntu: apt install libncurses-dev; Fedora: dnf install ncurses-devel)" "$LINENO" 5
+    fi
+    cat >&2 <<_AUBIT_NOCURSES_
++----------------------------------------------------------------------+
+| WARNING: ncurses development files NOT FOUND                         |
+|                                                                      |
+| Without them the TUI user interface is not built, so Aubit programs  |
+| can only run in CONSOLE (plain line-mode) - no screen forms, menus   |
+| or windows.                                                          |
+|                                                                      |
+| The runtime library alone (libncursesw6) is not enough - you need    |
+| the development package, which provides the headers and .pc files:   |
+|                                                                      |
+|     Debian/Ubuntu : sudo apt install libncurses-dev                  |
+|     Fedora/RHEL   : sudo dnf install ncurses-devel                   |
+|     macOS         : brew install ncurses                             |
+|                                                                      |
+| Install it and re-run configure (after "make distclean"), or give    |
+| --without-curses if you really only want CONSOLE.                    |
++----------------------------------------------------------------------+
+_AUBIT_NOCURSES_
+                if test -c /dev/tty && ( exec 9</dev/tty ) 2>/dev/null; then
+      printf '%s' "  Continue WITHOUT the TUI? (y/N) " >&2
+      aubit_curses_answer=
+      read aubit_curses_answer </dev/tty
+      case "$aubit_curses_answer" in
+        y|Y|yes|YES|Yes) { printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: continuing without curses - CONSOLE only" >&5
+printf "%s\n" "$as_me: WARNING: continuing without curses - CONSOLE only" >&2;} ;;
+        *) as_fn_error $? "stopped: install the ncurses development package and re-run configure, or use --without-curses" "$LINENO" 5 ;;
+      esac
+    else
+      { printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: no terminal to ask - continuing without curses (CONSOLE only)" >&5
+printf "%s\n" "$as_me: WARNING: no terminal to ask - continuing without curses (CONSOLE only)" >&2;}
+    fi
+  fi
+
+
 
 
 
@@ -8785,7 +8937,9 @@ fi
     HAVE_GTK=0; GTK_VERSION=; GTK_CONFIG=; GTK_INC_PATH=; GTK_LIB_PATH=
   GTKLIBS=; GTK_NAME=; GDK_NAME=; GLIB_NAME=; GLIB_CFLAGS=
   GTKBUILD=
-  if test "$with_gtk" = "yes"; then
+            GTK2BUILD=
+  case "$with_gtk" in
+    yes|check|3|3.0|gtk3)
 
 pkg_failed=no
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for gtk+-3.0" >&5
@@ -8856,10 +9010,11 @@ else
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
 printf "%s\n" "yes" >&6; }
         HAVE_GTK=1
-       GTK_VERSION=3
-       GTKLIBS="$GTK_LIBS"
-       GTK_INC_PATH="$GTK_CFLAGS"
-       GTKBUILD=yes
+         GTK_VERSION=3
+         GTK_NAME="gtk+-3.0"
+         GTKLIBS="$GTK_LIBS"
+         GTK_INC_PATH="$GTK_CFLAGS"
+         GTKBUILD=yes
 
 printf "%s\n" "#define HAVE_GTK 1" >>confdefs.h
 
@@ -8867,7 +9022,22 @@ printf "%s\n" "#define HAVE_GTK 1" >>confdefs.h
 printf "%s\n" "#define HAVE_GTK_VERSION 3" >>confdefs.h
 
 fi
-  fi
+      if test "$HAVE_GTK" != "1"; then
+        if $PKG_CONFIG --exists gtk+-2.0 2>/dev/null; then
+          { printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: GTK2 was detected, but GTK2 support is deprecated and GTK2 is not used. If you want the GTK programs (layout_engine, report_viewer) and report plug-ins (libLOGREP_*), install the GTK3 development package (libgtk-3-dev / gtk3-devel) and re-run configure." >&5
+printf "%s\n" "$as_me: WARNING: GTK2 was detected, but GTK2 support is deprecated and GTK2 is not used. If you want the GTK programs (layout_engine, report_viewer) and report plug-ins (libLOGREP_*), install the GTK3 development package (libgtk-3-dev / gtk3-devel) and re-run configure." >&2;}
+        elif test "$with_gtk" != "check"; then
+          { printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: GTK3 requested but not found - install libgtk-3-dev / gtk3-devel. layout_engine, report_viewer and libLOGREP_* will not be built." >&5
+printf "%s\n" "$as_me: WARNING: GTK3 requested but not found - install libgtk-3-dev / gtk3-devel. layout_engine, report_viewer and libLOGREP_* will not be built." >&2;}
+        fi
+      fi ;;
+    2|2.0|gtk2)
+      { printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: GTK2 support is deprecated; install GTK3 (libgtk-3-dev / gtk3-devel) and use --with-gtk" >&5
+printf "%s\n" "$as_me: WARNING: GTK2 support is deprecated; install GTK3 (libgtk-3-dev / gtk3-devel) and use --with-gtk" >&2;} ;;
+    no) ;;
+    *) as_fn_error $? "--with-gtk accepts yes, no or 3 (got \"$with_gtk\")" "$LINENO" 5 ;;
+  esac
+
 
 
 
@@ -10149,7 +10319,7 @@ printf "%s\n" "$A4GL_LEXTYPE (detected:$A4GL_LEXTYPE_DETECTED)" >&6; }
 
     A4GL_UI=CONSOLE
   A4GL_UI_DETECTED="CONSOLE XML JSON"
-  if test "$HAVE_GTK" = "1"; then
+  if test "$GTK2BUILD" = "yes"; then
     A4GL_UI=HL_GTK
     A4GL_UI_DETECTED="$A4GL_UI_DETECTED HL_GTK"
   fi
@@ -10305,8 +10475,8 @@ printf "%s\n" "#define AUBITETC \"$AUBITETC\"" >>confdefs.h
   ALL_LIBS="$NEED_4GLC_ALL_libs $NEED_4GLPC_ALL_libs"
 
 
-    ALL_PLUGINS="EXREPORT_NOPDF RPC_NORPC FORM_NOFORM SQL_nosql MSG_NATIVE UI_CONSOLE UI_XML UI_JSON \
-PACKER_PACKED PACKER_FORMXML PACKER_PERL PACKER_XML FORM_GENERIC DATA_report LEX_WRITE \
+    ALL_PLUGINS="EXREPORT_NOPDF RPC_NORPC FORM_NOFORM SQL_nosql MSG_NATIVE UI_CONSOLE UI_XML UI_XMLJSON UI_JSON \
+PACKER_PACKED PACKER_FORMXML PACKER_FORMJSON PACKER_PERL PACKER_XML FORM_GENERIC DATA_report LEX_WRITE LEX_NULL \
 DATA_module DATA_struct_form PACKER_MEMPACKED SQL_FILESCHEMA \
 SQLPARSE_NONE SQLPARSE_INFORMIX DATA_module_definition \
 LOGREPPROC_TXT LOGREPPROC_CSV LOGREPPROC_HTML"
@@ -10314,10 +10484,13 @@ LOGREPPROC_TXT LOGREPPROC_CSV LOGREPPROC_HTML"
     ALL_PLUGINS="$ALL_PLUGINS UI_TUI UI_HL_TUI UI_HL_TUIN"
   fi
   if test "$HAVE_WIDE_NCURSES" = "1"; then
-    ALL_PLUGINS="$ALL_PLUGINS UI_HL_TUINs"
+    ALL_PLUGINS="$ALL_PLUGINS UI_HL_TUINs UI_TUI_wide"
+  fi
+  if test "$GTK2BUILD" = "yes"; then
+    ALL_PLUGINS="$ALL_PLUGINS UI_GLADE A4GL_glade UI_HL_GTK"
   fi
   if test "$HAVE_GTK" = "1"; then
-    ALL_PLUGINS="$ALL_PLUGINS UI_GLADE A4GL_glade UI_HL_GTK LOGREP_TXT LOGREP_CSV LOGREP_HTML"
+    ALL_PLUGINS="$ALL_PLUGINS LOGREP_TXT LOGREP_CSV LOGREP_HTML"
   fi
   if test "$HAVE_HARU" = "1"; then
     ALL_PLUGINS="$ALL_PLUGINS EXREPORT_PDF LOGREPPROC_PDF"
@@ -10380,11 +10553,14 @@ XDRPACKER_struct_form XDRPACKER_report XDRPACKER_module XDRPACKER_module_definit
 
 
 
-  COMP_EXE="4glc fcompile amkmessage convertsql 4glpc sql_parse adbschema asql_g.4ae a4gl.4ae"
+  COMP_EXE="4glc fcompile amkmessage convertsql 4glpc a4gl_project sql_parse adbschema asql_g.4ae a4gl.4ae"
   if test "$enable_minimal" != "yes"; then
     COMP_EXE="$COMP_EXE aace generate_aace aace_4gl aace_perl mcompile mdecompile"
     COMP_EXE="$COMP_EXE process_report quick_check_logrep adecompile fdecompile"
-    COMP_EXE="$COMP_EXE unmkmessage default_frm fglproto"
+    COMP_EXE="$COMP_EXE unmkmessage default_frm fglproto fgllint fglcalltree"
+  fi
+        if test "$IFMX_ESQLC" != "no" -a "$enable_minimal" != "yes"; then
+    COMP_EXE="$COMP_EXE aupscol adbload2 asql_i.4ae runforms.4ae"
   fi
 
   COMP_LIBS="LEX_EC LEX_C LEX_CS"
@@ -10496,6 +10672,13 @@ aubitdir=`pwd`
 
 
 printf "%s\n" "#define AUBITDIR \"$prefix\"" >>confdefs.h
+
+
+aubitdir_src="$aubitdir"
+
+
+
+
 
 
 

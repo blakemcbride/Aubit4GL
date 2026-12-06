@@ -3,6 +3,7 @@ import { Application, Command, ScreenValue } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * INPUT Command Handler
@@ -29,6 +30,8 @@ interface InputContextObj {
   active: boolean;
   lastFocusField: string | null;
   getSyncValues: () => ScreenValue[];
+  onKey: (keycode: string) => boolean;
+  onAction: (id: string) => boolean;
   action: (actionId: string) => void;
   ContextActivate: (d?: any) => void;
   ContextDeactivate: () => void;
@@ -82,7 +85,26 @@ export class InputHandler implements CommandHandler {
       }
     }
 
-    console.log('[InputHandler] Context:', contextId, 'Fields:', fieldNames, 'EnvelopeID:', envelopeId);
+    // ON KEY (CONTROL-x) blocks: {event:"ONKEY",KEY:"2",ID:1}; KEY is the 4GL keycode
+    // (CONTROL-A=1 .. CONTROL-Z=26). BEFORE/AFTER FIELD etc. events are not handled here.
+    const eventsArr: any[] = (cmd.Events ?? cmd.events ?? []).filter((e: any) => e);
+    const keyEvents: { key: string; id: string; label: string }[] = eventsArr
+      .filter(e => e.event === 'ONKEY' && e.KEY !== undefined)
+      .map(e => {
+        const code = parseInt(String(e.KEY), 10);
+        const label = (code >= 1 && code <= 26) ? `Ctrl-${String.fromCharCode(64 + code)}` : `Key ${e.KEY}`;
+        return { key: String(e.KEY), id: String(e.ID), label };
+      });
+
+    // ON ACTION name blocks: {event:"ON_ACTION",ACTION:"refresh_data",ID:3}. Shown as a toolbar button each (Genero would use a toolbar/menu).
+    const actionEvents: { name: string; id: string; label: string }[] = eventsArr
+      .filter(e => (e.event === 'ON_ACTION' || e.event === 'ONACTION') && e.ACTION !== undefined)
+      .map(e => {
+        const text = String(e.ACTION).replace(/_/g, ' ').trim();
+        return { name: String(e.ACTION), id: String(e.ID), label: text.charAt(0).toUpperCase() + text.slice(1) };
+      });
+
+    log.debug('[InputHandler] Context:', contextId, 'Fields:', fieldNames, 'EnvelopeID:', envelopeId);
 
     const socketService = this.socketService;
     const applicationService = this.applicationService;
@@ -95,9 +117,8 @@ export class InputHandler implements CommandHandler {
     //                       (Update-cust pre-fills the found row).
     const withoutDefaults = Number(cmd.WITHOUT_DEFAULTS ?? cmd.without_defaults ?? 0);
     if (!withoutDefaults && applicationService) {
-      for (const name of fieldNames) {
-        applicationService.setFormFieldValue(app, windowName, name, '');
-      }
+      // blank each field, or give it its form DEFAULT (TODAY, a literal)
+      applicationService.applyFieldDefaults(app, windowName, fieldNames);
     }
 
     const context: InputContextObj = {
@@ -137,11 +158,60 @@ export class InputHandler implements CommandHandler {
         return svs;
       },
 
+      /** Fire an ON KEY block: the trigger carries the numeric event id plus the
+       *  current field values so the 4GL block sees what the user has typed. The
+       *  INPUT stays open; the program answers with a fresh WAITFOREVENT. */
+      onKey(keycode: string): boolean {
+        const evt = keyEvents.find(k => k.key === String(keycode));
+        if (!evt || !socketService || !context.active) return false;
+        log.debug('[InputHandler] ON KEY', evt.label, '-> event', evt.id);
+        socketService.sendTriggered({
+          ENVELOPEID: envelopeId,
+          ID: evt.id,
+          INFIELD: context.lastFocusField || '',
+          SVS: context.getSyncValues()
+        });
+        return true;
+      },
+
+      /** Fire an ON ACTION block (same protocol as ON KEY: the event id plus the current field values; the INPUT stays open). */
+      onAction(id: string): boolean {
+        const evt = actionEvents.find(a => a.id === String(id));
+        if (!evt || !socketService || !context.active) return false;
+        log.debug('[InputHandler] ON ACTION', evt.name, '-> event', evt.id);
+        socketService.sendTriggered({
+          ENVELOPEID: envelopeId,
+          ID: evt.id,
+          INFIELD: context.lastFocusField || '',
+          SVS: context.getSyncValues()
+        });
+        return true;
+      },
+
       action(actionId: string): void {
         if (!socketService) {
           console.warn('[InputHandler] SocketService unavailable, cannot send trigger');
           return;
         }
+        // ON KEY toolbar buttons are coded 'ONKEY:<keycode>'
+        if (actionId.startsWith('ONKEY:')) {
+          context.onKey(actionId.slice('ONKEY:'.length));
+          return;
+        }
+        if (actionId.startsWith('ONACTION:')) {
+          context.onAction(actionId.slice('ONACTION:'.length));
+          return;
+        }
+        // REQUIRED / INCLUDE are checked in the browser; a bad field keeps the INPUT open
+        if (actionId === 'ACCEPT' && applicationService) {
+          const problem = applicationService.validateInputFields(app, windowName, fieldNames);
+          if (problem) {
+            applicationService.setWindowError(app, windowName, problem.message);
+            (document.getElementById('field-' + problem.field) as HTMLElement | null)?.focus();
+            return;
+          }
+        }
+
         context.ContextDeactivate();
 
         if (actionId === 'INTERRUPT') {
@@ -164,7 +234,7 @@ export class InputHandler implements CommandHandler {
       },
 
       ContextActivate(_d?: any): void {
-        console.log('[InputHandler] ContextActivate', contextId);
+        log.debug('[InputHandler] ContextActivate', contextId);
         context.active = true;
 
         // Enable fields on the window
@@ -174,14 +244,19 @@ export class InputHandler implements CommandHandler {
           // Show OK/Cancel toolbar
           applicationService.setWindowToolbar(app, windowName, [
             { label: 'OK', code: 'ACCEPT', isTitle: false },
-            { label: 'Cancel', code: 'INTERRUPT', isTitle: false }
+            { label: 'Cancel', code: 'INTERRUPT', isTitle: false },
+            // ON KEY blocks: in the TUI these are keystrokes the program tells you
+            // about; a button each makes them discoverable (and works where the
+            // browser owns the shortcut)
+            ...keyEvents.map(k => ({ label: k.label, code: `ONKEY:${k.key}`, isTitle: false })),
+            ...actionEvents.map(a => ({ label: a.label, code: `ONACTION:${a.id}`, isTitle: false }))
           ]);
           applicationService.notifyWindowsChanged();
         }
       },
 
       ContextDeactivate(): void {
-        console.log('[InputHandler] ContextDeactivate', contextId);
+        log.debug('[InputHandler] ContextDeactivate', contextId);
         context.active = false;
         if (applicationService) {
           applicationService.setWindowEnabledFields(app, windowName, null);
@@ -201,6 +276,6 @@ export class InputHandler implements CommandHandler {
     // Register context — do NOT activate yet (WAITFOREVENT does that)
     if (!app.contexts) app.contexts = new Map();
     app.contexts.set('C' + contextId, context as any);
-    console.log('[InputHandler] Context registered: C' + contextId);
+    log.debug('[InputHandler] Context registered: C' + contextId);
   }
 }

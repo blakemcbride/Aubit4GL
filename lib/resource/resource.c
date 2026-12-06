@@ -1429,7 +1429,7 @@ if (argv) {
 static void
 add_resources_in (FILE * resourcefile,char *filename)
 {
-  char buff[2048];
+  char buff[16384];	/* must be larger than the longest resource value */
   char *ptr;
   int a;
   rewind (resourcefile);

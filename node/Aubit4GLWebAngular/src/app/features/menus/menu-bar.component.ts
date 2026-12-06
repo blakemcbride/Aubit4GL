@@ -1,5 +1,6 @@
 import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { log } from '../../shared/utils/log';
 
 /**
  * MenuBarComponent
@@ -69,11 +70,11 @@ export class MenuBarComponent implements OnInit {
   activeIndex: number = -1;
 
   ngOnInit(): void {
-    console.log('[MenuBarComponent] Initialized with', this.items.length, 'menu items');
+    log.debug('[MenuBarComponent] Initialized with', this.items.length, 'menu items');
   }
 
   selectItem(item: any): void {
-    console.log('[MenuBarComponent] Selected menu item:', item);
+    log.debug('[MenuBarComponent] Selected menu item:', item);
     this.selectionEvent.emit(item);
   }
 }

@@ -382,6 +382,11 @@ AUTOCONF_CFLAGS     =@STD_CFLAGS@
 ifeq "${TARGET_OS}" "darwin"
 	# Mach-O shared libraries disallow common-block symbols.
 	AUTOCONF_CFLAGS+=-fno-common
+	# Apple's libc turns _FORTIFY_SOURCE=2 on by default, and a failed *_chk
+	# check ends in __builtin_trap(), which shows up as "Trace/BPT trap: 5"
+	# with no message.  The codebase has fixed-size buffers that the Linux
+	# build never checked, so match Linux and leave fortify off.
+	AUTOCONF_CFLAGS+=-D_FORTIFY_SOURCE=0
 endif
 
 DDEBUG				=@DBGFLAG@
@@ -399,8 +404,11 @@ WARN_NONOUSED=-Wno-unused
 #noise hides warnings in our own files. The -Wno- flags after -w are not
 #redundant: from GCC 14 those diagnostics are errors by default rather than
 #warnings, and -w does not switch an error off.
+#-std=gnu17: GCC 15+ defaults to C23, where "int (*fn)();" means (void) rather
+#than "unspecified arguments", so K&R-style function pointers (as in
+#sqlite3odbc.c) stop compiling.  Third-party code is built as C17.
 WARN_THIRDPARTY=-w -Wno-incompatible-pointer-types -Wno-int-conversion \
-	-Wno-implicit-function-declaration -Wno-implicit-int
+	-Wno-implicit-function-declaration -Wno-implicit-int -std=gnu17
 CWARN    		=-Wall -Wredundant-decls -Wmissing-declarations \
 					-Wmissing-prototypes -Wstrict-prototypes
 
@@ -939,7 +947,11 @@ endif
 
 PDFBUILD=@PDFBUILD@
 PERLBUILD=@PERLBUILD@
+JABBERBUILD=@JABBERBUILD@
+IKSEMEL_I_FLAGS=@IKSEMEL_I_FLAGS@
+IKSEMEL_L_FLAGS=@IKSEMEL_L_FLAGS@
 GTKBUILD=@GTKBUILD@
+GTK2BUILD=@GTK2BUILD@
 HAVE_UNIXODBC=@HAVE_UNIXODBC@
 HAVE_IODBC=@HAVE_IODBC@
 RPCLIB_NAME=@RPCLIB_NAME@
@@ -1050,6 +1062,14 @@ ifneq "$(shell ls $(SOURCE)/bin/fdecompile-j${EXEEXT} 2> /dev/null)" ""
 	#needs missing source code
 	BIN_EXE		+=fdecompile-j${EXEEXT}
 endif
+#Optional programs - installed when they were built (the pre-2026 configure.in
+#installed these in a full build; GTK ones only when GTK was found):
+define OPTIONAL_BIN_EXE
+ifneq "$$(shell ls $$(SOURCE)/bin/$(1) 2> /dev/null)" ""
+	BIN_EXE		+=$(1)
+endif
+endef
+$(foreach f,quickguide.4ae ide1.4ae layout_engine report_viewer,$(eval $(call OPTIONAL_BIN_EXE,$(f))))
 #user's manual choice (make extra):
 ifneq "$(shell ls $(SOURCE)/bin/odbctest-unixODBC${EXE} 2> /dev/null)" ""
 	BIN_EXE		+=odbctest-unixODBC${EXE}
@@ -1077,7 +1097,7 @@ AMAKE_BIN_FILES	=${AMAKE_BIN_SCRIPTS} $(addsuffix ${EXE_EXT},${AMAKE_BIN_EXE})
 
 #Additional files to allways remove from bin, even if we would not install
 #them under current configuration:
-BIN_ALLWAYSCLEAN=$(notdir @EXTRAFILE_2@) $(notdir @EXTRAFILE_1@) \
+BIN_ALLWAYSCLEAN=4GL_metrics.cgi $(notdir @EXTRAFILE_2@) $(notdir @EXTRAFILE_1@) \
 	odbctest-iodbc2${EXE} odbctest-iodbc3${EXE} odbctest-unixODBC${EXE}
 
 ## ==================================================================
@@ -1223,6 +1243,7 @@ ifeq "${TARGET_OS}" "mingw"
 endif
 
 TOBIN		+=@EXTRAFILE_2@
+TOBIN		+=$(SOURCE)/tools/metrics_4gl/4GL_metrics.cgi
 TOBIN		+=$(BIN_PERL_MODULES)
 
 #deinstallation files with paths:

@@ -162,6 +162,12 @@ int need_tabname=0;
 
 
 		if (a==KW_OBRACE) {
+			int l=strlen(yylval.str);
+			if (l>1&&yylval.str[l-1]=='}') { /* complete {comment} in one token */
+				char *c;
+				for (c=yylval.str;*c;c++) if (*c=='\n') line++;
+				continue;
+			}
 			while (a&&a!=KW_CBRACE) {
 				a=asql_yylex();
 			}
@@ -198,7 +204,7 @@ int need_tabname=0;
 		}
 
 		if (a==KW_MINUS_MINUS) {
-			while (a!=KW_NL) a=asql_yylex();
+			continue; /* lexer already consumed the rest of the line; the newline follows as KW_NL */
 		}
 
 		if (a==KW_NL) {

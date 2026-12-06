@@ -1,0 +1,32 @@
+database formonly
+screen
+{
+==============================================================
+
+  Vin10      Vin      Shptocust  Pro        Stdstat   Rptamt
+  ---------- -------  ---------  ---------  -------   ------
+ [b         |c      ] [z      ] [d        ]   [a]    [f004  ]
+ [b         |c      ] [z      ] [d        ]   [a]    [f004  ]
+ [b         |c      ] [z      ] [d        ]   [a]    [f004  ]
+ [b         |c      ] [z      ] [d        ]   [a]    [f004  ]
+ [b         |c      ] [z      ] [d        ]   [a]    [f004  ]
+ [b         |c      ] [z      ] [d        ]   [a]    [f004  ]
+ [b         |c      ] [z      ] [d        ]   [a]    [f004  ]
+ [b         |c      ] [z      ] [d        ]   [a]    [f004  ]
+ [b         |c      ] [z      ] [d        ]   [a]    [f004  ]
+ [b         |c      ] [z      ] [d        ]   [a]    [f004  ]
+
+
+}
+attributes
+b = formonly.vin10;
+c = formonly.vin;
+z = formonly.shptocust;
+d = formonly.pro;
+a = formonly.stdstat;
+f004 = formonly.rptamt;
+
+instructions screen record b_record[10] (formonly.vin10 thru formonly.rptamt)
+
+delimiters "  "
+end

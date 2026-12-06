@@ -115,7 +115,7 @@ endif
 libUI_TUI_wide: ${PLUGINDIR}/libUI_TUI_wide${SO_EXT}
 
 ${PLUGINDIR}/libUI_TUI_wide${SO_EXT}: ${ALLOBJ_W}
-	${LD} ${SO_LDFLAGS} -o $@ $^ @CURSES_LIB_PATH@  -lncursesw  -lpanelw -lformw  ${LINKLIBS}
+	${LD} ${SO_LDFLAGS} -o $@ $^ @CURSES_LIB_PATH@  @WIDE_CURSES_LIBS@  ${LINKLIBS}
 
 ## ==================================================================
 ##                            Sub Targets

@@ -1,0 +1,23 @@
+{
+  "programs": {
+    "d4glide": {
+      "main": "d4glmain.4gl",
+      "modules": [
+        "d4glglob.4gl",
+        "checkint.4gl",
+        "findstr.4gl",
+        "getopt.4gl",
+        "instring.4gl",
+        "d4glmain.4gl",
+        "d4glfile.4gl",
+        "d4glform.4gl",
+        "rcsmunge.4gl",
+        "shell.4gl",
+        "access_a4gl.4gl"
+      ],
+      "forms": [
+        "*.per"
+      ]
+    }
+  }
+}

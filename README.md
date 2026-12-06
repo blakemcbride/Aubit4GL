@@ -91,8 +91,8 @@ finds:
 | Informix | IBM or HCL Informix Client SDK, found through `$INFORMIXDIR` or `esql` on the `PATH` |
 
 `configure` also uses libcurl, zlib, PCRE2, libxml2 and libHaru (PDF
-reports) when they are installed. The GTK 3 user interface is experimental
-and is built only with `--with-gtk`. Run `./configure --help` for all the
+reports) when they are installed, and GTK 3 for the logical report layout
+tools (`layout_engine`, `report_viewer`). GTK 2 is no longer used. Run `./configure --help` for all the
 options, including `--with-postgresql=PATH` and the like for libraries in
 non-standard places.
 
@@ -139,6 +139,10 @@ aubit 4glpc hello.4gl -o hello
 `aubit` runs any of the Aubit4GL tools. `4glpc` takes a 4GL program through
 to an executable. There are more sample programs in [`tools/test`](tools/test).
 
+A program with several modules can be described in an `aubit4gl.json` file and
+built with `aubit 4glpc -P name` (see
+[`docs/aubit4gl_json.txt`](docs/aubit4gl_json.txt)).
+
 ## Configuration
 
 Runtime settings come from `etc/aubitrc`, read first from
@@ -164,8 +168,23 @@ at run time from `plugins-<version>/`.
 | `aace` | Compiles ACE reports |
 | `mcompile` | Compiles menus |
 | `asql`, `adbaccess` | Interactive SQL, like Informix `isql` and `dbaccess` |
-| `adbschema` | Writes the schema of a database as SQL, like `dbschema` |
+| `adbschema` | Writes the schema of a database as SQL, like `dbschema`, or as JSON |
+| `fgllint` | Reports likely mistakes in 4GL code (see [`docs/fgllint_codes.txt`](docs/fgllint_codes.txt)) |
+| `fglcalltree` | Writes the call tree of a program |
 | `afinderr` | Looks up error messages, like `finderr` |
+
+## Editor support
+
+[`vscode/aubit4gl`](vscode/aubit4gl) is a Visual Studio Code extension for 4GL,
+with compiler errors as you type, completion, lint, a formatter, form preview
+and a debugger. Its language server also works with Neovim, Emacs and other
+editors. See its [README](vscode/aubit4gl/README.md).
+
+## REST services
+
+4GL functions can be called over HTTP as JSON services, using the tools in
+[`tools/rest`](tools/rest), which need Node.js. See
+[`docs/rest_services.txt`](docs/rest_services.txt).
 
 ## Documentation
 
@@ -200,7 +219,8 @@ tools and configuration still applies.
 | `dotnet/` | The C# back end and .NET runtime (see [`dotnet/README.md`](dotnet/README.md)) |
 | `node/` | The web user interface (see [`node/README.md`](node/README.md)) |
 | `manuals/` | The original project's manuals (see [Documentation](#documentation)) |
-| `docs/` | Credits, icons and older notes |
+| `vscode/` | The Visual Studio Code extension and language server |
+| `docs/` | Notes on newer features, credits, icons and older notes |
 
 ## Authors
 

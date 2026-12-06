@@ -1,0 +1,617 @@
+{
+  "name": "aubit4gl",
+  "displayName": "Aubit 4GL",
+  "description": "Aubit 4GL (Informix-4GL compatible): compiler diagnostics, IntelliSense, SQL and form completion, debugger, linter, formatter, refactoring, form preview and database tools.",
+  "version": "0.5.0",
+  "publisher": "aubit4gl",
+  "license": "LGPL-2.1-or-later",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Debuggers",
+    "Formatters",
+    "Linters",
+    "Snippets",
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "aubit4gl",
+        "aliases": [
+          "Aubit 4GL",
+          "4GL"
+        ],
+        "extensions": [
+          ".4gl",
+          ".4gh"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "aubit4gl-form",
+        "aliases": [
+          "Aubit 4GL Form"
+        ],
+        "extensions": [
+          ".per"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "aubit4gl",
+        "scopeName": "source.aubit4gl",
+        "path": "./syntaxes/4gl.tmLanguage.json"
+      },
+      {
+        "language": "aubit4gl-form",
+        "scopeName": "source.aubit4gl-form",
+        "path": "./syntaxes/per.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "aubit4gl",
+        "path": "./snippets/4gl.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "aubit4gl.check",
+        "title": "Aubit 4GL: Check File",
+        "icon": "$(check)"
+      },
+      {
+        "command": "aubit4gl.build",
+        "title": "Aubit 4GL: Build",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "aubit4gl.run",
+        "title": "Aubit 4GL: Build and Run",
+        "icon": "$(play)"
+      },
+      {
+        "command": "aubit4gl.lintWorkspace",
+        "title": "Aubit 4GL: Lint Workspace (fgllint)",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "aubit4gl.lintFile",
+        "title": "Aubit 4GL: Lint This File",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "aubit4gl.debug",
+        "title": "Aubit 4GL: Debug Program",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "aubit4gl.previewForm",
+        "title": "Aubit 4GL: Preview Form",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "aubit4gl.schema.refresh",
+        "title": "Aubit 4GL: Refresh Database View",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "aubit4gl.schema.insert",
+        "title": "Insert Name",
+        "icon": "$(insert)"
+      },
+      {
+        "command": "aubit4gl.schema.copyDdl",
+        "title": "Copy CREATE TABLE",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "aubit4gl.schema.defineLike",
+        "title": "Insert DEFINE ... LIKE table.*",
+        "icon": "$(symbol-structure)"
+      },
+      {
+        "command": "aubit4gl.runSql",
+        "title": "Aubit 4GL: Run SQL (selection or statement at cursor)",
+        "icon": "$(database)"
+      },
+      {
+        "command": "aubit4gl.checkSetup",
+        "title": "Aubit 4GL: Check Setup (which tools are installed)",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "aubit4gl.runInWebUi",
+        "title": "Aubit 4GL: Run in Web UI (developer server)",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "aubit4gl.stopWebUi",
+        "title": "Aubit 4GL: Stop the Web UI server",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "aubit4gl.runSqlHistory",
+        "title": "Aubit 4GL: Run SQL from History"
+      },
+      {
+        "command": "aubit4gl.schema.browse",
+        "title": "Browse Rows (first 200)",
+        "icon": "$(table)"
+      },
+      {
+        "command": "aubit4gl.showCallGraph",
+        "title": "Aubit 4GL: Show Call Graph (whole program)",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "aubit4gl.formAddField",
+        "title": "Aubit 4GL: Add Field at Cursor (form)"
+      },
+      {
+        "command": "aubit4gl.menu",
+        "title": "Aubit 4GL: Menu (all commands)",
+        "icon": "$(list-flat)"
+      },
+      {
+        "command": "aubit4gl.selectProgram",
+        "title": "Aubit 4GL: Select Program (project file)",
+        "icon": "$(symbol-class)"
+      },
+      {
+        "command": "aubit4gl.createProjectFile",
+        "title": "Aubit 4GL: Create Project File (aubit4gl.json)",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "aubit4gl.addToProgram",
+        "title": "Aubit 4GL: Add This Module or Form to a Program (project file)",
+        "icon": "$(add)"
+      },
+      {
+        "command": "aubit4gl.addProgram",
+        "title": "Aubit 4GL: Add This MAIN as a Program (project file)",
+        "icon": "$(add)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        { "command": "aubit4gl.createProjectFile", "when": "explorerResourceIsFolder", "group": "2_workspace@90" }
+      ],
+      "editor/title": [
+        {
+          "command": "aubit4gl.run",
+          "when": "resourceLangId == aubit4gl",
+          "group": "navigation@1"
+        },
+        {
+          "command": "aubit4gl.debug",
+          "when": "resourceLangId == aubit4gl",
+          "group": "navigation@2"
+        },
+        {
+          "command": "aubit4gl.lintFile",
+          "when": "resourceLangId == aubit4gl",
+          "group": "navigation@3"
+        },
+        {
+          "command": "aubit4gl.runInWebUi",
+          "when": "resourceLangId == aubit4gl",
+          "group": "navigation@4"
+        },
+        {
+          "command": "aubit4gl.menu",
+          "when": "resourceLangId == aubit4gl",
+          "group": "navigation@5"
+        },
+        {
+          "command": "aubit4gl.previewForm",
+          "when": "resourceLangId == aubit4gl-form",
+          "group": "navigation"
+        },
+        {
+          "command": "aubit4gl.check",
+          "when": "resourceLangId == aubit4gl",
+          "group": "1_more@1"
+        },
+        {
+          "command": "aubit4gl.build",
+          "when": "resourceLangId == aubit4gl",
+          "group": "1_more@2"
+        },
+        {
+          "command": "aubit4gl.showCallGraph",
+          "when": "resourceLangId == aubit4gl",
+          "group": "1_more@3"
+        },
+        {
+          "command": "aubit4gl.lintWorkspace",
+          "when": "resourceLangId == aubit4gl",
+          "group": "1_more@4"
+        },
+        {
+          "command": "aubit4gl.runSql",
+          "when": "resourceLangId == aubit4gl",
+          "group": "1_more@5"
+        },
+        {
+          "command": "aubit4gl.stopWebUi",
+          "when": "resourceLangId == aubit4gl",
+          "group": "1_more@6"
+        },
+        {
+          "command": "aubit4gl.checkSetup",
+          "when": "resourceLangId == aubit4gl",
+          "group": "1_more@7"
+        },
+        {
+          "command": "aubit4gl.selectProgram",
+          "when": "resourceLangId == aubit4gl",
+          "group": "1_more@8"
+        },
+        {
+          "command": "aubit4gl.createProjectFile",
+          "when": "resourceLangId == aubit4gl",
+          "group": "1_more@9"
+        },
+        {
+          "command": "aubit4gl.addToProgram",
+          "when": "resourceLangId == aubit4gl || resourceLangId == aubit4gl-form",
+          "group": "1_more@10"
+        },
+        {
+          "command": "aubit4gl.addProgram",
+          "when": "resourceLangId == aubit4gl",
+          "group": "1_more@11"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "aubit4gl.schema.refresh",
+          "when": "view == aubit4gl.schema",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "aubit4gl.schema.insert",
+          "when": "view == aubit4gl.schema",
+          "group": "inline"
+        },
+        {
+          "command": "aubit4gl.schema.copyDdl",
+          "when": "view == aubit4gl.schema && (viewItem == table || viewItem == view)",
+          "group": "1_copy"
+        },
+        {
+          "command": "aubit4gl.schema.defineLike",
+          "when": "view == aubit4gl.schema && (viewItem == table || viewItem == view)",
+          "group": "2_insert"
+        },
+        {
+          "command": "aubit4gl.schema.browse",
+          "when": "view == aubit4gl.schema && (viewItem == table || viewItem == view)",
+          "group": "0_browse"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "aubit4gl.schema.insert",
+          "when": "false"
+        },
+        {
+          "command": "aubit4gl.schema.copyDdl",
+          "when": "false"
+        },
+        {
+          "command": "aubit4gl.schema.defineLike",
+          "when": "false"
+        },
+        {
+          "command": "aubit4gl.schema.browse",
+          "when": "false"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "aubit4gl.runSql",
+          "when": "resourceLangId == aubit4gl",
+          "group": "aubit4gl@1"
+        },
+        {
+          "command": "aubit4gl.formAddField",
+          "when": "resourceLangId == aubit4gl-form",
+          "group": "navigation"
+        },
+        {
+          "command": "aubit4gl.debug",
+          "when": "resourceLangId == aubit4gl",
+          "group": "aubit4gl@2"
+        },
+        {
+          "command": "aubit4gl.showCallGraph",
+          "when": "resourceLangId == aubit4gl",
+          "group": "aubit4gl@3"
+        },
+        {
+          "command": "aubit4gl.lintFile",
+          "when": "resourceLangId == aubit4gl",
+          "group": "aubit4gl@4"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Aubit 4GL",
+      "properties": {
+        "aubit4gl.aubitDir": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the Aubit4GL tree (the directory containing bin/aubit). Falls back to the AUBITDIR environment variable."
+        },
+        "aubit4gl.env": {
+          "type": "object",
+          "default": {},
+          "description": "Extra environment for the compiler and your program, e.g. {\"A4GL_SQLTYPE\": \"esql\", \"INFORMIXSERVER\": \"ol_x\", \"A4GL_UI\": \"CONSOLE\"}."
+        },
+        "aubit4gl.schemaCompletion": {
+          "type": "boolean",
+          "default": true,
+          "description": "Complete table and column names in SQL statements (and after 'like') from the database, read with 'adbschema -json'. The database is the one in the file's DATABASE statement (or an included GLOBALS file)."
+        },
+        "aubit4gl.database": {
+          "type": "string",
+          "default": "",
+          "description": "Database to read the schema from when a file has no DATABASE statement of its own."
+        },
+        "aubit4gl.resolveLike": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ask the compiler (which connects to your database) for the real columns of 'record like table.*' variables and the real type of 'like table.col', for completion and hover. Runs in the background when a file using LIKE is opened or saved. Turn off if compiling needs a slow or unavailable database."
+        },
+        "aubit4gl.dbpath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra directories for the compiler's DBPATH (shared GLOBALS files, forms). The directory of the file being checked is always searched first."
+        },
+        "aubit4gl.checkOn": {
+          "type": "string",
+          "enum": [
+            "save",
+            "type",
+            "off"
+          ],
+          "default": "save",
+          "description": "When to run the compiler for diagnostics. 'type' re-checks shortly after you stop typing."
+        },
+        "aubit4gl.grammarCompletion": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ask the compiler's parser which tokens are valid at the cursor and offer only those keywords (and names only where an operand fits). Falls back to the static lists when the code before the cursor has an error."
+        },
+        "aubit4gl.lint": {
+          "type": "string",
+          "enum": [
+            "save",
+            "off"
+          ],
+          "default": "save",
+          "description": "Run fgllint on the saved module (unused or unassigned variables, wrong call parameter counts, reports never started or finished, SELECT *, ...). Needs bin/fgllint (make -C compilers/4glc fgllint)."
+        },
+        "aubit4gl.lintMinSeverity": {
+          "type": "number",
+          "default": 1,
+          "description": "Lowest fgllint severity (1-10) to report. 1-2 are style hints (shown faded), 4-7 likely mistakes, 8+ near-certain bugs."
+        },
+        "aubit4gl.nodePath": {
+          "type": "string",
+          "default": "",
+          "description": "Node.js executable for the developer web server (Run in Web UI). Empty: use VS Code's own Node runtime."
+        },
+        "aubit4gl.webUiBrowser": {
+          "type": "string",
+          "enum": [
+            "simpleBrowser",
+            "external"
+          ],
+          "default": "simpleBrowser",
+          "description": "Where Run in Web UI opens the program: VS Code's Simple Browser, or your external browser."
+        },
+        "aubit4gl.lintRules": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "off",
+              "hint",
+              "info",
+              "warning",
+              "error"
+            ]
+          },
+          "description": "Per fgllint code: set how a finding is shown, or \"off\". Example: {\"SELECTSTAR\": \"off\", \"VARUSED\": \"error\"}. The code is shown next to each finding in the Problems panel."
+        },
+        "aubit4gl.format.keywordCase": {
+          "type": "string",
+          "enum": [
+            "preserve",
+            "upper",
+            "lower"
+          ],
+          "default": "preserve",
+          "description": "Format Document: upper- or lower-case the core statement keywords (IF, THEN, END, CALL, LET, DISPLAY ...). Names your module defines are never touched."
+        },
+        "aubit4gl.format.alignDefine": {
+          "type": "boolean",
+          "default": false,
+          "description": "Format Document: line up the types of consecutive one-variable DEFINE lines."
+        },
+        "aubit4gl.autoModules": {
+          "type": "boolean",
+          "default": true,
+          "description": "Debug and Run in Web UI build every workspace module the program needs (found from the functions it calls) instead of only the open file. Set \"sources\" in launch.json to list modules yourself."
+        }
+      }
+    },
+    "breakpoints": [
+      {
+        "language": "aubit4gl"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "aubit4gl",
+        "label": "Aubit 4GL",
+        "languages": [
+          "aubit4gl"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "The main .4gl module of the program. Default: the active file.",
+                "default": "${file}"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Further modules linked into the program."
+              },
+              "program": {
+                "type": "string",
+                "description": "An already built program (compiled with `4glpc -g` and INCLINES=yes) instead of building from source."
+              },
+              "build": {
+                "type": "boolean",
+                "description": "Compile with debug info before starting.",
+                "default": true
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Program arguments."
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory. Default: the main module's directory."
+              },
+              "env": {
+                "type": "object",
+                "description": "Extra environment variables (on top of aubit4gl.env)."
+              },
+              "console": {
+                "type": "string",
+                "enum": [
+                  "internal",
+                  "terminal"
+                ],
+                "default": "internal",
+                "description": "internal: output in the Debug Console. terminal: run under gdbserver in an integrated terminal (needed for curses/TUI programs; requires gdbserver)."
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": false,
+                "description": "Stop at the start of MAIN."
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "aubit4gl",
+            "request": "launch",
+            "name": "Debug 4GL",
+            "source": "${file}"
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "Aubit 4GL: Debug program",
+            "body": {
+              "type": "aubit4gl",
+              "request": "launch",
+              "name": "Debug 4GL",
+              "source": "${file}"
+            }
+          }
+        ]
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "aubit4gl.schema",
+          "name": "Aubit 4GL Database",
+          "when": "aubit4gl.hasSchema"
+        }
+      ]
+    },
+    "jsonValidation": [
+      {
+        "fileMatch": "aubit4gl.json",
+        "url": "./schemas/aubit4gl.schema.json"
+      }
+    ]
+  },
+  "scripts": {
+    "gen-grammar": "node scripts/gen-grammar.js",
+    "test": "node --test test/*.test.js",
+    "package": "vsce package",
+    "gen-builtins": "node scripts/gen-builtins.js",
+    "test:vscode": "xvfb-run -a node test/vscode/runTest.js",
+    "vscode:prepublish": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "@vscode/test-electron": "^3.1.0",
+    "vscode-jsonrpc": "^9.0.3",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.0.0"
+  },
+  "keywords": [
+    "4gl",
+    "informix",
+    "informix-4gl",
+    "aubit4gl",
+    "sql",
+    "genero",
+    "legacy"
+  ],
+  "homepage": "https://sourceforge.net/projects/aubit4gl/",
+  "bugs": {
+    "url": "https://sourceforge.net/projects/aubit4gl/"
+  },
+  "repository": {
+    "type": "svn",
+    "url": "https://sourceforge.net/p/aubit4gl/aubit4gl_code/HEAD/tree/aubit4glsrc/trunk/vscode/aubit4gl/"
+  },
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#1e3a5f",
+    "theme": "dark"
+  },
+  "dependencies": {
+    "vscode-languageserver": "^10.1.2",
+    "vscode-languageserver-textdocument": "^1.0.15"
+  },
+  "bin": {
+    "aubit4gl-lsp": "lsp/server.js"
+  },
+  "extensionKind": [
+    "workspace"
+  ]
+}

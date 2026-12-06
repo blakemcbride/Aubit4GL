@@ -1,0 +1,10 @@
+{
+  "programs": {
+    "adbload": {
+      "main": "adbload.4gl",
+      "modules": [
+        "adbload.4gl"
+      ]
+    }
+  }
+}

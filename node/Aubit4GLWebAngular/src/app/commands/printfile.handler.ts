@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * PRINTFILE Command Handler
@@ -39,7 +40,7 @@ export class PrintFileHandler implements CommandHandler {
     const mode = command.attributes?.['mode'] || command.attributes?.['MODE'];
     const data = command.attributes?.['data'] || command.attributes?.['DATA'];
 
-    console.log('[PrintFileHandler] PRINTFILE command received:', {
+    log.debug('[PrintFileHandler] PRINTFILE command received:', {
       name,
       pageLength,
       mode,
@@ -48,7 +49,7 @@ export class PrintFileHandler implements CommandHandler {
 
     // Web implementation - could open browser print dialog
     if (data) {
-      console.log('[PrintFileHandler] Print data - would send to server or open print dialog');
+      log.debug('[PrintFileHandler] Print data - would send to server or open print dialog');
     }
   }
 }

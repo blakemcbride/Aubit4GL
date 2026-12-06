@@ -1,5 +1,11 @@
 #database syspgma4gl
 
+code
+/* for time() in the CODE block below - the generated-code headers do not
+   include this one, so that a 4GL variable can be called time */
+#include <time.h>
+endcode
+
 define lc_maxfiles constant 2000
 define lc_strlen constant 256
 

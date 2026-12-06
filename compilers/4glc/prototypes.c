@@ -1773,6 +1773,7 @@ generate_blacklist (void)
 #include "expr_as_string_when_possible.c"
 
 
+static int js_emitted=0;
 static char *replaceUnderScoreWithDash(char *s) {
 static char buff[2000];
 int a;
@@ -1780,6 +1781,7 @@ for (a=0;a<(int)(strlen(s));a++) {
 buff[a]=s[a];
 if (buff[a]=='_') buff[a]='-';
 }
+buff[a]=0;	/* terminate - the buffer is static, stale text from a longer previous name leaked into this one */
 return buff;
 }
 
@@ -1797,6 +1799,7 @@ FILE *output_functionmapping;
   output_soap = fopen ("prototypes.h", "w");
   output_js = fopen ("prototypes.js", "w");
 
+  js_emitted=0;
   fprintf(output_js,"var exportedFunctions_fglservername={\n");
 
   fprintf (output_soap, "//gsoap ns service name: %s\n",fglservername);
@@ -1816,7 +1819,7 @@ FILE *output_functionmapping;
 	{
 	  continue;
 	}
-      if (a) {
+      if (js_emitted++) {	/* not "if (a)": main / static functions are skipped, which left a leading comma */
       fprintf(output_js,",\n");
       }
       fprintf(output_js,"   %s: { \n", functions[a].function);

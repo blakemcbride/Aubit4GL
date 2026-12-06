@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * MOVEWINDOW Command Handler
@@ -40,7 +41,7 @@ export class MovewindowHandler implements CommandHandler {
     const y = parseInt(command.attributes?.['y'] || command.attributes?.['Y'] || '0');
     const absolute = (command.attributes?.['absolute'] || command.attributes?.['ABSOLUTE'] || 'true').toString().toLowerCase() === 'true';
 
-    console.log('[MovewindowHandler] Moving window:', {
+    log.debug('[MovewindowHandler] Moving window:', {
       window: windowName,
       position: { x, y },
       absolute: absolute
@@ -103,6 +104,6 @@ export class MovewindowHandler implements CommandHandler {
       windowState.y = finalY;
     }
 
-    console.log('[MovewindowHandler] Window moved to:', { x: finalX, y: finalY });
+    log.debug('[MovewindowHandler] Window moved to:', { x: finalX, y: finalY });
   }
 }

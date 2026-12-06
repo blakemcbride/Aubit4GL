@@ -2,7 +2,9 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { ApplicationService } from '../core/application.service';
 import { CommandUtils } from '../shared/utils/command.utils';
+import { log } from '../shared/utils/log';
 
 /**
  * PROGRAMSTOP Command Handler
@@ -14,9 +16,11 @@ import { CommandUtils } from '../shared/utils/command.utils';
  */
 export class ProgramstopHandler implements CommandHandler {
   private socketService?: SocketService;
+  private applicationService?: ApplicationService;
 
   init(injector: Injector): void {
     try {
+      this.applicationService = injector.get(ApplicationService as any) as ApplicationService;
       this.socketService = injector.get(SocketService as any) as SocketService;
     } catch (e) {
       console.warn('[ProgramstopHandler] SocketService not available via injector:', e);
@@ -24,7 +28,7 @@ export class ProgramstopHandler implements CommandHandler {
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[ProgramstopHandler] Handling PROGRAMSTOP command:', command);
+    log.debug('[ProgramstopHandler] Handling PROGRAMSTOP command:', command);
 
     const exitCode = CommandUtils.getInt(command, 'EXITCODE', -1);
 
@@ -32,9 +36,10 @@ export class ProgramstopHandler implements CommandHandler {
     const data = CommandUtils.getAttr(command, 'DATA') ||
       CommandUtils.getAttr(command, 'LINE');
 
-    const message = data || '';
+    // PROGRAMSTOP rarely carries text; the program's DISPLAY output is the useful part
+    const message = data || (app.stdoutBuffer || []).map(l => l.content).join('\n');
 
-    console.log('[ProgramstopHandler] Program stopping with exit code:', exitCode);
+    log.debug('[ProgramstopHandler] Program stopping with exit code:', exitCode);
 
     // Close any open windows for this application
     this.closeApplicationWindows(app);
@@ -45,6 +50,10 @@ export class ProgramstopHandler implements CommandHandler {
     // Clean up any remaining resources
     this.cleanupApplication(app);
 
+    // Tell the workspace its windows are gone (otherwise the stale form stays on screen)
+    app.windowStack = [];
+    this.applicationService?.notifyWindowsChanged();
+
     // Mark app as stopping
     app.options.debug = false;
   }
@@ -53,7 +62,7 @@ export class ProgramstopHandler implements CommandHandler {
    * Close all windows belonging to this application
    */
   private closeApplicationWindows(app: Application): void {
-    console.log('[ProgramstopHandler] Closing windows for application:', app.execGuid);
+    log.debug('[ProgramstopHandler] Closing windows for application:', app.execGuid);
 
     // Close the main screen window
     const mainWindow = document.querySelector('[data-window-name="_screen"]');
@@ -66,7 +75,7 @@ export class ProgramstopHandler implements CommandHandler {
       const windowElement = document.querySelector(`[data-window-name="${windowName}"]`);
       if (windowElement) {
         windowElement.remove();
-        console.log('[ProgramstopHandler] Closed window:', windowName);
+        log.debug('[ProgramstopHandler] Closed window:', windowName);
       }
     }
 
@@ -79,14 +88,17 @@ export class ProgramstopHandler implements CommandHandler {
    * Display exit message to user
    */
   private showExitMessage(app: Application, exitCode: number, data: string): void {
-    console.log('[ProgramstopHandler] Showing exit message. Exit code:', exitCode);
+    log.debug('[ProgramstopHandler] Showing exit message. Exit code:', exitCode);
 
     const title = `Program stopped - exit code: ${exitCode}`;
-    const message = data || '(no output)';
+    const message = data || '(no output)';  // data already holds the DISPLAY output when present
 
     // Show an alert to the user
     const dialogDiv = document.createElement('div');
     dialogDiv.setAttribute('data-dialog', 'programstop');
+    dialogDiv.setAttribute('role', 'dialog');
+    dialogDiv.setAttribute('aria-modal', 'true');
+    dialogDiv.setAttribute('aria-label', title);
     dialogDiv.style.cssText = `
       position: fixed;
       top: 50%;
@@ -129,18 +141,24 @@ export class ProgramstopHandler implements CommandHandler {
     buttonElement.onclick = () => {
       dialogDiv.remove();
       // Optionally reload page or navigate to home
-      console.log('[ProgramstopHandler] User acknowledged program stop');
+      log.debug('[ProgramstopHandler] User acknowledged program stop');
     };
     dialogDiv.appendChild(buttonElement);
 
+    // Modal behaviour: focus the OK button, keep Tab inside, Escape/Enter close it
+    dialogDiv.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key === 'Tab') { e.preventDefault(); buttonElement.focus(); }
+      if (e.key === 'Escape') { e.preventDefault(); buttonElement.click(); }
+    });
     document.body.appendChild(dialogDiv);
+    buttonElement.focus();
   }
 
   /**
    * Clean up application resources
    */
   private cleanupApplication(app: Application): void {
-    console.log('[ProgramstopHandler] Cleaning up application:', app.execGuid);
+    log.debug('[ProgramstopHandler] Cleaning up application:', app.execGuid);
 
     // Clear forms
     app.forms.clear();
@@ -151,16 +169,13 @@ export class ProgramstopHandler implements CommandHandler {
     // Clear windows
     app.windows.clear();
 
-    // Clear display buffer
-    if (app.stdoutBuffer) {
-      app.stdoutBuffer = [];
-    }
+    // stdoutBuffer is deliberately kept: the workspace Output panel still shows it
 
     // Clear displayed text
     if (app.displayedText) {
       app.displayedText = [];
     }
 
-    console.log('[ProgramstopHandler] Application cleanup complete');
+    log.debug('[ProgramstopHandler] Application cleanup complete');
   }
 }

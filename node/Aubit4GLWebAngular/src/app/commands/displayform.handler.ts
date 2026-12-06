@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * DISPLAYFORM Command Handler
@@ -31,7 +32,7 @@ export class DisplayformHandler implements CommandHandler {
       return;
     }
 
-    console.log('[DisplayformHandler] Displaying form:', formName);
+    log.debug('[DisplayformHandler] Displaying form:', formName);
 
     const form = app.forms?.get(formName);
     if (!form) {
@@ -41,7 +42,7 @@ export class DisplayformHandler implements CommandHandler {
 
     // Set the form on the current window (mirrors ExtJS currentWindow.setActiveForm)
     const windowName = app.currentWindow || 'screen';
-    console.log('[DisplayformHandler] Setting form on window:', windowName);
+    log.debug('[DisplayformHandler] Setting form on window:', windowName);
 
     if (this.applicationService) {
       this.applicationService.setWindowForm(app, windowName, form);

@@ -21,7 +21,7 @@ FROM almalinux:8
 RUN dnf -y install --setopt=install_weak_deps=False --nodocs \
         gcc make libtool pkgconf-pkg-config bison flex \
         libtool-ltdl-devel ncurses-devel readline-devel \
-        postgresql-devel zlib-devel \
+        postgresql-devel zlib-devel unixODBC-devel \
     && dnf clean all
 
 WORKDIR /src

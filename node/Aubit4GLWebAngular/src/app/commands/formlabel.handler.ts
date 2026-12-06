@@ -1,5 +1,6 @@
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
+import { log } from '../shared/utils/log';
 
 /**
  * FORMLABEL Command Handler
@@ -15,7 +16,7 @@ export class FormlabelHandler implements CommandHandler {
 
         // In valid 4GL commands, attributes are usually uppercase
 
-        console.log(`[FormlabelHandler] Displaying '${text}' at ${row},${col}`);
+        log.debug(`[FormlabelHandler] Displaying '${text}' at ${row},${col}`);
 
         // Store in app.displayedText for rendering
         if (!app.displayedText) app.displayedText = [];

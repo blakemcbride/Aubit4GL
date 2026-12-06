@@ -109,7 +109,6 @@ FIELD *A4GL_make_label (int frow, int fcol, char *label);
 //int A4GL_req_field_input (struct s_screenio *s, char type, va_list *ap);
 int A4GL_chkwin(void);
 void aclfgli_show_help (int n);
-int aclfgl_a4gl_show_help(int n);
 //void A4GL_clr_fields_ap (int to_defaults, va_list *ap);
 char *A4GL_string_width (char *s);
 WINDOW *A4GL_display_form_win (WINDOW * w, char *name, struct s_form_dets *f);

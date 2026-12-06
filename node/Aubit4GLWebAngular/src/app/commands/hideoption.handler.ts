@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * HIDEOPTION Command Handler
@@ -32,7 +33,7 @@ export class HideOptionHandler implements CommandHandler {
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[HideOptionHandler] Handling HIDEOPTION command:', command);
+    log.debug('[HideOptionHandler] Handling HIDEOPTION command:', command);
 
     const contextId = command.attributes?.['CONTEXT'] || 
                       command.attributes?.['context'] ||
@@ -42,7 +43,7 @@ export class HideOptionHandler implements CommandHandler {
                    command.attributes?.['option'] ||
                    command['option'];
 
-    console.log('[HideOptionHandler] Hiding option:', option, 'Context:', contextId);
+    log.debug('[HideOptionHandler] Hiding option:', option, 'Context:', contextId);
 
     if (!option) {
       console.warn('[HideOptionHandler] No OPTION specified');
@@ -60,7 +61,7 @@ export class HideOptionHandler implements CommandHandler {
     // Hide the option
     this.hideOption(optionElement);
 
-    console.log('[HideOptionHandler] Option hidden:', option);
+    log.debug('[HideOptionHandler] Option hidden:', option);
   }
 
   /**
@@ -107,7 +108,7 @@ export class HideOptionHandler implements CommandHandler {
    * Hide the option element
    */
   private hideOption(element: HTMLElement): void {
-    console.log('[HideOptionHandler] Hiding element:', element);
+    log.debug('[HideOptionHandler] Hiding element:', element);
 
     // Add hidden classes
     element.classList.add('hidden', 'invisible');

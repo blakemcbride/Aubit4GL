@@ -3,6 +3,7 @@ import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs';
 import { SocketService } from './socket.service';
 import { ApplicationService } from './application.service';
 import { HttpClient } from '@angular/common/http';
+import { log } from '../shared/utils/log';
 
 /**
  * Authentication state
@@ -59,7 +60,7 @@ export class AuthService {
     private applicationService: ApplicationService,
     private http: HttpClient
   ) {
-    console.log('[AuthService] Service initialized');
+    log.debug('[AuthService] Service initialized');
   }
 
   /**
@@ -68,11 +69,11 @@ export class AuthService {
    */
   async loadAvailableApplications(): Promise<AvailableApplication[]> {
     try {
-      console.log('[AuthService] Loading available applications...');
+      log.debug('[AuthService] Loading available applications...');
       const apps = await firstValueFrom(
         this.http.get<any[]>('/services/applications')
       );
-      console.log('[AuthService] Loaded applications:', apps);
+      log.debug('[AuthService] Loaded applications:', apps);
       
       // Transform to include description (name is always present)
       return apps.map(app => ({
@@ -88,6 +89,19 @@ export class AuthService {
     }
   }
 
+ /**
+   * Is the server a developer server (server-dev.js), which an editor may sign in to by itself?
+   * A normal server has no such endpoint, so any failure means "no".
+   */
+  async isDevMode(): Promise<boolean> {
+    try {
+      const r = await firstValueFrom(this.http.get<{ devMode?: boolean }>('/services/dev-mode'));
+      return r?.devMode === true;
+    } catch {
+      return false;
+    }
+  }
+
   /**
    * Perform login
    * 
@@ -96,9 +110,9 @@ export class AuthService {
    * @param programName 4GL program to run
    * @returns Promise<boolean> true if login successful
    */
-  async login(username: string, password: string, programName: string): Promise<boolean> {
+  async login(username: string, password: string, programName: string, devSecret?: string): Promise<boolean> {
     try {
-      console.log('[AuthService] Logging in:', { username, programName });
+      log.debug('[AuthService] Logging in:', { username, programName });
 
       // Step 1: Connect to Socket.IO server
       const connected = await firstValueFrom(this.socketService.connect());
@@ -109,7 +123,7 @@ export class AuthService {
       // Step 2: Send authentication request
       // NOTE: This should match the authentication protocol expected by server.js
       // The exact handshake may need adjustment based on actual server implementation
-      const authResult = await this.performAuthHandshake(username, password, programName);
+      const authResult = await this.performAuthHandshake(username, password, programName, devSecret);
 
       if (authResult.success) {
         // Update auth state
@@ -119,12 +133,12 @@ export class AuthService {
           sessionId: authResult.sessionId || null
         });
 
-        console.log('[AuthService] Login successful, starting program...');
+        log.debug('[AuthService] Login successful, starting program...');
         
         // Step 3: Tell server to start the 4GL program
+        // Server derives user/program from the one-time token issued at login
         this.socketService.emit('startProgram', {
-          program: programName,
-          username: username
+          token: authResult.startToken
         });
         
         return true;
@@ -148,23 +162,26 @@ export class AuthService {
   private async performAuthHandshake(
     username: string, 
     password: string, 
-    programName: string
-  ): Promise<{ success: boolean; sessionId?: string; error?: string }> {
+    programName: string,
+    devSecret?: string
+  ): Promise<{ success: boolean; sessionId?: string; startToken?: string; error?: string }> {
     try {
       // POST to /auth/login with credentials
       const authResponse = await firstValueFrom(
         this.http.post<any>('/auth/login', {
           username,
           password,
-          program: programName
+          program: programName,
+          ...(devSecret ? { devSecret } : {})
         })
       );
 
       if (authResponse.success) {
-        console.log('[AuthService] Authentication successful');
+        log.debug('[AuthService] Authentication successful');
         return {
           success: true,
-          sessionId: authResponse.sessionId
+          sessionId: authResponse.sessionId,
+          startToken: authResponse.startToken
         };
       } else {
         return {
@@ -195,7 +212,7 @@ export class AuthService {
    * Logout and cleanup
    */
   logout(): void {
-    console.log('[AuthService] Logging out...');
+    log.debug('[AuthService] Logging out...');
 
     // Disconnect socket
     this.socketService.disconnect();
@@ -210,7 +227,7 @@ export class AuthService {
       sessionId: null
     });
 
-    console.log('[AuthService] Logout complete');
+    log.debug('[AuthService] Logout complete');
   }
 
   /**

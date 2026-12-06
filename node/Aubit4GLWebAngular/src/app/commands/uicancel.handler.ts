@@ -3,6 +3,7 @@ import { Application, Command, TriggeredPacket } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
 import { CommandUtils } from '../shared/utils/command.utils';
+import { log } from '../shared/utils/log';
 
 /**
  * UICANCEL Command Handler
@@ -25,13 +26,13 @@ export class UICancelHandler implements CommandHandler {
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[UICancelHandler] Handling UICANCEL command:', command);
+    log.debug('[UICancelHandler] Handling UICANCEL command:', command);
 
     const param = CommandUtils.getAttr(command, 'PARAM');
     const context = CommandUtils.getAttr(command, 'CONTEXT');
     const envelopeId = String((command as any)._envelopeID ?? '0');
 
-    console.log('[UICancelHandler] Cancel param:', param, 'Context:', context);
+    log.debug('[UICancelHandler] Cancel param:', param, 'Context:', context);
 
     // Find active input context
     let activeContext = context ? app.contexts.get(`C${context}`) : null;
@@ -65,7 +66,7 @@ export class UICancelHandler implements CommandHandler {
     cancelType: string,
     envelopeId: string
   ): void {
-    console.log('[UICancelHandler] Canceling input operation:', cancelType);
+    log.debug('[UICancelHandler] Canceling input operation:', cancelType);
 
     // Mark context as inactive
     context.isActive = false;
@@ -101,7 +102,7 @@ export class UICancelHandler implements CommandHandler {
       }
     }
 
-    console.log('[UICancelHandler] Input operation canceled');
+    log.debug('[UICancelHandler] Input operation canceled');
   }
 
   /**

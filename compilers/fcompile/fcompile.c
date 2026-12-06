@@ -403,12 +403,15 @@ static int reposition_to_line(int lineno, FILE *yyin) {
  *
  * @param s String with error message sended by the parser
  */
+int a4gl_form_yyerror_count = 0;	/* errors reported so far (screen.lex: completion support) */
+
 void
 a4gl_form_yyerror (char *s)
 {
   char errfile[256];
   FILE *f;
   long ld;
+  a4gl_form_yyerror_count++;
   ld = ftell(yyin); //buffpos ();
   ld=reposition_to_line(yylineno, yyin);
       if (A4GL_isyes(acl_getenv("LOCALERRFILE"))) {

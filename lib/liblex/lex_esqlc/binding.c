@@ -24,7 +24,7 @@
 # | contact licensing@aubit.com                                           |
 # +----------------------------------------------------------------------+
 #
-# $Id: binding.c 13015 2026-08-30 17:49:50Z mikeaubury $
+# $Id: binding.c 13173 2026-10-04 17:23:16Z mikeaubury $
 */
 
 /**
@@ -39,7 +39,7 @@
 #include "compile_c.h"
 #ifndef lint
 	static char const module_id[] __attribute__((unused)) =
-		"$Id: binding.c 13015 2026-08-30 17:49:50Z mikeaubury $";
+		"$Id: binding.c 13173 2026-10-04 17:23:16Z mikeaubury $";
 #endif
 
 //extern int ibindcnt;
@@ -453,7 +453,11 @@ sprintf(buff,"<<notset:%x:%c>>",get_binding_dtype(bind->list.list_val[a]), bind_
 	  SPRINTF1 (buff,"interval _vi_%d;", a);
 	  break;
 	case DTYPE_INT8:
+	case DTYPE_SERIAL8:
 	  SPRINTF1 (buff,"int8 _vi_%d;", a);
+	  break;
+	case DTYPE_LVARCHAR:	// an Aubit LVARCHAR is a plain char buffer, exchanged as characters
+	  SPRINTF2 (buff,"char _vi_%d[%d+1];", a, get_binding_dtype(bind->list.list_val[a]) >> 16);
 	  break;
 	}
 	strcat(buff,buff_ind);
@@ -524,7 +528,11 @@ sprintf(buff,"<<notset:%x:%c>>",get_binding_dtype(bind->list.list_val[a]), bind_
 	  SPRINTF1 (buff,"interval _vo_%d;", a);
 	  break;
 	case DTYPE_INT8:
+	case DTYPE_SERIAL8:
 	  SPRINTF1 (buff,"int8 _vo_%d;", a);
+	  break;
+	case DTYPE_LVARCHAR:
+	  SPRINTF2 (buff,"char _vo_%d[%d+1]=\"\";", a, get_binding_dtype(bind->list.list_val[a]) >> 16);
 	  break;
 	}
 	strcat(buff,buff_ind);

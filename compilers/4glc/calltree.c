@@ -789,7 +789,7 @@ expr_str *
 get_cached_expr_datatype (int n)
 {
   A4GL_assertion (expr_cache == 0, "No expression cache");
-  if (n > expr_cache->list.list_len || n < 0)
+  if (n < 0 || n >= (int) expr_cache->list.list_len)
     {
       A4GL_assertion (1, "Expression cache subscript out of range");
     }
@@ -1495,7 +1495,7 @@ cache_expression_list (char *s, struct expr_str_list *srclist, int mode)
   if (srclist->list.list_len == 0)
     return 0;
 
-  for (a = 0; a < srclist->list.list_len; a++)
+  for (a = 0; a < (int) srclist->list.list_len; a++)
     {
       cnt += cache_expression (s, &srclist->list.list_val[a], mode);
     }
@@ -1510,7 +1510,7 @@ get_str_list (str_list * list)
   static char buff[2000];
   int a;
   strcpy (buff, "");
-  for (a = 0; a < list->str_list_entry.str_list_entry_len; a++)
+  for (a = 0; a < (int) list->str_list_entry.str_list_entry_len; a++)
     {
       if (a)
 	strcat (buff, ",");
@@ -1525,7 +1525,7 @@ get_field_list (fh_field_list * list)
   static char buff[2000];
   int a;
   strcpy (buff, "");
-  for (a = 0; a < list->field_list_entries.field_list_entries_len; a++)
+  for (a = 0; a < (int) list->field_list_entries.field_list_entries_len; a++)
     {
       if (a)
 	strcat (buff, ",");
@@ -1819,7 +1819,7 @@ add_calltree_calls_from_events (char *s, struct on_events *evt_list, int mode)
   	}
     return 0;
   }
-  for (a = 0; a < evt_list->event.event_len; a++)
+  for (a = 0; a < (int) evt_list->event.event_len; a++)
     {
 
       xcnt = add_calltree_calls (s, evt_list->event.event_val[a]->on_event_commands, MODE_TRY);
@@ -2050,7 +2050,7 @@ if (l->list.list_len>2000) {
 	printf("Too many values in assignment to add a value for each\n");
 	return ;
 }
-for (a=0;a<l->list.list_len;a++) {
+for (a=0;a<(int) l->list.list_len;a++) {
 		add_symbol_assign_single(l->list.list_val[a],module,lineno, value);
 }
 
@@ -2060,14 +2060,14 @@ static void add_symbol_assign(expr_str_list *l,char *module,int lineno,expr_str_
 int a;
 if (l==0) return;
 
-for (a=0;a<l->list.list_len;a++) {
+for (a=0;a<(int) l->list.list_len;a++) {
 	if (values!=NULL) {
 		// Do we have 1 variable but lots of values ? 
 		// This is a concatenation ...
 		if (l->list.list_len==1 && values->list.list_len>1) {
 		int b;
 			char buff[120000]="";
-			for (b=0;b< values->list.list_len;b++) {
+			for (b=0;b< (int) values->list.list_len;b++) {
 				strcat(buff, evaluate_expr( values->list.list_val[b],1));
 			}
 			add_symbol_assign_single(l->list.list_val[a],module,lineno, A4GL_new_literal_string(buff));
@@ -2100,7 +2100,7 @@ int b;
 cum_clobber.clobberings.clobberings_len=0;
 cum_clobber.clobberings.clobberings_val=0;
 for (a=0;a<nmodules;a++) {
-	for (b=0;b< mods[a].clobberings.clobberings_len;b++) {
+	for (b=0;b< (int) mods[a].clobberings.clobberings_len;b++) {
 		cum_clobber.clobberings.clobberings_len++;
 
 		cum_clobber.clobberings.clobberings_val=realloc(
@@ -2130,7 +2130,7 @@ get_orig_from_clobber (struct module_definition *mod, char *s)
   if (mod == NULL)
     return s;
 
-  for (a = 0; a < mod->clobberings.clobberings_len; a++)
+  for (a = 0; a < (int) mod->clobberings.clobberings_len; a++)
     {
       if (strcmp (mod->clobberings.clobberings_val[a].newval, s) == 0)
         {
@@ -2176,7 +2176,7 @@ static char ptr[200000];
 int b=0;
 if (s[0]=='\"') {
 	s=A4GL_strip_quotes(s);
-	for (a=0;a<strlen(s);a++) {
+	for (a=0;a<(int) strlen(s);a++) {
 	
 		if (s[a]=='\t') {
 			ptr[b++]=' '; continue;
@@ -2203,7 +2203,7 @@ if (s[0]=='\"') {
 		}
 	}
 }  else {
-	for (a=0;a<strlen(s);a++) {
+	for (a=0;a<(int) strlen(s);a++) {
 	
 		if (s[a]=='\t') {
 			ptr[b++]=' '; continue;
@@ -2245,7 +2245,7 @@ add_calltree_calls (char *s, s_commands * func_commands, int mode)
 
 
 
-  for (a = 0; a < func_commands->cmds.cmds_len; a++)
+  for (a = 0; a < (int) func_commands->cmds.cmds_len; a++)
     {
 	 //printf("Process cmd : %d\n", a);
 		call_cnt+=process_cmd(func_commands->cmds.cmds_val[a],mode);
@@ -2386,7 +2386,7 @@ static int process_cmd(struct command *cmd,int mode) {
 
 	    ifcmd = &cmd->cmd_data.command_data_u.if_cmd;
 
-	    for (xcnt = 0; xcnt < ifcmd->truths.conditions.conditions_len; xcnt++)
+	    for (xcnt = 0; xcnt < (int) ifcmd->truths.conditions.conditions_len; xcnt++)
 	      {
 		call_cnt += cache_expression ("", &ifcmd->truths.conditions.conditions_val[xcnt].test_expr, mode);
 
@@ -2395,7 +2395,7 @@ static int process_cmd(struct command *cmd,int mode) {
 	//printf("%d\n",call_cnt);
 
 
-	    for (xcnt = 0; xcnt < cmd->cmd_data.command_data_u.if_cmd.truths.conditions.conditions_len;
+	    for (xcnt = 0; xcnt < (int) cmd->cmd_data.command_data_u.if_cmd.truths.conditions.conditions_len;
 		 xcnt++)
 	      {
 
@@ -2566,7 +2566,7 @@ static int process_cmd(struct command *cmd,int mode) {
 
 	    cache_expression ("", &casecmd->case_expr, mode);
 
-	    for (xcnt = 0; xcnt < cmd->cmd_data.command_data_u.case_cmd.whens->whens.whens_len; xcnt++)
+	    for (xcnt = 0; xcnt < (int) cmd->cmd_data.command_data_u.case_cmd.whens->whens.whens_len; xcnt++)
 	      {
 
 		call_cnt += cache_expression ("", &casecmd->whens->whens.whens_val[xcnt]->when_expr, mode);
@@ -3198,7 +3198,7 @@ if (list==0) return;
 if (list->variables.variables_len==0) return;
 
 fprintf (output, "<%s_VARIABLES>\n",type);
-for (a=0;a<list->variables.variables_len;a++) {
+for (a=0;a<(int) list->variables.variables_len;a++) {
 	fprintf(output,"<VARIABLE NAME=\"%s\" LINE=\"%d\"/>\n", list->variables.variables_val[a]->names.names.names_val[0].name, list->variables.variables_val[a]->lineno);
 }
 fprintf (output, "</%s_VARIABLES>\n",type);
@@ -3240,7 +3240,7 @@ add_clobberings (mods, nmodules) ;
       current_mod=&mods[a];
 
       printf ("Module : %s.4gl\n", mods[a].module_name);
-      for (b = 0; b < mods[a].module_entries.module_entries_len; b++)
+      for (b = 0; b < (int) mods[a].module_entries.module_entries_len; b++)
 	{
 
 	  switch (mods[a].module_entries.module_entries_val[b]->met_type)
@@ -3363,7 +3363,7 @@ add_clobberings (mods, nmodules) ;
 	  // DUMP EXPORTED MODULE VARIABLES
 	  // DUMP MODULE VARIABLES
 
-	  for (line = 0; line < mods[a].source_code.lines.lines_len; line++)
+	  for (line = 0; line < (int) mods[a].source_code.lines.lines_len; line++)
 	    {
 	      fprintf (output, "<LINE>%s</LINE>\n", xml_encode (mods[a].source_code.lines.lines_val[line]));
 	    }
@@ -3452,7 +3452,7 @@ add_clobberings (mods, nmodules) ;
 	  fprintf (output, "<COMMANDS LINE=\"%d\" LASTLINE=\"%d\">\n", functions[a].line, functions[a].lastline) ;
   	  print_whenever (MODE_BUY);
 
-	  for (b = 0; b < r->reportFormatSection->entries.entries_len; b++)
+	  for (b = 0; b < (int) r->reportFormatSection->entries.entries_len; b++)
 	    {
 	      if (calls_something (r->reportFormatSection->entries.entries_val[b]->rep_sec_commands))
 		{
@@ -3862,7 +3862,7 @@ run_calltree_for (s_call_list * call_list)
   int cnt = 0;
   struct s_expr_function_call *fcall;
 
-  for (a = 0; a < call_list->calls_by_expr.calls_by_expr_len; a++)
+  for (a = 0; a < (int) call_list->calls_by_expr.calls_by_expr_len; a++)
     {
       switch (call_list->calls_by_expr.calls_by_expr_val[a]->expr_type)
 	{
@@ -3876,7 +3876,7 @@ run_calltree_for (s_call_list * call_list)
 	}
     }
 
-  for (a = 0; a < call_list->calls_by_call.calls_by_call_len; a++)
+  for (a = 0; a < (int) call_list->calls_by_call.calls_by_call_len; a++)
     {
 					command_ptr cmd=call_list->calls_by_call.calls_by_call_val[a];
       switch ( cmd->cmd_data.type) {
@@ -3960,7 +3960,7 @@ static char * evaluate_variable_usage_as_string(variable_usage *var_usage) {
         if (var_usage->subscripts.subscripts_len) {
                 int a;
                 strcat(buff, "[");
-                for (a=0;a<var_usage->subscripts.subscripts_len;a++) {
+                for (a=0;a<(int) var_usage->subscripts.subscripts_len;a++) {
                         if(a) strcat(buff, ",");
                         strcat(buff, evaluate_expr(var_usage->subscripts.subscripts_val[a],1));
                 }
@@ -4434,7 +4434,7 @@ calltree_map_select_stmt (char *main_statement_type, struct s_select *select, ch
 
     A4GLSQLPARSE_from_clause_collect_tables (select, select->first, &select->table_elements);
 
-    for (a = 0; a < select->table_elements.tables.tables_len; a++)
+    for (a = 0; a < (int) select->table_elements.tables.tables_len; a++)
       {
 	char *tabname;
 	char *alias;
@@ -4493,7 +4493,7 @@ static void calltree_map_value(char *main_statement,struct s_select_list_item *i
 		int a;
 		struct s_select_list_item_list *vl;
 		vl=item->data.s_select_list_item_data_u.var_usage_list;
-		for (a=0;a<vl->list.list_len;a++)  {
+		for (a=0;a<(int) vl->list.list_len;a++)  {
 			calltree_map_value(main_statement,vl->list.list_val[a], module, line);
 		}
 		}
@@ -4571,7 +4571,7 @@ static void calltree_map_value(char *main_statement,struct s_select_list_item *i
         case E_SLI_CASE:
 		{
 			int a;
-			for (a=0;a<item->data.s_select_list_item_data_u.sqlcase.elements.elements_len;a++) {
+			for (a=0;a<(int) item->data.s_select_list_item_data_u.sqlcase.elements.elements_len;a++) {
 				calltree_map_value(main_statement,item->data.s_select_list_item_data_u.sqlcase.elements.elements_val[a],module,line);
 			}
 		}
@@ -4638,7 +4638,7 @@ static void calltree_map_value(char *main_statement,struct s_select_list_item *i
 void calltree_map_value_list(char *main_statement,struct s_select_list_item_list *list, char*module, int line) {
 int a;
 if (list==0) return;
-for (a=0;a<list->list.list_len;a++) {
+for (a=0;a<(int) list->list.list_len;a++) {
 	struct s_select_list_item *si;
 	si=list->list.list_val[a];
 	calltree_map_value(main_statement,si,module,line);
@@ -4749,7 +4749,7 @@ char *expand_env_vars_in_cmdline(char *str,int show_errors);
 static void add_assignments_for_parameters(expr_str_list *params,char *module,int lineno) {
 int a;
 if (params==0) return;
-for (a=0;a<params->list.list_len;a++) {
+for (a=0;a<(int) params->list.list_len;a++) {
 	add_variable(params->list.list_val[a],module,lineno,"PARAM",NULL);
 }
 }
@@ -4777,10 +4777,10 @@ FILE *f;
 b=buff;
 strcpy(b,expand_env_vars_in_cmdline(s,0));
 if (b[0]=='(') {
-	b++;
-	b[strlen(b)-1]=0;
+	memmove(buff,buff+1,strlen(buff));	/* drop the brackets in place */
+	buff[strlen(buff)-1]=0;
 }
-sprintf(buff,"%s.out",b);
+strcat(buff,".out");
 printf("Looking for form : %s\n",buff);
 f=(FILE *) A4GL_open_file_dbpath (buff);
 if (f==0) {

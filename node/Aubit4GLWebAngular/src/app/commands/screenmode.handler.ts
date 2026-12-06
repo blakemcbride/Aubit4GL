@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * SCREENMODE Command Handler
@@ -32,7 +33,7 @@ export class ScreenmodeHandler implements CommandHandler {
   async handle(app: Application, command: Command): Promise<void> {
     const mode = (command.attributes?.['mode'] || command.attributes?.['MODE'] || 'NORMAL').toUpperCase();
 
-    console.log('[ScreenmodeHandler] Setting screen mode:', mode);
+    log.debug('[ScreenmodeHandler] Setting screen mode:', mode);
 
     // Get the main application container
     const appContainer = document.getElementById('app-container') || document.body;
@@ -63,7 +64,7 @@ export class ScreenmodeHandler implements CommandHandler {
     // Store current mode in app state
     (app as any).currentScreenMode = mode;
 
-    console.log('[ScreenmodeHandler] Screen mode set to:', mode);
+    log.debug('[ScreenmodeHandler] Screen mode set to:', mode);
   }
 
   private setFullscreenMode(app: Application, container: Element): void {

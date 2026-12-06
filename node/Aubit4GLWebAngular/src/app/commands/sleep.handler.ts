@@ -1,6 +1,7 @@
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
+import { log } from '../shared/utils/log';
 
 /**
  * SLEEP Command Handler
@@ -16,11 +17,11 @@ export class SleepHandler implements CommandHandler {
 
   async handle(app: Application, command: Command): Promise<void> {
     const pauseMs = (parseInt(command.attributes?.['pause'] || '0') * 1000);
-    console.log('SLEEP command received:', { pause: pauseMs / 1000 });
+    log.debug('SLEEP command received:', { pause: pauseMs / 1000 });
     
     return new Promise((resolve) => {
       setTimeout(() => {
-        console.log('Sleep completed');
+        log.debug('Sleep completed');
         resolve();
       }, pauseMs);
     });

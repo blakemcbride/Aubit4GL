@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * SETMENU Command Handler
@@ -39,7 +40,7 @@ export class SetMenuHandler implements CommandHandler {
     const text = command.attributes?.['text'] || command.attributes?.['TEXT'];
     const description = command.attributes?.['description'] || command.attributes?.['DESCRIPTION'];
 
-    console.log('[SetMenuHandler] SETMENU command received:', {
+    log.debug('[SetMenuHandler] SETMENU command received:', {
       context,
       id,
       text,
@@ -54,7 +55,7 @@ export class SetMenuHandler implements CommandHandler {
       description
     };
 
-    console.log('[SetMenuHandler] Current menu set');
+    log.debug('[SetMenuHandler] Current menu set');
   }
 
   getCurrentMenu(): any {

@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * NEXTOPTION Command Handler
@@ -32,10 +33,10 @@ export class NextOptionHandler implements CommandHandler {
       command.attributes?.['OPTION'] ?? command.attributes?.['option'];
     if (!option) return;
 
-    console.log('[NextOptionHandler] highlight option:', option);
+    log.debug('[NextOptionHandler] highlight option:', option);
 
     // record for the menu re-show (the common case)
-    (app as any)._pendingMenuHighlight = option;
+    app._pendingMenuHighlight = option;
 
     // apply immediately if a menu is currently visible
     this.applicationService?.setMenuHighlight(app, option);

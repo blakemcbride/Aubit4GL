@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command, TriggeredPacket } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * NEXTFIELD Command Handler
@@ -32,7 +33,7 @@ export class NextFieldHandler implements CommandHandler {
   }
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[NextFieldHandler] Handling NEXTFIELD command:', command);
+    log.debug('[NextFieldHandler] Handling NEXTFIELD command:', command);
 
     const contextId = command.attributes?.['CONTEXT'] || 
                       command.attributes?.['context'] ||
@@ -43,7 +44,7 @@ export class NextFieldHandler implements CommandHandler {
                       command['field'] ||
                       'CURRENT';
 
-    console.log('[NextFieldHandler] Moving to field:', fieldName, 'Context:', contextId);
+    log.debug('[NextFieldHandler] Moving to field:', fieldName, 'Context:', contextId);
 
     // Get context
     const context = app.contexts.get(`C${contextId}`);
@@ -57,7 +58,7 @@ export class NextFieldHandler implements CommandHandler {
     // Handle CURRENT keyword - move to last focused field
     if (fieldName === 'CURRENT' || fieldName === 'current') {
       targetField = app.lastFocusField || context.fields[0];
-      console.log('[NextFieldHandler] Using CURRENT field:', targetField);
+      log.debug('[NextFieldHandler] Using CURRENT field:', targetField);
     }
 
     // Find the field element by name
@@ -69,7 +70,7 @@ export class NextFieldHandler implements CommandHandler {
     }
 
     // Move focus to the field
-    console.log('[NextFieldHandler] Moving focus to field:', targetField);
+    log.debug('[NextFieldHandler] Moving focus to field:', targetField);
     this.focusField(fieldElement);
 
     // Update app state

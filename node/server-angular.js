@@ -52,13 +52,14 @@ const { Server } = require('socket.io');
 const path = require('path');
 const fs = require('fs');
 const { spawn, execSync } = require('child_process');
+const crypto = require('crypto');
 const xmljs = require('xml-js');
 
 // Configuration
 const PORT = process.env.PORT || 8080;
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const AUBITDIR = process.env.AUBITDIR || path.resolve(__dirname, '../../');
-const CALLBACK_PORT = 1234; // TCP port for 4GL program callbacks
+const CALLBACK_PORT = parseInt(process.env.CALLBACK_PORT || '1234', 10); // TCP port for 4GL program callbacks
 
 console.log('========================================');
 console.log('Aubit 4GL Angular Web Server');
@@ -84,6 +85,26 @@ const io = new Server(server, {
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Security headers. 'unsafe-eval' is deliberate: ui.extjs.executejavascript runs
+// code supplied by the (trusted) 4GL program. Google Fonts are used by index.html.
+app.use((req, res, next) => {
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-eval'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob:",
+    "connect-src 'self' ws: wss:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'"
+  ].join('; '));
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  next();
+});
 
 // Logging middleware
 app.use((req, res, next) => {
@@ -199,8 +220,70 @@ function authenticatePAM(username, password) {
  * POST /auth/login
  * Authenticate user using PAM (matches ExtJS implementation)
  */
+// One-time start tokens issued by /auth/login and consumed by 'startProgram'.
+// The username/program bound to a token come from the authenticated login,
+// never from the socket client.
+const START_TOKEN_TTL_MS = 60 * 1000;
+const startTokens = new Map(); // token -> { username, program, expires }
+
+function issueStartToken(username, program) {
+  const token = crypto.randomBytes(32).toString('hex');
+  startTokens.set(token, { username, program, expires: Date.now() + START_TOKEN_TTL_MS });
+  return token;
+}
+
+function consumeStartToken(token) {
+  if (typeof token !== 'string') return null;
+  const entry = startTokens.get(token);
+  if (!entry) return null;
+  startTokens.delete(token); // single use
+  return entry.expires >= Date.now() ? entry : null;
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [t, e] of startTokens) if (e.expires < now) startTokens.delete(t);
+}, START_TOKEN_TTL_MS).unref();
+
+// The 'aubit4gl' dev user logs in with any password. Allowed outside production
+// only, unless explicitly enabled with ALLOW_DEV_LOGIN=1.
+const DEV_LOGIN_ENABLED = process.env.ALLOW_DEV_LOGIN === '1' ||
+  (NODE_ENV !== 'production' && process.env.ALLOW_DEV_LOGIN !== '0');
+if (DEV_LOGIN_ENABLED) {
+  console.warn('[AUTH] WARNING: dev login bypass for user "aubit4gl" is ENABLED');
+}
+
+// Failed-login throttle: max LOGIN_MAX_FAILS failures per client IP per window.
+const LOGIN_WINDOW_MS = 5 * 60 * 1000;
+const LOGIN_MAX_FAILS = parseInt(process.env.LOGIN_MAX_FAILS || '10', 10);
+const loginFails = new Map(); // ip -> { count, resetAt }
+
+function loginThrottled(ip) {
+  const e = loginFails.get(ip);
+  if (!e) return false;
+  if (e.resetAt < Date.now()) { loginFails.delete(ip); return false; }
+  return e.count >= LOGIN_MAX_FAILS;
+}
+
+function noteLoginFailure(ip) {
+  const e = loginFails.get(ip);
+  if (!e || e.resetAt < Date.now()) loginFails.set(ip, { count: 1, resetAt: Date.now() + LOGIN_WINDOW_MS });
+  else e.count++;
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, e] of loginFails) if (e.resetAt < now) loginFails.delete(ip);
+}, LOGIN_WINDOW_MS).unref();
+
 app.post('/auth/login', async (req, res) => {
   const { username, password, program } = req.body;
+  const clientIp = req.ip;
+
+  if (loginThrottled(clientIp)) {
+    console.warn('[AUTH] Login throttled for', clientIp);
+    return res.status(429).json({ success: false, error: 'Too many failed logins; try again later' });
+  }
   
   console.log(`[AUTH] Login attempt: user=${username}, program=${program}`);
   
@@ -215,7 +298,7 @@ app.post('/auth/login', async (req, res) => {
     // Step 1: Authenticate with PAM
     console.log('[AUTH] Authenticating user:', username);
     let authenticated = false;
-    if (username === 'aubit4gl') {
+    if (DEV_LOGIN_ENABLED && username === 'aubit4gl') {
         console.log('[AUTH] Bypassing PAM for aubit4gl user (DEV/TEST MODE)');
         authenticated = true;
     } else {
@@ -224,6 +307,7 @@ app.post('/auth/login', async (req, res) => {
     
     if (!authenticated) {
       console.error('[AUTH] PAM authentication failed for user:', username);
+      noteLoginFailure(clientIp);
       return res.status(401).json({
         success: false,
         error: 'Authentication failed: Invalid username or password'
@@ -253,6 +337,7 @@ app.post('/auth/login', async (req, res) => {
     res.json({
       success: true,
       sessionId: `session-${Date.now()}`,
+      startToken: issueStartToken(username, program),
       username: username,
       program: program
     });
@@ -741,12 +826,8 @@ const callbackServer = net.createServer((tcpSocket) => {
             if (connectionIsJSON) {
               child.isJSONMode = true;
             }
-            if (child.associatedWebSocket) {
-              console.log('[TCP] Sending envelope to WebSocket:', connGuid);
-              child.associatedWebSocket.emit('command', envelope);
-            } else {
-              console.error('[TCP] No WebSocket found for:', connGuid);
-            }
+            console.log('[TCP] Sending envelope to WebSocket:', connGuid);
+            sendToClient(child, envelope);
           } else {
             console.error('[TCP] No child process found for:', connGuid);
           }
@@ -881,6 +962,50 @@ callbackServer.on('error', (err) => {
 // Track active 4GL program processes (legacy - kept for compatibility)
 const activeProcesses = new Map(); // socket.id → { process, execGuid, connGuid }
 
+// Session resume: when the browser's socket drops (network blip, laptop sleep) the
+// 4GL program is kept alive for RESUME_GRACE_MS and its output buffered, so the
+// client can re-attach with its resumeToken. An explicit logout/close kills at once.
+const RESUME_GRACE_MS = parseInt(process.env.RESUME_GRACE_MS || '60000', 10);
+const MAX_BUFFERED_ENVELOPES = 500;
+const detachedSessions = new Map(); // resumeToken → processInfo
+
+/**
+ * Deliver a command envelope to the browser, or buffer it while detached.
+ */
+function sendToClient(child, envelope) {
+  const ws = child.associatedWebSocket;
+  if (ws && ws.connected) {
+    ws.emit('command', envelope);
+    return;
+  }
+  child.pendingEnvelopes = child.pendingEnvelopes || [];
+  if (child.pendingEnvelopes.length < MAX_BUFFERED_ENVELOPES) {
+    child.pendingEnvelopes.push(envelope);
+  } else {
+    console.error('[SESSION] Buffer full while detached; dropping envelope');
+  }
+}
+
+/**
+ * Kill the program started via setuid_runner. The runner is spawned detached, so it
+ * leads its own process group; killing only the runner would orphan the 4GL program.
+ */
+function killProgram(processInfo) {
+  const pid = processInfo.process.pid;
+  try {
+    process.kill(-pid, 'SIGTERM');
+  } catch (e) {
+    try { processInfo.process.kill(); } catch (e2) { /* already gone */ }
+  }
+}
+
+function endSession(processInfo, reason) {
+  console.log(`[SESSION] Ending session PID=${processInfo.process.pid}: ${reason}`);
+  if (processInfo.graceTimer) clearTimeout(processInfo.graceTimer);
+  if (processInfo.resumeToken) detachedSessions.delete(processInfo.resumeToken);
+  killProgram(processInfo);
+}
+
 io.on('connection', (socket) => {
   console.log(`[SOCKET] Client connected: ${socket.id}`);
   
@@ -894,6 +1019,7 @@ io.on('connection', (socket) => {
     const processInfo = activeProcesses.get(socket.id);
     if (!processInfo) {
       console.error('[SOCKET] No active process for this socket');
+      socket.emit('error', { message: 'No program is running on this connection', code: 'NO_PROGRAM' });
       return;
     }
     
@@ -903,6 +1029,7 @@ io.on('connection', (socket) => {
       
       if (!child || !child.associatedProgramSocket) {
         console.error('[SOCKET] No TCP connection to 4GL program');
+        socket.emit('error', { message: 'Lost connection to the 4GL program', code: 'PROGRAM_DISCONNECTED' });
         return;
       }
       
@@ -927,7 +1054,18 @@ io.on('connection', (socket) => {
    * Spawns a 4GL program as a child process
    */
   socket.on('startProgram', async (data) => {
-    const { program, username } = data;
+    // Identity comes from the token issued by /auth/login, not from the client
+    const grant = consumeStartToken(data && data.token);
+    if (!grant) {
+      console.error('[SOCKET] startProgram rejected: missing, invalid or expired token');
+      socket.emit('error', { message: 'Not authorized to start program' });
+      return;
+    }
+    if (activeProcesses.has(socket.id)) {
+      socket.emit('error', { message: 'A program is already running on this connection' });
+      return;
+    }
+    const { program, username } = grant;
     
     console.log(`[SOCKET] Starting program: ${program} for user: ${username}`);
     
@@ -935,6 +1073,7 @@ io.on('connection', (socket) => {
       // Spawn 4GL program
       const processInfo = await spawnProgram(socket, program, username);
       activeProcesses.set(socket.id, processInfo);
+      socket.emit('session', { resumeToken: processInfo.resumeToken, graceMs: RESUME_GRACE_MS });
       
       console.log(`[SOCKET] Program started successfully: PID=${processInfo.process.pid}`);
       
@@ -947,16 +1086,60 @@ io.on('connection', (socket) => {
   /**
    * Handle disconnection
    */
-  socket.on('disconnect', () => {
-    console.log(`[SOCKET] Client disconnected: ${socket.id}`);
+  socket.on('disconnect', (reason) => {
+    console.log(`[SOCKET] Client disconnected: ${socket.id} (${reason})`);
     
-    // Kill associated 4GL program
     const processInfo = activeProcesses.get(socket.id);
-    if (processInfo) {
-      console.log(`[SOCKET] Terminating process PID=${processInfo.process.pid}`);
-      processInfo.process.kill();
-      activeProcesses.delete(socket.id);
+    if (!processInfo) return;
+    activeProcesses.delete(socket.id);
+
+    const child = childProcesses[processInfo.connGuid];
+    if (child) child.associatedWebSocket = null;
+
+    // Deliberate close (logout) kills at once; a dropped transport gets a grace period
+    if (reason === 'client namespace disconnect' || RESUME_GRACE_MS <= 0 || !child) {
+      endSession(processInfo, `client left (${reason})`);
+      return;
     }
+    console.log(`[SESSION] Detached PID=${processInfo.process.pid}; resumable for ${RESUME_GRACE_MS}ms`);
+    detachedSessions.set(processInfo.resumeToken, processInfo);
+    processInfo.graceTimer = setTimeout(
+      () => endSession(processInfo, 'resume grace period expired'), RESUME_GRACE_MS);
+  });
+
+  /**
+   * Browser tab is closing: end the program now instead of holding it for resume
+   */
+  socket.on('endSession', () => {
+    const processInfo = activeProcesses.get(socket.id);
+    if (!processInfo) return;
+    activeProcesses.delete(socket.id);
+    const child = childProcesses[processInfo.connGuid];
+    if (child) child.associatedWebSocket = null;
+    endSession(processInfo, 'client closed the page');
+  });
+
+  /**
+   * Client lost its socket and reconnected: re-attach to the still-running program
+   */
+  socket.on('resumeProgram', (data) => {
+    const token = data && data.resumeToken;
+    const processInfo = typeof token === 'string' ? detachedSessions.get(token) : null;
+    const child = processInfo && childProcesses[processInfo.connGuid];
+    if (!processInfo || !child) {
+      console.warn('[SESSION] resumeProgram rejected: unknown or expired session');
+      socket.emit('error', { message: 'Session expired - the program has ended', code: 'RESUME_FAILED' });
+      return;
+    }
+    if (processInfo.graceTimer) { clearTimeout(processInfo.graceTimer); processInfo.graceTimer = null; }
+    detachedSessions.delete(token);
+    child.associatedWebSocket = socket;
+    activeProcesses.set(socket.id, processInfo);
+    console.log(`[SESSION] Resumed PID=${processInfo.process.pid} on ${socket.id}; flushing ${(child.pendingEnvelopes || []).length} envelopes`);
+    socket.emit('session', { resumeToken: token, graceMs: RESUME_GRACE_MS, resumed: true });
+    const pending = child.pendingEnvelopes || [];
+    child.pendingEnvelopes = [];
+    pending.forEach(env => socket.emit('command', env));
   });
 });
 
@@ -993,8 +1176,9 @@ async function spawnProgram(socket, programName, username) {
 
     // Environment from runProgram.sh
     env.A4GL_UI = 'JSON';
-    env.INFORMIXDIR = '/home/informix';
-    env.INFORMIXSERVER = 'ol_informix1210';
+    // from the server's own environment; the defaults are the development server's
+    env.INFORMIXDIR = process.env.INFORMIXDIR || '/home/informix';
+    env.INFORMIXSERVER = process.env.INFORMIXSERVER || 'ol_informix1210';
     env.LD_LIBRARY_PATH = (env.LD_LIBRARY_PATH || '') + ':' + 
                           path.join(AUBITDIR, 'lib') + ':' + 
                           path.join(env.INFORMIXDIR, 'lib') + ':' + 
@@ -1022,7 +1206,7 @@ async function spawnProgram(socket, programName, username) {
     }
     
     // Store in childProcesses map (for TCP callback server)
-    childProcesses[connGuid] = {
+    const childRecord = childProcesses[connGuid] = {
       process: childProcess,
       associatedWebSocket: socket,
       associatedProgramSocket: null,
@@ -1035,6 +1219,8 @@ async function spawnProgram(socket, programName, username) {
     console.log(`[SPAWN] Child process created: PID=${childProcess.pid}`);
     
     const processInfo = {
+      resumeToken: crypto.randomBytes(32).toString('hex'),
+      graceTimer: null,
       process: childProcess,
       execGuid: execGuid,
       connGuid: connGuid,
@@ -1042,14 +1228,33 @@ async function spawnProgram(socket, programName, username) {
       username: username
     };
     
-    // Handle stdout - ONLY for RUN command output (Linux commands executed from 4GL)
-    // NOT for UI commands - those come via TCP socket on port 1234
+    // Handle stdout: text the program writes to the process's stdout - REPORT output
+    // going to the screen, RUN command output. UI commands do NOT come this way (they
+    // use the TCP socket on :1234). Relay it as DISPLAY lines so the browser's Output
+    // panel shows it; it is also logged server-side.
+    let stdoutPartial = '';
+    const flushStdout = (text) => {
+      if (!text.length) return;
+      sendToClient(childRecord, {
+        ID: `stdout-${Date.now()}`,
+        PID: childProcess.pid,
+        EXECUID: childRecord.currentExecutionGuid || execGuid,
+        CONNUID: connGuid,
+        commands: text.split('\n').map(line => ({ type: 'DISPLAY', Data: line }))
+      });
+    };
     childProcess.stdout.on('data', (data) => {
       const output = data.toString();
       console.log(`[4GL STDOUT] ${output}`);
-      // TODO: Relay RUN command output to client as console/terminal widget
-      // Example: RUN "ls -la" output should appear in browser console
+      // relay whole lines now, keep a trailing partial line for the next chunk
+      stdoutPartial += output;
+      const nl = stdoutPartial.lastIndexOf('\n');
+      if (nl >= 0) {
+        flushStdout(stdoutPartial.substring(0, nl));
+        stdoutPartial = stdoutPartial.substring(nl + 1);
+      }
     });
+    childProcess.stdout.on('end', () => { flushStdout(stdoutPartial); stdoutPartial = ''; });
     
     // Handle stderr - errors and debug output from 4GL program
     childProcess.stderr.on('data', (data) => {
@@ -1065,11 +1270,18 @@ async function spawnProgram(socket, programName, username) {
       // Cleanup childProcesses
       delete childProcesses[connGuid];
       
-      // Notify client
-      socket.emit('command', {
+      // Notify client (buffered if it is currently detached)
+      if (processInfo.graceTimer) clearTimeout(processInfo.graceTimer);
+      if (processInfo.resumeToken) {
+        // keep the session resumable so a reconnecting client still sees the CLOSE
+        setTimeout(() => detachedSessions.delete(processInfo.resumeToken), RESUME_GRACE_MS).unref();
+      }
+      // Use the execution GUID the program itself announced (its envelopes carry that);
+      // the spawn-time one differs and made the client invent a second, ghost Application.
+      sendToClient(childRecord, {
         ID: Date.now(),
         PID: childProcess.pid,
-        EXECUID: execGuid,
+        EXECUID: childRecord.currentExecutionGuid || execGuid,
         CONNUID: connGuid,
         commands: [{ type: 'CLOSE', attributes: {} }]
       });
@@ -1354,7 +1566,10 @@ process.on('SIGTERM', () => {
   // Kill all active processes
   for (const [socketId, processInfo] of activeProcesses.entries()) {
     console.log(`[SERVER] Terminating process PID=${processInfo.process.pid}`);
-    processInfo.process.kill();
+    killProgram(processInfo);
+  }
+  for (const processInfo of detachedSessions.values()) {
+    killProgram(processInfo);
   }
   
   server.close(() => {
@@ -1365,5 +1580,8 @@ process.on('SIGTERM', () => {
 
 process.on('SIGINT', () => {
   console.log('\n[SERVER] SIGINT received, shutting down...');
+  // Same cleanup as SIGTERM: don't leave 4GL programs running (and holding DB locks)
+  for (const processInfo of activeProcesses.values()) killProgram(processInfo);
+  for (const processInfo of detachedSessions.values()) killProgram(processInfo);
   process.exit(0);
 });

@@ -2,6 +2,8 @@ import { Command, Application } from '../shared/models';
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * CLOSE Command Handler
@@ -15,9 +17,11 @@ import { SocketService } from '../core/socket.service';
  */
 export class CloseHandler implements CommandHandler {
   private socketService?: SocketService;
+  private applicationService?: ApplicationService;
 
   init(injector: Injector): void {
     try {
+      this.applicationService = injector.get(ApplicationService as any) as ApplicationService;
       this.socketService = injector.get(SocketService as any) as SocketService;
     } catch (e) {
       console.warn('[CloseHandler] SocketService not available via injector:', e);
@@ -25,13 +29,16 @@ export class CloseHandler implements CommandHandler {
   }
   
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('[CloseHandler] Handling CLOSE command - program terminating');
+    log.debug('[CloseHandler] Handling CLOSE command - program terminating');
     
     // Close all windows for this application
     for (const windowName of Array.from(app.windows.keys())) {
       app.windows.delete(windowName);
     }
     
+    app.windowStack = [];
+    this.applicationService?.notifyWindowsChanged();
+
     // Clear forms
     app.forms.clear();
     
@@ -43,6 +50,6 @@ export class CloseHandler implements CommandHandler {
     // 2. Remove the application from the application service
     // 3. If this is the last application, redirect to login or show home screen
     
-    console.log('[CloseHandler] Application cleanup complete');
+    log.debug('[CloseHandler] Application cleanup complete');
   }
 }

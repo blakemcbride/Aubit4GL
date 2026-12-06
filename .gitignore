@@ -189,6 +189,13 @@ debug.out
 /dotnet/**/bin/
 /dotnet/**/obj/
 node_modules/
+/node/Aubit4GLWebAngular/dist/
+/node/Aubit4GLWebAngular/.angular/
+# node/tools/rebuild-progs.sh: the programs and forms are all 4GL and .per
+/node/baseProgs/**/*.c
+/node/baseProgs/**/*.err
+/node/baseProgs/**/*.json
+!/node/baseProgs/applications.json
 
 # Pre-generated sources and libraries kept in the repo (hosts without bison/flex, old cygwin builds)
 !/tools/no_yacc/**

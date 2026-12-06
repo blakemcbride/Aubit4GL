@@ -22,11 +22,11 @@
 #include "uilib/xml/attr.h"
 
 
-#ifdef htons
-#undef htons
-#endif
-#ifdef htonl
-#undef htonl
+/* Do not #undef htons/htonl: on macOS they exist only as macros, so undefining
+   them leaves no declaration at all (fatal with GCC 14+).  arpa/inet.h provides
+   whichever form the platform has. */
+#if !defined(WIN32) && !defined(_WIN32) && !defined(MSVC)
+#include <arpa/inet.h>
 #endif
 
 #ifdef __hpux__

@@ -406,10 +406,16 @@ A4GL_MAP4GL COMPILE Generate a map file
 	These can then be loaded up and used for further analysis and reporting
 A4GL_MARK_SCOPE COMPILE Prefix variables with indicators of scope
 =YES|NO
-	This option make the variables within a compiled module use 'G', 'M', and 'L' prefixes
-	to indicate where they are defined.
-	For module level variables - the variable will also be prefixed with the module name
-	This should ensure that the variable names are always unique at any scope.
+	This option makes the variables within a compiled module use 'G_', 'M_' and 'L_'
+	prefixes in the generated code to indicate where they are defined, so a 4GL
+	variable cannot clash with a C name of the same name (eg. dup, read or close).
+	System variables (status, sqlca, int_flag...) keep their names.
+	CODE blocks can still use the 4GL names - they are aliased for the block.
+	C code outside the module must use the prefixed name of a GLOBALS variable.
+A4GL_MARK_SCOPE_MODULE COMPILE As MARK_SCOPE, plus the module name for module vars
+=YES|NO
+	As A4GL_MARK_SCOPE, but module level variables are also prefixed with the
+	module name (M_<module>_<variable>).
 A4GL_MONEY_AS_DECIMAL COMPILE/ESQL Treat MONEY type as DECIMAL when compiling to POSTGRES EC LEXTYPE
 =YES|NO
 	Because PG EC compiler (ecpg) does not know about MONEY type. Without it,

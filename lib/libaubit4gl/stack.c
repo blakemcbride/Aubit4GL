@@ -297,8 +297,6 @@ int dif_pop_bind_smfloat (struct bound_list *list);
 int dif_pop_bind_dec (struct bound_list *list);
 int dif_pop_bind_money (struct bound_list *list);
 void A4GL_set_escape (char *s);
-int aclfgl_aclfgl_byte_as_str (int n);
-int aclfgl_aclfgl_text_as_str (int n);
 
 /*
 =====================================================================
@@ -387,7 +385,7 @@ A4GL_pop_int8 (void)
   int8 b = 0;
   A4GL_pop_param (&b, DTYPE_INT8, 0);
 #ifdef DEBUG
-  A4GL_debug ("POPPED = %ld\n", b);
+  A4GL_debug ("POPPED = %lld\n", (long long) b);
 #endif
   return b;
 }
@@ -443,7 +441,7 @@ A4GL_push_int8 (int8 a)
   memcpy (ptr, &a, sizeof (a));
 
 #ifdef DEBUG
-  A4GL_debug ("%ld %ld\n", *(int8 *) ptr, a);
+  A4GL_debug ("%lld %lld\n", (long long) *(int8 *) ptr, (long long) a);
 #endif
   A4GL_push_param (ptr, DTYPE_INT8 + DTYPE_MALLOCED);
   return 1;

@@ -1,6 +1,7 @@
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
+import { log } from '../shared/utils/log';
 
 /**
  * FILE Command Handler
@@ -12,7 +13,7 @@ export class FileHandler implements CommandHandler {
   init(injector: Injector): void {}
 
   async handle(app: Application, command: Command): Promise<void> {
-    console.log('FILE command received:', {
+    log.debug('FILE command received:', {
       name: command.attributes?.['name'],
       clientname: command.attributes?.['clientname'],
       data: command.attributes?.['data'] ? `${command.attributes['data'].length} bytes` : 'no data'

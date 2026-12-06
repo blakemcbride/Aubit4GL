@@ -3,6 +3,7 @@ import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
 import { ApplicationService } from '../core/application.service';
+import { log } from '../shared/utils/log';
 
 /**
  * MENU Command Handler
@@ -44,7 +45,7 @@ export class MenuHandler implements CommandHandler {
     const title: string = cmd.TITLE ?? cmd.title ?? 'Menu';
     const envelopeId: string = String(cmd._envelopeID ?? '0');
 
-    console.log('[MenuHandler] Envelope ID:', envelopeId, 'Context:', contextId, 'Title:', title);
+    log.debug('[MenuHandler] Envelope ID:', envelopeId, 'Context:', contextId, 'Title:', title);
 
     if (contextId === '' || contextId === 'undefined') {
       console.error('[MenuHandler] Missing CONTEXT. Command keys:', Object.keys(cmd));
@@ -54,7 +55,7 @@ export class MenuHandler implements CommandHandler {
     // Parse items from MenuCommands (real payload) or fall back to legacy formats
     const menuItems = this.parseMenuCommands(
       cmd.MenuCommands ?? cmd.menuCommands ?? cmd.menucommands, envelopeId);
-    console.log('[MenuHandler] Parsed', menuItems.length, 'visible menu items');
+    log.debug('[MenuHandler] Parsed', menuItems.length, 'visible menu items');
 
     const windowName = app.currentWindow || 'screen';
     const socketService = this.socketService;
@@ -69,7 +70,7 @@ export class MenuHandler implements CommandHandler {
       active: false,
 
       ContextActivate(_d?: any): void {
-        console.log('[MenuContext] ContextActivate C' + contextId);
+        log.debug('[MenuContext] ContextActivate C' + contextId);
         context.active = true;
         if (applicationService) {
           // Attach click handler via _envelopeID on each item (done in parseMenuCommands)
@@ -116,7 +117,7 @@ export class MenuHandler implements CommandHandler {
 
     if (!app.contexts) app.contexts = new Map();
     app.contexts.set('C' + contextId, context as any);
-    console.log('[MenuHandler] Context registered: C' + contextId);
+    log.debug('[MenuHandler] Context registered: C' + contextId);
   }
 
   /**

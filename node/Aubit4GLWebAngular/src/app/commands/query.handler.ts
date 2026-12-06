@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * QUERY Command Handler
@@ -42,7 +43,7 @@ export class QueryHandler implements CommandHandler {
     const pos = command.attributes?.['pos'] || command.attributes?.['POS'] || { x: 0, y: 0 };
     const icon = command.attributes?.['icon'] || command.attributes?.['ICON'] || 'info';
 
-    console.log('[QueryHandler] QUERY command received:', {
+    log.debug('[QueryHandler] QUERY command received:', {
       title,
       text,
       options,
@@ -148,7 +149,7 @@ export class QueryHandler implements CommandHandler {
       };
 
       optionDiv.onclick = () => {
-        console.log('[QueryHandler] Option selected:', option);
+        log.debug('[QueryHandler] Option selected:', option);
         closeDialog();
         this.sendResponse(app, {
           ID: 'QUERY_' + idx,
@@ -192,7 +193,7 @@ export class QueryHandler implements CommandHandler {
     dialogDiv.appendChild(buttonBar);
     document.body.appendChild(dialogDiv);
 
-    console.log('[QueryHandler] Query dialog displayed');
+    log.debug('[QueryHandler] Query dialog displayed');
   }
 
   private sendResponse(app: Application, response: any): void {

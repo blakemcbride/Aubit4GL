@@ -13,7 +13,6 @@ define mv_prefix char(64)
 DEFINE gv_filter_out_table_prefix char (16)
 code
 // 2024-01-31 CDL - Fixed error: implicit declaration of function
-int A4GL_init_session (char *sessname, char *dsn, char *usr, char *pwd);
 FILE *fout=0;
 endcode
 
@@ -57,6 +56,9 @@ define
 
 			when "-noperms"
 				let mv_perms=0
+
+			when "-json"
+				let mv_mode=3
 
 			when "-t" 
 				let a=a+1
@@ -155,11 +157,17 @@ endcode
 		database lv_dbname
 	end if
 
-	if mv_silent=0 then
+	if mv_silent=0 and mv_mode!=3 then
 		display "ADBSCHEMA (c) 2005-2007 Aubit Computing Ltd"
 	end if
 	if mv_mode=1 and length(lv_output) > 0 then
 		call outstr("ADBSCHEMA (c) 2005-2007 Aubit Computing Ltd")
+	end if
+
+	if mv_mode=3 then
+		# -json: one object {"database":..,"tables":[...]} on stdout (or the output file)
+		let lv_str="{\"database\":\"",json_esc(lv_dbname) clipped,"\",\"tables\":["
+		call outstr(lv_str)
 	end if
 
 	if lv_procname is not null then
@@ -258,6 +266,9 @@ endcode
 			end if
 		end if
 	end if
+	end if
+	if mv_mode=3 then
+		call outstr("]}")
 	end if
 code
 if (fout) {fclose(fout);}
@@ -359,12 +370,13 @@ function usage()
 	display " " 
 	display "adbschema [-sys] [-noperms] [-fileschema] [-t tabname] [-s user] [-p user] "
 	display "          [-U] [-U4GL] [-L] [-L4GL] [-no-owner] [-prefix-idx] [-q]"
-	display "          [-r rolename] [-f procname] -d dbname [-ss] [filename]"
+	display "          [-r rolename] [-f procname] -d dbname [-ss] [-json] [filename]"
 	display "          [-code prefix]"
 	display ""
 	display "   -sys         Process Informix system tables with tabid < 99"
 	display "   -noperms     Do not include any GRANT/REVOKE"
 	display "   -fileschema  Generate a schema suitable for the FILESCHEMA SQL Module"
+	display "   -json        Output tables/views and their columns as JSON (for tools and editors)"
         display "   -U           Generate unload statements"
         display "   -U4GL        Generate a 4GL program with unload statements"
         display "   -L           Generate load statements"

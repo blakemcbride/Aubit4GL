@@ -2,6 +2,9 @@ import { Command, Application } from '../shared/models';
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Injector } from '@angular/core';
 import { ApplicationService } from '../core/application.service';
+import { attrToStyle } from '../shared/utils/attr.utils';
+import { CommandUtils } from '../shared/utils/command.utils';
+import { log } from '../shared/utils/log';
 
 /**
  * MESSAGE Command Handler
@@ -28,9 +31,9 @@ export class MessageHandler implements CommandHandler {
     const data = String(cmd.Data ?? cmd.data ?? command.attributes?.['data'] ?? '');
     const windowName = app.currentWindow;
     if (!windowName) {
-      console.log('[MessageHandler] (no window):', data);
+      log.debug('[MessageHandler] (no window):', data);
       return;
     }
-    this.appService?.setWindowMessage(app, windowName, data);
+    this.appService?.setWindowMessage(app, windowName, data, attrToStyle(CommandUtils.getAttr(command, 'ATTRIBUTE')));
   }
 }

@@ -32,9 +32,10 @@ void A4GL_debug(char *s);
 
 %%
 ";"			{ count(); return(KW_SEMI); }
-"{"			{ count(); return(KW_OBRACE); }
+"{"[^}]*"}"		{ count(); return(KW_OBRACE); }	/* whole brace comment as one token - quotes inside must not be lexed */
+"{"			{ count(); return(KW_OBRACE); }	/* unterminated */
 "}"			{ count(); return(KW_CBRACE); }
-"--"			{ count(); return(KW_MINUS_MINUS); }
+"--"[^\n]*		{ count(); return(KW_MINUS_MINUS); }	/* whole line: an apostrophe in a comment must not start a string literal */
 "explain"		{ count(); return(KW_EXPLAIN); }
 "select"		{ count(); return(KW_SELECT); }
 "update"		{ count(); return(KW_UPDATE); }

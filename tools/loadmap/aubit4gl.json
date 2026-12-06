@@ -1,0 +1,10 @@
+{
+  "programs": {
+    "loadmap": {
+      "main": "loadmap.4gl",
+      "modules": [
+        "loadmap.4gl"
+      ]
+    }
+  }
+}

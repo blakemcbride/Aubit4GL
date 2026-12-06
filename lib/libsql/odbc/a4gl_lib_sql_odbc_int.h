@@ -122,6 +122,10 @@
 
     #ifdef SQLITEODBC
         /* SQLite ODBC driver does not provide ODBC header files */
+        /* The header sets used below predate SQLLEN/SQLULEN entirely. Say so, so
+           that sql.c can supply them without having to guess: SQLLEN is a typedef
+           in every modern set, and a typedef is invisible to #ifndef. */
+        #define A4GL_ODBC_HEADERS_LACK_SQLLEN 1
 		#ifndef FAR
 			#define FAR
 		#endif
@@ -152,6 +156,27 @@
 
 #endif
 
+/* Header sets that predate SQLLEN - the bundled tools/odbctest/incl ones,
+ * reached only by the SQLITEODBC build - declare SQLBindCol's StrLen_or_Ind
+ * parameter as SQLINTEGER *, so our indicator fields have to match.
+ *
+ * This cannot be written as a plain "#ifndef SQLLEN". In every modern header
+ * set SQLLEN is a typedef, which the preprocessor cannot see, so the test is
+ * always true and the define silently turns the real 64 bit type into a 32
+ * bit one everywhere it is included. That is what made every SQLBindCol(),
+ * SQLRowCount() and SQLGetData() call a pointer type mismatch - fatal from
+ * gcc 14 onwards, and before that only a warning, over a driver quietly
+ * handing 4 byte objects to functions that write 8 into them. unixODBC does
+ * define SQLLEN as a macro, but only where it is SQLINTEGER anyway, so the
+ * !defined(SQLLEN) half below still earns its place.
+ *
+ * It lives here rather than in sql.c because the prototypes below use these
+ * types, so every file including this header needs them. */
+#if defined(A4GL_ODBC_HEADERS_LACK_SQLLEN) && !defined(SQLLEN)
+#define SQLLEN SQLINTEGER
+#define SQLULEN SQLUINTEGER
+#endif
+
 #undef min
 #define min(a, b) ((a) < (b) ? (a) : (b))
 #undef max
@@ -168,7 +193,7 @@ int A4GL_free_hstmt (SQLHSTMT *phstmt);
 
 int A4GL_chk_rc_full (SQLRETURN rc, void *hstmt, char *c, int line, char *file);
 int A4GL_set_sqlca (SQLHSTMT hstmt, char *s);
-SQLUINTEGER A4GL_display_size (SQLSMALLINT coltype, SQLUINTEGER collen, SQLCHAR* colname);
+SQLUINTEGER A4GL_display_size (SQLSMALLINT coltype, SQLULEN collen, SQLCHAR* colname);
 void A4GL_init_typeinfo(void);
 char * A4GL_type_id_to_name(int type_id);
 

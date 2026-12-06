@@ -1,6 +1,7 @@
 import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
+import { log } from '../shared/utils/log';
 
 /**
  * SETCURSOR Command Handler
@@ -21,7 +22,7 @@ export class SetcursorHandler implements CommandHandler {
     const row = parseInt(this.getAttr(command, 'ROW') || '0');
     const column = parseInt(this.getAttr(command, 'COLUMN') || '0');
 
-    console.log('[SetcursorHandler] Setting cursor position:', { row, column });
+    log.debug('[SetcursorHandler] Setting cursor position:', { row, column });
 
     // Set cursor position in current window
     // This is a terminal/form position, typically row/column in a form

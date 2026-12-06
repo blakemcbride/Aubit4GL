@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * PROMPT Command Handler
@@ -39,7 +40,7 @@ export class PromptHandler implements CommandHandler {
       return;
     }
 
-    console.log('[PromptHandler] Registering context C' + contextId + ' (will show dialog on ContextActivate)');
+    log.debug('[PromptHandler] Registering context C' + contextId + ' (will show dialog on ContextActivate)');
 
     const socketService = this.socketService;
 
@@ -52,13 +53,13 @@ export class PromptHandler implements CommandHandler {
       active: false,
 
       ContextActivate(_d?: any): void {
-        console.log('[PromptHandler] ContextActivate', contextId);
+        log.debug('[PromptHandler] ContextActivate', contextId);
         context.active = true;
         overlayEl = context._createDialog(text);
       },
 
       ContextDeactivate(): void {
-        console.log('[PromptHandler] ContextDeactivate', contextId);
+        log.debug('[PromptHandler] ContextDeactivate', contextId);
         context.active = false;
         if (overlayEl && overlayEl.parentNode) {
           overlayEl.parentNode.removeChild(overlayEl);
@@ -158,6 +159,6 @@ export class PromptHandler implements CommandHandler {
 
     if (!app.contexts) app.contexts = new Map();
     app.contexts.set('C' + contextId, context as any);
-    console.log('[PromptHandler] Context registered: C' + contextId);
+    log.debug('[PromptHandler] Context registered: C' + contextId);
   }
 }

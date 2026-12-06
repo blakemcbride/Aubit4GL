@@ -2,6 +2,7 @@ import { CommandHandler } from '../core/command-dispatcher.service';
 import { Application, Command } from '../shared/models';
 import { Injector } from '@angular/core';
 import { SocketService } from '../core/socket.service';
+import { log } from '../shared/utils/log';
 
 /**
  * SHOWWINDOW Command Handler
@@ -32,7 +33,7 @@ export class ShowwindowHandler implements CommandHandler {
   async handle(app: Application, command: Command): Promise<void> {
     const windowName = command.attributes?.['window'] || command.attributes?.['WINDOW'];
 
-    console.log('[ShowwindowHandler] Showing window:', windowName);
+    log.debug('[ShowwindowHandler] Showing window:', windowName);
 
     if (!windowName) {
       console.warn('[ShowwindowHandler] No window name specified');
@@ -63,7 +64,7 @@ export class ShowwindowHandler implements CommandHandler {
     // Make this the current window
     app.currentWindow = windowName;
 
-    console.log('[ShowwindowHandler] Window shown:', windowName);
+    log.debug('[ShowwindowHandler] Window shown:', windowName);
   }
 
   private bringWindowToFront(windowElement: HTMLElement): void {

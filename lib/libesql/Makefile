@@ -50,7 +50,7 @@ PGEXTRA=
 
 ifeq "${TARGET_OS}" "darwin"
 SHARED=-bundle
-PGEXTRA=-lpq `pg_config --libs` -L${LIBROOT} -laubit4gl
+PGEXTRA=-lpq `pg_config --libs` $(shell for d in /opt/homebrew/opt/gettext/lib /usr/local/opt/gettext/lib /opt/homebrew/lib /usr/local/lib; do test -d $$d && echo -L$$d; done) -L${LIBROOT} -laubit4gl
 PGLIBS=-L${ECPG_LIBDIR} ${ECPG_LFLAGS} -lecpg -lecpg_compat -lpgtypes 
 else
 PGLIBS=-L${ECPG_LIBDIR} ${ECPG_LFLAGS} -lecpg -lecpg_compat -lpgtypes
