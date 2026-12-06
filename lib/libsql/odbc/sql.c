@@ -1214,6 +1214,30 @@ A4GLSQLLIB_A4GLSQL_prepare_select_internal (void *vibind, int ni,
 
 
 /**
+ * True if the call that just failed on hstmt failed only because the driver
+ * does not implement it: IM001 comes from the driver manager, HYC00 from the
+ * driver itself. The diagnostic records are left in place.
+ */
+static int
+odbc_call_not_supported (SQLHSTMT hstmt)
+{
+#if (ODBCVER >= 0x0300)
+  SQLCHAR state[6];
+  SQLINTEGER native;
+  SQLCHAR msg[512];
+  SQLSMALLINT len;
+  SQLRETURN rc;
+
+  rc = SQLGetDiagRec (SQL_HANDLE_STMT, hstmt, 1, state, &native, msg, sizeof (msg), &len);
+  if (rc != SQL_SUCCESS && rc != SQL_SUCCESS_WITH_INFO)
+    return 0;
+  return strcmp ((char *) state, "IM001") == 0 || strcmp ((char *) state, "HYC00") == 0;
+#else
+  return 0;
+#endif
+}
+
+/**
  * Declare a cursor.
  *
  * @param upd_hold Indicate if the cursor is for update or with hold.
@@ -1433,7 +1457,14 @@ int allocated_nsid=0;
     A4GL_trc ("Adding cursor %s", cursname);
 
     rc = SQLSetCursorName (nsid->hstmt, (SQLCHAR*)cursname, SQL_NTS);
-    if (!chk_rc(rc, nsid->hstmt, "SQLSetCursorName"))
+    if (rc == SQL_ERROR && odbc_call_not_supported (nsid->hstmt))
+    {
+	/* Some drivers (SQLite's, for one) cannot name cursors. The name is only
+	   needed for WHERE CURRENT OF, which such a driver cannot do anyway, so
+	   carry on with the driver's own name rather than fail the DECLARE. */
+	A4GL_debug ("Driver cannot name cursors - %s left unnamed", cursname);
+    }
+    else if (!chk_rc(rc, nsid->hstmt, "SQLSetCursorName"))
     {
 	exitwith_sql_odbc_errm ("declare_cursor: Cannot set cursor name (%s)", cursname);
 	cid = 0;
