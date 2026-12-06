@@ -38,7 +38,7 @@ AutopackageTarget: 1.0
 #have dependencyes, but cant be one itself. Specifying Library here also 
 #creates few more files (.meta, .xml) in addition to .package
 Type: Library
-License: @AUBIT_LICENSE@
+License: GPL-2.0-or-later OR LicenseRef-Aubit
 URL: http://aubit4gl.sf.net
 InterfaceVersion: 1.0
 

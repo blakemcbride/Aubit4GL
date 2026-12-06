@@ -1610,7 +1610,7 @@ aubit4gl.lsm:
 	@echo Alternate-site: http://www.falout.com >> ${OUTFILE}
 	@echo Original-site: http://www.aubit.com >> ${OUTFILE}
 	@echo Platforms: POSIX Win32 >> ${OUTFILE}
-	@echo Copying-policy: GNU GPL LGPL >> ${OUTFILE}
+	@echo Copying-policy: GNU GPL version 2 or later, or the Aubit License >> ${OUTFILE}
 	@echo End >> ${OUTFILE}
 	@echo >> ${OUTFILE}
 	@echo >> ${OUTFILE}

@@ -21,7 +21,9 @@ Development:
 
 License:
 
-    GNU and LGNU, see details in files COPYING and LICENSE
+    Your choice of the GNU General Public License, version 2 or (at your
+    option) any later version, in docs/COPYING, or the Aubit License, in
+    docs/LICENSE. Code from other projects bundled here keeps its own license.
 
 Contact:
 

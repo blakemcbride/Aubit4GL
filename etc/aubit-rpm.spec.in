@@ -131,7 +131,7 @@ Summary: @FULLNAME@
 Name: @SHORTNAME@
 Version: @AUBIT_VERSION@.@AUBIT_BUILD@
 Release: 1
-License: @AUBIT_LICENSE@
+License: GPL-2.0-or-later OR LicenseRef-Aubit
 Vendor: @AUBIT_PUBLISHER@
 Packager: Andrej Falout <andrej@falout.org>
 Group: Development/Languages
