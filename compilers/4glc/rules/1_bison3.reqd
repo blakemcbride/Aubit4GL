@@ -2,3 +2,4 @@
 %define api.pure
 %lex-param { yystate} {yyssa} {yyssp}
 %start module
+%expect 658

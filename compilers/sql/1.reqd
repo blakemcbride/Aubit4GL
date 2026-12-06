@@ -140,6 +140,7 @@ int db_used=0;
 %define api.prefix {sqlparse_yy}
 %lex-param {yystate}
 %start sql_statement
+%expect 90
 %union    {
         char    str[8192];
    char *sql_string;

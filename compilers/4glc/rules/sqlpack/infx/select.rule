@@ -352,10 +352,9 @@ op_extend_from_to:
 	| s_curr KW_TO e_curr  { $<str_list>$=new_str_list($<str>1);  add_str_list($<str_list>$,$<str>3);} 
 ;
 
+/* A plain variable or column reaches value_expression_sli unchanged, so it
+   needs no alternative of its own here (one was a reduce/reduce conflict). */
 extend_qual_sli:
-        | var_ident_ibind_sli op_extend_from_to {
-			$<s_select_list_item>$=new_select_list_item_extend($<s_select_list_item>1,$<str_list>2);
-	}
 	| value_expression_sli op_extend_from_to {
 			$<s_select_list_item>$=new_select_list_item_extend($<s_select_list_item>1,$<str_list>2);
 	}

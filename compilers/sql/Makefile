@@ -90,10 +90,9 @@ sql.yacc: 1.reqd 2.reqd 10.reqd ${SQLPACK_IFX_PATH}/update.rule \
 	
 ${Y_TAB_C}: sql.yacc
 ifneq "${YACC}" "no"
-	# 98 shift/reduce and 1 reduce/reduce conflicts (EXTEND(x)), listed in
-	# y.output. %expect cannot be used: LALR grammars may not declare
-	# reduce/reduce conflicts.
-	${YACC} -Wno-conflicts-sr -Wno-conflicts-rr -r itemsets,lookaheads -v -t -d $<
+	# The expected shift/reduce conflicts are counted by %expect in 1.reqd and
+	# listed in y.output; any other conflict fails.
+	${YACC} -r itemsets,lookaheads -v -t -d $<
 else
 	@echo "No yacc (${YACC}) Using ${Y_TAB_C}"
 endif	

@@ -1,3 +1,4 @@
 %name-prefix "a4gl_yy"
 %pure-parser
 %start module
+%expect 658
