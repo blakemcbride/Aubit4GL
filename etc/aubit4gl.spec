@@ -159,7 +159,7 @@ make -C tools/test
 
 
 %files
-%license docs/COPYING
+%license COPYING LICENSE
 %doc docs/CREDITS
 %doc README.txt
 %doc tools/examples

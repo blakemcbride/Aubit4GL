@@ -1198,7 +1198,11 @@ TOBIN		=$(addprefix $(BIN_DIR)/,		$(BIN_FILES))
 #TOLIB		=$(addprefix $(LIB_DIR)/,		$(LIB_FILES))
 TOLIB		=$(LIB_FILES)
 TOPLUGIN	=$(addprefix $(PLUGIN_DIR)/,	$(PLUGIN_FILES))
-TODOCS		=$(addprefix $(DOC_DIR)/,		$(DOC_FILES))
+# The license files are at the top of the source tree, where GitHub looks for
+# them, and are installed with the other documents.
+LICENSE_FILES	=COPYING LICENSE
+TODOCS		=$(addprefix $(DOC_DIR)/,		$(DOC_FILES)) \
+			 $(addprefix $(SOURCE)/,	$(LICENSE_FILES))
 TOTEST_STD  =$(addprefix $(TEST_DIR_STD)/,	$(TEST_STD))
 TOTEST_GUI	=$(addprefix $(TEST_DIR_GUI)/,	$(TEST_GUI))
 TOETC		=$(addprefix $(ETC_DIR)/,		$(ETC_FILES))
@@ -1227,7 +1231,7 @@ FROMBIN		=$(addprefix $(BIN_DEST)/,	$(BIN_FILES)) \
 FROMLIB		=$(addprefix $(LIB_DEST)/,	$(LIB_FILES)) \
 			 $(addprefix $(LIB_DEST)/,	$(LIB_ALLWAYSCLEAN))
 FROMPLUGIN	=$(addprefix $(PLUGIN_DEST)/,$(PLUGIN_FILES))
-FROMDOCS	=$(addprefix $(DOC_DEST)/,	$(DOC_FILES))
+FROMDOCS	=$(addprefix $(DOC_DEST)/,	$(DOC_FILES) $(LICENSE_FILES))
 FROMTEST	=$(addprefix $(TEST_DEST)/,	$(TEST_FILES))
 FROMETC		=$(addprefix $(ETC_DEST)/,	$(ETC_FILES)) \
 			 $(addprefix $(ETC_DEST)/,	$(ETC_FILES_LEGACY)) \

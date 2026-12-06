@@ -230,7 +230,7 @@ For issues or questions:
 
 ## License
 
-Aubit 4GL is licensed under your choice of the GNU General Public License, version 2 or (at your option) any later version (`../docs/COPYING`), or the Aubit License (`../docs/LICENSE`).
+Aubit 4GL is licensed under your choice of the GNU General Public License, version 2 or (at your option) any later version (`../COPYING`), or the Aubit License (`../LICENSE`).
 
 ---
 

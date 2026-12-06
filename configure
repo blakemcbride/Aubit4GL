@@ -10277,8 +10277,8 @@ printf "%s\n" "#define AUBITETC \"$AUBITETC\"" >>confdefs.h
 
 
 
-        ALL_DOC=
-  for aubit_d in COPYING CREDITS LICENSE aubit4gl.ico aubit4gl.png; do
+          ALL_DOC=
+  for aubit_d in CREDITS aubit4gl.ico aubit4gl.png; do
     test -f "$srcdir/docs/$aubit_d" && ALL_DOC="$ALL_DOC $aubit_d"
   done
 

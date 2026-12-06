@@ -307,9 +307,10 @@ AC_DEFUN([AUBIT_SUBST_LISTS], [
 
   dnl ---- File / target lists consumed by root Makefile ----
   dnl These are built up at install time from the tree; keep empty here.
-  dnl Documents installed into <prefix>/docs, likewise an explicit list.
+  dnl Documents installed into <prefix>/docs, likewise an explicit list. The
+  dnl license files are at the top of the tree; incl/Makefile-common.in adds them.
   ALL_DOC=
-  for aubit_d in COPYING CREDITS LICENSE aubit4gl.ico aubit4gl.png; do
+  for aubit_d in CREDITS aubit4gl.ico aubit4gl.png; do
     test -f "$srcdir/docs/$aubit_d" && ALL_DOC="$ALL_DOC $aubit_d"
   done
   AC_SUBST([ALL_DOC])

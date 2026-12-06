@@ -75,9 +75,9 @@ DefaultDirName={pf}\@SHORTNAME@
 DefaultGroupName=@FULLNAME@
 AllowNoIcons=true
 ;Aubit license:
-;LicenseFile=@IS_SOURCE@\docs\LICENSE
+;LicenseFile=@IS_SOURCE@\LICENSE
 ;GPL:
-LicenseFile=@IS_SOURCE@\docs\COPYING
+LicenseFile=@IS_SOURCE@\COPYING
 InfoBeforeFile=@IS_SOURCE@\docs\README-Windows.txt
 ;InfoAfterFile=@IS_SOURCE@\docs\changelog.txt
 ;OutputBaseFilename=@FULLNAME@ @AUBIT_VERSION@.@AUBIT_BUILD@
