@@ -104,6 +104,10 @@ extern "C"
   typedef unsigned short SQLUSMALLINT;
   typedef signed long SQLINTEGER;
   typedef unsigned long SQLUINTEGER;
+/* Aubit addition: these headers predate SQLLEN/SQLULEN, and the length
+ * arguments they declare are SQLINTEGER/SQLUINTEGER (already long here). */
+  typedef SQLINTEGER SQLLEN;
+  typedef SQLUINTEGER SQLULEN;
 #if (ODBCVER >= 0x0300)
   typedef signed char SQLSCHAR;
   typedef unsigned char SQLDATE;

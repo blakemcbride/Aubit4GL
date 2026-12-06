@@ -756,7 +756,7 @@ A4GL_odbc_get_blob_data_int (FILE * blob, HSTMT hstmt, int colno, char **cptr)
   char *ptr = 0;
   long cnt = 0;
   int rc;
-  SDWORD i;
+  SQLLEN i;
 
   A4GL_debug ("In odbc_get_blob_data_int");
 

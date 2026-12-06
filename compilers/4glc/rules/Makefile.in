@@ -60,8 +60,12 @@ generated/kw.h generated/kw.c generated/kw.yh: generated/single_words
 #generated/kw.c: generated/single_words
 #	${SH} bin/convkw
 
-generated/single_words: data/kwords
+generated/single_words: data/kwords | generated
 	${SH} bin/convkw.single
+
+# git does not keep empty directories, so a fresh checkout has no generated/
+generated:
+	mkdir -p generated
 
 
 generated/single_words.rule: generated/single_words
@@ -91,10 +95,10 @@ clean: clean.generated clean.data
 	${RM} y.tab.c *.bak bin/*.bak .\#*
 
 clean.generated:
-	(cd generated; ${RM} *.yacc *.c *.h *.yh *.rule *.output single_words \
+	-(cd generated && ${RM} *.yacc *.c *.h *.yh *.rule *.output single_words \
 	generated/fgl.infx.yacc)
 
 clean.data:
-	(cd data; ${RM} .\#* *.bak .*.bak)
+	(cd data && ${RM} .\#* *.bak .*.bak)
 
 #----------------------------- EOF -------------------------------------

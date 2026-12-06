@@ -224,3 +224,33 @@ plugins produced.
 
 **Full Aubit4GL builds green on Linux x86_64.**
 
+
+### 2026-12-06 — Build fixes for GCC 16 and fresh git checkouts
+
+Host: Fedora, GCC 16.2.1 (C23 by default), autoconf 2.72.
+
+- **C23**: `int (*f)()` now means "no arguments", so calls through such
+  pointers (e.g. `lib/libsql/odbc/sqlite3odbc.c`) failed. `configure.ac`
+  probes for and adds `-std=gnu17` to `AUBIT_BASE_CFLAGS`. `configure`
+  regenerated.
+- **ODBC 64-bit lengths** (GCC 14+ makes incompatible pointer types an
+  error): `lib/libsql/odbc/sql.c` had `#ifndef SQLLEN / #define SQLLEN
+  SQLINTEGER`, but SQLLEN is a typedef, so the guard always fired and every
+  indicator was 4 bytes where unixODBC writes 8. Removed it; widened the
+  variables passed to SQLRowCount/SQLBindCol/SQLBindParameter/SQLGetData/
+  SQLDescribeCol in `sql.c`, `sqlex.c`, `array.c` to SQLLEN/SQLULEN. The old
+  bundled `tools/odbctest/incl/sqltypes.h` (used for the sqlite3 plug-in) now
+  typedefs SQLLEN/SQLULEN itself.
+- **Empty directories**: git does not track them, so a fresh clone lacks
+  `incl/dataio/` and `compilers/4glc/rules/generated/`. The rules that write
+  there now create them. `rules` `clean.generated` used `cd generated; rm
+  *.c *.h *.rule …`, which on a missing directory deleted the tracked grammar
+  sources - now `cd generated && …`.
+- `lib/bin/mkerrors2_alt`: `SOURCES_EC=\`find *.ec\` \`find *.cpc\`` executed
+  the found `.cpc` file as a shell command. Now a single `find`.
+
+Result: from a `git clean -fdx` tree, `./configure && make` completes in
+~40 s with no errors (51 binaries, 51 plug-ins). A 4GL program compiles and
+runs; SQL through `A4GL_SQLTYPE=unixodbc` + SQLite ODBC returns correct row
+counts. Cursors fail there only because the SQLite ODBC driver lacks
+SQLSetCursorName.

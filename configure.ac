@@ -156,6 +156,18 @@ AC_C_BIGENDIAN(
 # still warns is the handful of if/assertion comparisons where the signedness
 # genuinely decides the answer.
 AUBIT_BASE_CFLAGS='-Wall -Wextra -Wno-unused-parameter -Wno-unused-function -Wno-unused-but-set-variable'
+
+# The code base is pre-C23: it declares function pointers as `int (*f)()`
+# and calls them with arguments, which C23 (the default from GCC 15 on)
+# reads as "takes no arguments" and rejects. Pin the dialect to gnu17.
+AC_MSG_CHECKING([whether $CC accepts -std=gnu17])
+aubit_save_CFLAGS=$CFLAGS
+CFLAGS="$CFLAGS -std=gnu17"
+AC_COMPILE_IFELSE([AC_LANG_PROGRAM([], [])],
+  [AC_MSG_RESULT([yes])
+   AUBIT_BASE_CFLAGS="-std=gnu17 $AUBIT_BASE_CFLAGS"],
+  [AC_MSG_RESULT([no])])
+CFLAGS=$aubit_save_CFLAGS
 AC_SUBST([AUBIT_BASE_CFLAGS])
 
 if test "$AUBIT_PIC_FLAG" != ""; then

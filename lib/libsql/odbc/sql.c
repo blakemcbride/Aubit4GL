@@ -97,14 +97,12 @@
 =====================================================================
 */
 
-#ifndef SQLLEN
-/* Header sets that predate SQLLEN - Eg the bundled tools/odbctest/incl ones -
- * declare SQLBindCol's StrLen_or_Ind parameter as SQLINTEGER *, so the
- * indicator fields below have to match that type. Defining it as int made
- * every SQLBindCol() call a type mismatch, and left the driver writing a
- * long into a 4 byte field on any LP64 platform. */
-#define SQLLEN SQLINTEGER
-#endif
+/* Lengths and indicators passed to the ODBC API are SQLLEN / SQLULEN, which
+ * are 8 bytes on LP64 with unixODBC, iODBC and Windows. Every header set this
+ * is built against supplies them - the old bundled tools/odbctest/incl ones
+ * now typedef them too. They are typedefs, not macros, so do not test them
+ * with #ifndef: a "#define SQLLEN SQLINTEGER" fallback here used to fire on
+ * every build and shrink them back to 4 bytes. */
 
 //typedef int SQLRETURN;
 
@@ -301,9 +299,9 @@ int dtime_as_char = 1;
 char scratch[255][255];
 HENV henv = 0;
 HDBC hdbc = 0;         /** The database connection handle */
-static SQLINTEGER outlen[512];
+static SQLLEN outlen[512];
 
-SQLINTEGER nullval = SQL_NULL_DATA;
+SQLLEN nullval = SQL_NULL_DATA;
 
 static struct sql_col_info_data cidata;
 
@@ -491,7 +489,7 @@ void A4GL_clear_sqlca(void);
 int SQL_API A4GL_newSQLSetParam (SQLHSTMT hstmt, SQLUSMALLINT ipar, SQLSMALLINT fCType,
                                  SQLSMALLINT fSqlType, SQLUINTEGER cbColDef,
                                  SQLSMALLINT ibScale, PTR rgbValue,
-                                 SQLINTEGER FAR * pcbValue);
+                                 SQLLEN FAR * pcbValue);
 long A4GL_describecolumn (SQLHSTMT hstmt, int colno, int type);
 
 #ifdef INCLUDEDATASOURCES
@@ -957,7 +955,7 @@ static Bool sid_get_owns_sqlstr(struct s_sid *sid)
 int SQL_API
 A4GL_newSQLSetParam (SQLHSTMT hstmt, SQLUSMALLINT ipar, SQLSMALLINT fCType, SQLSMALLINT fSqlType,
         SQLUINTEGER cbColDef, SQLSMALLINT ibScale, PTR rgbValue,
-        SQLINTEGER FAR * pcbValue)
+        SQLLEN FAR * pcbValue)
 {
     SQLRETURN rc;
 
@@ -967,13 +965,13 @@ A4GL_newSQLSetParam (SQLHSTMT hstmt, SQLUSMALLINT ipar, SQLSMALLINT fCType, SQLS
 
     if (fCType == SQL_C_BINARY)
     {
-        static SQLINTEGER cbval;
+        static SQLLEN cbval;
         A4GL_dbg ("Setting blob data");
         cbval = 0;
         rc = SQLBindParameter (hstmt, ipar, SQL_PARAM_INPUT, SQL_C_BINARY,
                                SQL_LONGVARBINARY, 0, 0, rgbValue, 0, &cbval);
         cbval = SQL_LEN_DATA_AT_EXEC (64000);
-        A4GL_trc ("cbval=%d", cbval);
+        A4GL_trc ("cbval=%ld", (long) cbval);
         return_chk_rc (rc, hstmt, "SQLBindParameter");
     }
 
@@ -1619,7 +1617,7 @@ int A4GLSQLLIB_A4GLSQL_open_cursor_internal (char *s, int ni, void *ibind)
 {
     struct s_cid *cid;
     char *curs;
-    SQLINTEGER rowcount;
+    SQLLEN rowcount;
     int save_ni = -1;
     SQLRETURN rc;
     struct BINDING *save_ibind = 0;
@@ -2678,7 +2676,7 @@ Bool ODBC_exec_stmt (SQLHSTMT *ptr_hstmt,struct s_sid *sid)
     SQLRETURN rc2;
     int fake_tr = 0;
 
-    SQLINTEGER rowcount;
+    SQLLEN rowcount;
 
     A4GL_trc ("In ODBC_exec_stmt %p", *ptr_hstmt);
 
@@ -3068,8 +3066,8 @@ A4GL_ibind_column (int pos, struct BINDING *bind, HSTMT hstmt)
         }
         else
         {
-            SQLINTEGER *sz;
-            sz = A4GL_alloc_associated_mem ((void *)hstmt, sizeof (SQLINTEGER));
+            SQLLEN *sz;
+            sz = A4GL_alloc_associated_mem ((void *)hstmt, sizeof (SQLLEN));
             *sz = size_c;
             A4GL_trc ("Calling setparam2");
             retval = A4GL_newSQLSetParam ((SQLHSTMT) hstmt, pos, conv_4gl_to_c[bind->dtype], conv_4gl_to_c[bind->dtype], size, k, ptr_to_use, sz);
@@ -3478,10 +3476,10 @@ A4GL_describecolumn (SQLHSTMT hstmt, int colno, int type)
     SQLSMALLINT coltype;
     SQLSMALLINT colnamelen;
     SQLSMALLINT nullable;
-    SQLUINTEGER collen;
+    SQLULEN collen;
     SQLSMALLINT scale;
     SQLSMALLINT nresultcols;
-    SQLINTEGER rowcount;
+    SQLLEN rowcount;
     SQLRETURN rc;
 
     if (hstmt == 0)
@@ -3515,7 +3513,7 @@ A4GL_describecolumn (SQLHSTMT hstmt, int colno, int type)
                          &colnamelen, &coltype, &collen, &scale, &nullable);
     chk_rc_retonfail(rc, hstmt, "SQLDescribeCol");
 
-    A4GL_dbg ("SQL DATATYPE : Got colname='%s' coltype=%d collen=%d", colname, coltype, collen);
+    A4GL_dbg ("SQL DATATYPE : Got colname='%s' coltype=%d collen=%lu", colname, coltype, (unsigned long) collen);
     A4GL_dbg ("Returning description field: field code=%d", type);
     switch (type)
     {
@@ -3741,10 +3739,12 @@ static int sql_get_next_column_info(struct sql_col_info_data *ci)
     else //use describe
     {
         SQLSMALLINT cnamelen;
+        SQLULEN prec;   /* bd.prec is 4 bytes - it is also an SQL_C_LONG bind target */
         if (ci->colidx > ci->nColumns)
             return 0;
         rc = SQLDescribeCol(ci->hstmt, ci->colidx, ci->bd.cn, sizeof(ci->bd.cn), &cnamelen,
-                &ci->bd.dt, &ci->bd.prec, &ci->bd.scale, &ci->bd.nullable);
+                &ci->bd.dt, &prec, &ci->bd.scale, &ci->bd.nullable);
+        ci->bd.prec = (SQLUINTEGER) prec;
         chk_rc(rc, ci->hstmt, "SQLDescribeCol");
 
         if (rc == SQL_SUCCESS_WITH_INFO)
@@ -4149,7 +4149,7 @@ A4GL_type_id_to_name(int type_id)
     SQLHSTMT hstmt;
     SQLRETURN rc;
     int i;
-    SQLINTEGER len;
+    SQLLEN len;
     char buf[64];
 
     type_id &= 0xffff;
@@ -4530,9 +4530,9 @@ A4GL_post_fetch_proc_bind (struct BINDING *use_binding, int use_nbind,
 			}
 	}
 
-        A4GL_trc ("a=%d Binding type %d ptr=%p %d", bind_counter,
+        A4GL_trc ("a=%d Binding type %d ptr=%p %ld", bind_counter,
                 use_binding[bind_counter].dtype,
-                use_binding[bind_counter].ptr, outlen[bind_counter + 1]);
+                use_binding[bind_counter].ptr, (long) outlen[bind_counter + 1]);
 
 
         if (use_binding[bind_counter].dtype == DTYPE_CHAR
@@ -4911,8 +4911,8 @@ A4GLSQLLIB_A4GLSQL_unload_data_internal (char *fname, char *delims, void *filter
     SQLSMALLINT colnamelen;
     SQLSMALLINT coltype[5000];
     SQLUSMALLINT colcnt;
-    SQLINTEGER ind;
-    SQLUINTEGER collen;
+    SQLLEN ind;
+    SQLULEN collen;
     SQLSMALLINT scale;
     SQLSMALLINT nullable;
     FILE *fout;
