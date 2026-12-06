@@ -327,7 +327,7 @@ A4GL_pop_bool (void)
   ptr = A4GL_pop_long ();
 
 #ifdef DEBUG
-  A4GL_debug ("pop bool : ptr=%x\n", ptr);
+  A4GL_debug ("pop bool : ptr=%lx\n", ptr);
 #endif
 
   if (A4GL_isnull (DTYPE_INT, (void *) &ptr))
@@ -339,13 +339,13 @@ A4GL_pop_bool (void)
     }
 
 #ifdef DEBUG
-  A4GL_debug ("8 Popping boolean gets %d %x", ptr, ptr);
+  A4GL_debug ("8 Popping boolean gets %ld %lx", ptr, ptr);
 #endif
 
   if (ptr != 0 && ptr != 1)
     {
 #ifdef DEBUG
-      A4GL_debug ("1 SERIOUS PROBLEM ????? ptr=%d", ptr);
+      A4GL_debug ("1 SERIOUS PROBLEM ????? ptr=%ld", ptr);
       A4GL_debug_print_stack ();
 #endif
     }
@@ -387,7 +387,7 @@ A4GL_pop_int8 (void)
   int8 b = 0;
   A4GL_pop_param (&b, DTYPE_INT8, 0);
 #ifdef DEBUG
-  A4GL_debug ("POPPED = %lld\n", b);
+  A4GL_debug ("POPPED = %ld\n", b);
 #endif
   return b;
 }
@@ -443,7 +443,7 @@ A4GL_push_int8 (int8 a)
   memcpy (ptr, &a, sizeof (a));
 
 #ifdef DEBUG
-  A4GL_debug ("%lld %lld\n", *(int8 *) ptr, a);
+  A4GL_debug ("%ld %ld\n", *(int8 *) ptr, a);
 #endif
   A4GL_push_param (ptr, DTYPE_INT8 + DTYPE_MALLOCED);
   return 1;
@@ -1526,11 +1526,11 @@ int r;
 	      int dx;
 	      int sx;
 #ifdef DEBUG
-	      A4GL_debug ("Using a string for the second part : %s op=%d  ", params[params_cnt - 1].ptr, d);
+	      A4GL_debug ("Using a string for the second part : %s op=%d  ", (char *) params[params_cnt - 1].ptr, d);
 #endif
 	      A4GL_whats_in_a_string (params[params_cnt - 1].ptr, &dx, &sx,DTYPE_DTIME);
 #ifdef DEBUG
-	      A4GL_debug ("Using a string for the second part : %s op=%d  ", params[params_cnt - 1].ptr, d);
+	      A4GL_debug ("Using a string for the second part : %s op=%d  ", (char *) params[params_cnt - 1].ptr, d);
 #endif
 
 	    }
@@ -2707,7 +2707,7 @@ A4GL_opboolean (void)
       if (d1 == DTYPE_CHAR && d2 == DTYPE_CHAR)
 	{
 
-	  A4GL_debug ("String Compare (stack): '%s' and '%s'",  params[params_cnt - 1].ptr, params[params_cnt - 2].ptr);
+	  A4GL_debug ("String Compare (stack): '%s' and '%s'",  (char *) params[params_cnt - 1].ptr, (char *) params[params_cnt - 2].ptr);
 
 	  z1 = A4GL_char_pop ();
 	  A4GL_trim_not_nl (z1);
@@ -3806,10 +3806,8 @@ A4GL_isnull (int type, char *buff)
 	    }
 	  return isnull;
 	}
-
-
-
-
+      /* not LOCATEd yet (where == 'N') - A4GL_init_blob marks it NULL */
+      return ptr->isnull == 'Y' ? 1 : 0;
 
     case DTYPE_DTIME:
       i = (struct A4GLSQL_dtime *) buff;
@@ -3865,11 +3863,11 @@ A4GL_isnull (int type, char *buff)
 	i1 = Aint32union.i_long & 0xffffffff;
 
 #ifdef DEBUG
-	A4GL_debug ("i1=%d\n", i1);
+	A4GL_debug ("i1=%ld\n", i1);
 #endif
 	i2 = (*(AInt32 *) buff) & 0xffffffff;
 #ifdef DEBUG
-	A4GL_debug ("i2=%d\n", i2);
+	A4GL_debug ("i2=%ld\n", i2);
 #endif
 	if (i1 == i2)
 	  {
@@ -4656,7 +4654,7 @@ dif_print_bind (struct bound_list *list)
   for (a = 0; a < list->cnt; a++)
     {
 #ifdef DEBUG
-      A4GL_debug ("10 %p(%x) %d %d\n", list->ptr[a].ptr, *((int *) list->ptr[a].ptr), list->ptr[a].dtype, list->ptr[a].size);
+      A4GL_debug ("10 %p(%x) %d %ld\n", list->ptr[a].ptr, *((int *) list->ptr[a].ptr), list->ptr[a].dtype, list->ptr[a].size);
 #endif
     }
 }

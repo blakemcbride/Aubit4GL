@@ -70,6 +70,8 @@ int maxtok=0;
 	//printf("#include \"mk_states_1.h\"\n");
 
 	printf("#define A4GL_NPARSE_STATES %d\n", maxtok);
+	/* exported for dlsym() lookup, so no header declares it */
+	printf("int FGLPARSE_allow_token_state(int yystate,int yytoken);\n");
 	printf("int FGLPARSE_allow_token_state(int yystate,int yytoken) {\n");
 	printf("const short *clist;\n");
 	printf("short ytok;\n");

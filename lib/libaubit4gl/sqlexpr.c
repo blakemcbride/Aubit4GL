@@ -1650,6 +1650,9 @@ get_select_list_item_i (struct s_select *select, struct s_select_list_item *p)
 
 
 	}
+      A4GL_assertion (1, "Unhandled subquery expression type");
+      break;
+
     case E_SLI_QUERY:
       A4GL_assertion (1, "Shouldnt use E_SLI_QUERY here");
       break;

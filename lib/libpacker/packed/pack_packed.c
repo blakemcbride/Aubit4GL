@@ -323,7 +323,7 @@ A4GLPacker_output_long (char *name, long val, int ptr, int isarr)
 {
   int a;
 #ifdef DEBUG
-  A4GL_debug ("Outputing LONG %s - 0x%x (%x)\n", name, val,a4gl_htonl (val));
+  A4GL_debug ("Outputing LONG %s - 0x%lx (%lx)\n", name, val,a4gl_htonl (val));
 #endif
   val = a4gl_htonl (val);
   a = fwrite (&val, 1, sizeof (val), outfile);
@@ -359,7 +359,7 @@ A4GLPacker_output_string (char *name, char *val, int ptr, int isarr)
 	//fflush(stdout);
 	
 #ifdef DEBUG
-  A4GL_debug ("Output string - length first (%d)", strlen (val));
+  A4GL_debug ("Output string - length first (%zu)", strlen (val));
   A4GL_debug ("Output string -  pos=%ld", ftell (outfile));
 #endif
   A4GLPacker_output_long (name, strlen (val), ptr, isarr);
@@ -371,7 +371,7 @@ A4GLPacker_output_string (char *name, char *val, int ptr, int isarr)
   if (strlen (val) == 0)
     a = 1;
 #ifdef DEBUG
-  A4GL_debug ("pos now = %d", ftell (outfile));
+  A4GL_debug ("pos now = %ld", ftell (outfile));
 #endif
 
   //printf("Written\n");fflush(stdout);
@@ -539,7 +539,7 @@ int a;
       long z=0;
       a=A4GLPacker_input_long (name, &z, ptr, isarr);
 #ifdef DEBUG
-	A4GL_debug("Read : %d",  z);
+	A4GL_debug("Read : %ld",  z);
 #endif
 	*val=z;
     }
@@ -570,7 +570,7 @@ A4GLPacker_input_long (char *name, long *val, int ptr, int isarr)
   a = fread (val, 1, sizeof (long), infile);
   //if (ferror(infile)) { printf("ferr too %d\n",errno); }
 #ifdef DEBUG
-  A4GL_debug("LONG Got %s %x %x",name,*val, a4gl_ntohl (*val));
+  A4GL_debug("LONG Got %s %lx %lx",name,*val, a4gl_ntohl (*val));
 #endif
   *val = a4gl_ntohl (*val);
   if (!a) { 
@@ -632,7 +632,7 @@ char *xptr;
   }
   A4GL_assertion(l<0||l>64000,"Dubious length of string") ;
 #ifdef DEBUG
-  A4GL_debug ("Got length as 0x%d", l);
+  A4GL_debug ("Got length as 0x%ld", l);
 #endif
 	xptr=acl_malloc2_With_Context (l+1);	/* Extra 1 for the \0 */
  A4GL_assertion(xptr==0,"Failed to allocate memory");

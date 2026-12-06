@@ -637,7 +637,7 @@ UILIB_A4GL_push_constr (void *vs)
       A4GL_debug ("fprop=%p", fprop);
       if (fprop != 0)
 	{
-	  A4GL_debug ("getting ptr", fprop);
+	  A4GL_debug ("getting ptr %p", fprop);
 	  A4GL_debug ("fprop->colname=%s fprop->datatype=%x", fprop->colname,
 		      (fprop->datatype) & 0xffff);
 

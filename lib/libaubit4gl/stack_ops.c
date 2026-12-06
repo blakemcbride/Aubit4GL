@@ -65,7 +65,7 @@ A4GL_process_stack_op_other (int d)
 #endif
 	  A4GL_get_top_of_stack (a + 1, &d1, &s1, (void *) &ptr1);
 #ifdef DEBUG
-	  A4GL_debug ("Got %p 0x%x %d\n", ptr1, d1, s1);
+	  A4GL_debug ("Got %ld 0x%x %d\n", ptr1, d1, s1);
 #endif
 	  //A4GL_debug (" *ptr1=%d", *(int *) ptr1);
 	  A4GL_push_param ((void *) ptr1, (d1 & DTYPE_MASK) + ENCODE_SIZE (s1));

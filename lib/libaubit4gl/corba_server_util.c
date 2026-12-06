@@ -261,7 +261,7 @@ return strcpy(dest,src);
 
 	  PRINTF ("String overflow detected : %s %d (%d>=%d)", f, l, (int) strlen (src), sd);
 #ifdef DEBUG
-	  A4GL_debug ("String overflow detected : %s %d (%d>=%d)", f, l, strlen (src), sd);
+	  A4GL_debug ("String overflow detected : %s %d (%zu>=%d)", f, l, strlen (src), sd);
 #endif
 	  SPRINTF2 (buff, "String overflow detected @ %s line %d", f, l);
 	  A4GL_assertion (1, buff);
@@ -338,7 +338,7 @@ A4GL_strcat (char *dest, const char *src, char *f, int l, int sd)
 	{
 	  PRINTF ("String overflow detected : %s %d (%d>=%d) result=%d", f, l, (int) strlen (src), sd,lsrc);
 #ifdef DEBUG
-	  A4GL_debug ("String overflow detected : %s %d (%d>=%d)", f, l, strlen (src), sd);
+	  A4GL_debug ("String overflow detected : %s %d (%zu>=%d)", f, l, strlen (src), sd);
 #endif
 	  SPRINTF2 (buff, "String overflow detected @ %s line %d", f, l);
 	  A4GL_assertion (1, buff);

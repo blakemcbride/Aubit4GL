@@ -73,7 +73,7 @@ m2.lex: gen_lex 2.reqd
 	${SH} gen_lex > $@
 
 2.reqd:	${KW_YH} not_used
-	fgrep -f not_used -v $< > $@
+	grep -F -f not_used -v $< > $@
 
 ../4glc/rules/generated/kw.yh:
 ifneq "${YACC}" "no"

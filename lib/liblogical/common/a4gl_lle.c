@@ -54,7 +54,7 @@ read_int (void)
       A4GL_assertion (1, "Failed to read int");
     }
 #ifdef DEBUG
-  A4GL_debug ("Read : %d", a4gl_ntohl (n));
+  A4GL_debug ("Read : %ld", a4gl_ntohl (n));
 #endif
   return a4gl_ntohl (n);
 }

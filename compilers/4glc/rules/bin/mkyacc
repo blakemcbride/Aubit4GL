@@ -58,7 +58,7 @@ then
 fi
 
 bison_version=`bison --version | grep '^bison.*[0-9]\.[0-9]' | sed 's/^.* //g'`
-if echo $bison_version | egrep -q '^3'
+if echo $bison_version | grep -E -q '^3'
 then
 	oneReqd=1_bison3.reqd
 else

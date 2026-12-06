@@ -121,6 +121,9 @@ void trim_trailing_0(char *buffer);
 void set_display_lines(void);
 void open_display_file_c(void);
 int my_pretend_yyparse(void);
+/* 4glc also declares whichever of these 4GL functions a module calls */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wredundant-decls"
 int aclfgl_sql_select_db(int a);
 int aclfgl_get_db_err_msg(int a);
 int aclfgl_load_info_tables(int a);
@@ -133,6 +136,7 @@ int aclfgl_create_err_file(int a);
 int aclfgl_check_and_report_error(int a);
 int aclfgl_paginate(int a);
 int aclfgl_paginate_always(int a);
+#pragma GCC diagnostic pop
 void free_bind(void);
 int A4GL_dtos (void *aa, void *zz, int size);
 int A4GL_dectos (void *z, void *w, int size);

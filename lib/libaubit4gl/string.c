@@ -330,7 +330,7 @@ A4GL_wordwrap_text (char *in, char *out, int width, int maxsize)
   if (strlen (buff) > (size_t) maxsize)
     {
 #ifdef DEBUG
-      A4GL_debug ("Too large to fit... %s (%d) %d", buff, strlen (buff), maxsize);
+      A4GL_debug ("Too large to fit... %s (%zu) %d", buff, strlen (buff), maxsize);
 #endif
       strncpy (out, buff,maxsize);
       out[maxsize]=0;

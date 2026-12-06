@@ -2244,7 +2244,7 @@ UILIB_A4GL_disp_fields_ap (int n, int attr, va_list * ap)
   formdets = UILIB_A4GL_get_curr_form (1);
 #ifdef DEBUG
   {
-    A4GL_debug ("Status=%d formdets=%p", a4gl_status, formdets);
+    A4GL_debug ("Status=%ld formdets=%p", a4gl_status, formdets);
   }
 #endif
   if (a4gl_status != 0)
@@ -2260,7 +2260,7 @@ UILIB_A4GL_disp_fields_ap (int n, int attr, va_list * ap)
 #endif
   nofields = A4GL_gen_field_list (&field_list, formdets, n, ap, 0);
 #ifdef DEBUG
-  A4GL_debug ("Number of fields=%d ", nofields, n);
+  A4GL_debug ("Number of fields=%d n=%d", nofields, n);
 #endif
 
   if (nofields < 0)
@@ -2488,13 +2488,13 @@ A4GL_gen_field_list_from_slist_internal (FIELD *** field_list,
 #ifdef DEBUG
 		  A4GL_debug ("Matched to field no %d", fno);
 #endif
-		  if (fno >= formdets->fileform->fields.fields_len)
+		  if (fno < 0 || fno >= (int) formdets->fileform->fields.fields_len)
 		    {
 		      A4GL_exitwith ("Dubious form\n");
 		      return -1;	// Was 0
 		    }
 
-		  if (fmetric < 0 || fmetric >= formdets->fileform->fields.fields_val[fno].metric.metric_len)
+		  if (fmetric < 0 || fmetric >= (int) formdets->fileform->fields.fields_val[fno].metric.metric_len)
 		    {
 		      A4GL_exitwith ("Field subscript out of bounds");
 		      return -1;
@@ -2528,7 +2528,7 @@ A4GL_gen_field_list_from_slist_internal (FIELD *** field_list,
 		     Just use the first one if no table is specified...
 		   */
 #ifdef DEBUG
-		  A4GL_debug ("fmetric=%d len=%d", fmetric, strlen (tabname));
+		  A4GL_debug ("fmetric=%d len=%zu", fmetric, strlen (tabname));
 #endif
 
 		  if (fmetric == 0 && strlen (tabname) == 0)
@@ -2568,7 +2568,7 @@ A4GL_gen_field_list_from_slist_internal (FIELD *** field_list,
 		  A4GL_debug ("Matched to field no %d - len=%d f=%d", fno,
 			      formdets->fileform->fields.fields_val[fno].metric.metric_len, fmetric);
 #endif
-		  if (formdets->fileform->fields.fields_val[fno].metric.metric_len <= fmetric || fmetric < 0)
+		  if ((int) formdets->fileform->fields.fields_val[fno].metric.metric_len <= fmetric || fmetric < 0)
 		    {
 		      A4GL_exitwith ("Field subscript out of bounds");
 		      return -1;
@@ -2742,7 +2742,7 @@ A4GL_do_after_field (FIELD * f, struct s_screenio *sio)
       A4GL_push_char (field_buffer (f, 0));
 #ifdef DEBUG
       {
-	A4GL_debug ("   Ptr=%p dtype=%d size=%d", sio->vars[a].ptr, sio->vars[a].dtype, sio->vars[a].size);
+	A4GL_debug ("   Ptr=%p dtype=%d size=%ld", sio->vars[a].ptr, sio->vars[a].dtype, sio->vars[a].size);
       }
 #endif
 
@@ -3048,7 +3048,7 @@ A4GL_replace_tab_with_spaces_on_stack (void)
 	      buff[b++] = s[a];
 	    }
 	}
-      A4GL_assertion (b > sizeof (buff), "Buffer too small in replace_tab_with_spaces_on_stack");
+      A4GL_assertion ((size_t) b >= sizeof (buff), "Buffer too small in replace_tab_with_spaces_on_stack");
       buff[b] = 0;
       A4GL_push_char (buff);
       acl_free (s);
@@ -3149,7 +3149,7 @@ create_field_contents (FIELD * field, int d1_ptr, int s1, char *ptr1, int dtype_
 #ifdef DEBUG
       A4GL_debug ("Has specified format..");
 #endif
-      if (strlen (A4GL_get_str_attribute (f, FA_S_FORMAT)) > field_width)
+      if (strlen (A4GL_get_str_attribute (f, FA_S_FORMAT)) > (size_t) field_width)
 	{
 	  A4GL_exitwith ("Format is wider than the field");
 	  A4GL_drop_param ();
@@ -3336,7 +3336,7 @@ A4GL_set_arr_fields (int n, int attr, ...)
   for (a = nofields; a >= 0; a--)
     {
 #ifdef DEBUG
-      A4GL_debug ("field_list[%d]=%p", field_list[a]);
+      A4GL_debug ("field_list[%d]=%p", a, field_list[a]);
 #endif
       fff = UILIB_A4GL_get_curr_form (1);
       set_current_field (fff->form, field_list[a]);
@@ -3710,7 +3710,7 @@ UILIB_A4GL_push_constr (void *vs)
 	{
 	  //char buff[32000];
 #ifdef DEBUG
-	  A4GL_debug ("getting ptr", fprop);
+	  A4GL_debug ("getting ptr %p", fprop);
 	  A4GL_debug ("fprop->colname=%s fprop->datatype=%x", fprop->colname, (fprop->datatype) & 0xffff);
 	  A4GL_debug ("field_buffer (%p) =%s", f, field_buffer (f, 0));
 #endif
@@ -5788,7 +5788,7 @@ A4GL_check_and_copy_field_to_data_area (struct s_form_dets *form,
       if (A4GL_isnull (fprop->datatype, data_area))
 	{
 #ifdef DEBUG
-	  A4GL_debug ("But I got a null back - strlen = %d fprop->datatype=%x %d", strlen (fld_data), fprop->datatype, DTYPE_DTIME);
+	  A4GL_debug ("But I got a null back - strlen = %zu fprop->datatype=%x %d", strlen (fld_data), fprop->datatype, DTYPE_DTIME);
 #endif
 	  if (strlen (fld_data))
 	    {

@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include "a4gl_4glc_int.h"
 #include "lint.h"
 #include "parsehelp.h"
@@ -120,7 +121,7 @@ char *A4GL_get_current_comments(int lineno,int colno) {
 
 	while (ptr) {
       sl+=strlen(ptr)+1;
-      if (sl>=sizeof(buff)) {
+      if ((size_t) sl>=sizeof(buff)) {
                //char wn[200];
                   //sprintf(wn,"Size of comment is too large @ line %d", lineno);
                   A4GL_warn("Size of comment is too large" );
@@ -458,6 +459,7 @@ l=A4GL_new_expr_simple(t);
 
 	        case ET_E_V_OR_LIT_NOVALUE:  
 			A4GL_assertion(1, "Not implemented");
+			/* fall through - not reached, a failed assertion exits */
 	default: A4GL_assertion(1,"Invalid expression type for new_variable_or_literal"); return 0;
 
 	}
@@ -1487,7 +1489,7 @@ int cnt;
 
    c->cmd_data.command_data_u.validate_cmd.validate_list=A4GL_new_ptr_list(0);
    cnt=get_validate_list_cnt();
-   if (cnt!=p_list->list.list_len) {
+   if (cnt!=(int) p_list->list.list_len) {
           set_yytext("");
           a4gl_yyerror ("Mismatch in number of variables and number of columns");
           return 0;
@@ -2124,7 +2126,7 @@ if (p_fcall->expr_type==ET_EXPR_FCALL) {
 
 			if (returning==NULL) continue;
 
-			if (returning->list.list_len !=funcs[a].rvals && funcs[a].rvals!=-1) {
+			if ((int) returning->list.list_len !=funcs[a].rvals && funcs[a].rvals!=-1) {
 				sprintf(buff,"Builtin function '%s' returns %d values not %d.", 
 						funcs[a].fname,funcs[a].rvals,returning->list.list_len);
 				return 0;
@@ -2220,10 +2222,10 @@ case EVENT_BEFORE_PROMPT:
         case EVENT_BEFORE_INPUT: break; // no extra data...
 
 
-        case EVENT_ON_IDLE: 		oe->evt_data.event_data_u.idle_n=(int) data; break;
+        case EVENT_ON_IDLE: 		oe->evt_data.event_data_u.idle_n=(int) (intptr_t) data; break;
 
-        case EVENT_ON_INTERVAL:		oe->evt_data.event_data_u.interval_n=(int) data; break;
-        case EVENT_ON_TIME: 		oe->evt_data.event_data_u.time_n=(int) data; break;
+        case EVENT_ON_INTERVAL:		oe->evt_data.event_data_u.interval_n=(int) (intptr_t) data; break;
+        case EVENT_ON_TIME: 		oe->evt_data.event_data_u.time_n=(int) (intptr_t) data; break;
 
         case EVENT_KEY_PRESS: 		oe->evt_data.event_data_u.slist=(str_list *)data; break;
         case EVENT_ON_ACTION:	 	oe->evt_data.event_data_u.on_action_s=(s_onaction *)data; break;

@@ -203,7 +203,7 @@ void *oldcontext=0;
   		if (formdets->fileform->fcompile_version != FCOMILE_XDR_VERSION)
     		{
 #ifdef DEBUG
-      		A4GL_debug ("Form version %d - my version %d",
+      		A4GL_debug ("Form version %ld - my version %d",
 	     		formdets->fileform->fcompile_version, FCOMILE_XDR_VERSION);
 #endif
       		A4GL_exitwith ("This form has a version number that I can't handle");
@@ -321,7 +321,7 @@ real_dump_srec (struct s_form_dets *fd)
   return;
 
 #ifdef DEBUG
-  A4GL_debug ("fd=%p srecs_cnt=%ld", fd, fd->fileform->records.records_len);
+  A4GL_debug ("fd=%p srecs_cnt=%u", fd, fd->fileform->records.records_len);
 #endif
   for (a = 0; a < (int)(fd->fileform->records.records_len); a++)
     {

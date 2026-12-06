@@ -662,21 +662,21 @@ A4GL_int8_int_ops (int op)
     case OP_ADD:
       c = a + b;
 #ifdef DEBUG
-      A4GL_debug ("c=%lld a=%ld b=%lld\n", c, a, b);
+      A4GL_debug ("c=%ld a=%ld b=%ld\n", c, a, b);
 #endif
       A4GL_push_int8 (c);
       return;
     case OP_SUB:
       c = a - b;
 #ifdef DEBUG
-      A4GL_debug ("c=%lld a=%ld b=%lld\n", c, a, b);
+      A4GL_debug ("c=%ld a=%ld b=%ld\n", c, a, b);
 #endif
       A4GL_push_int8 (c);
       return;
     case OP_MULT:
       c = a * b;
 #ifdef DEBUG
-      A4GL_debug ("c=%lld a=%ld b=%lld\n", c, a, b);
+      A4GL_debug ("c=%ld a=%ld b=%ld\n", c, a, b);
 #endif
       A4GL_push_null (DTYPE_INT8, 0);
       return;
@@ -1261,25 +1261,25 @@ A4GL_conv_int8 (int d1, void *p1, int d2, void *p2, int size)
 	      *(int8 *) p2 = *(double *) p1;
 	    }
 #ifdef DEBUG
-	  A4GL_debug ("p2=%lld\n", *(int8 *) p2);
+	  A4GL_debug ("p2=%ld\n", *(int8 *) p2);
 #endif
 	  return 1;
 	case DTYPE_SMFLOAT:
 	  *(int8 *) p2 = *(float *) p1;
 #ifdef DEBUG
-	  A4GL_debug ("p2=%lld\n", *(int8 *) p2);
+	  A4GL_debug ("p2=%ld\n", *(int8 *) p2);
 #endif
 	  return 1;
 	case DTYPE_INT:
 	  *(int8 *) p2 = *(int *) p1;
 #ifdef DEBUG
-	  A4GL_debug ("p2=%lld\n", *(int8 *) p2);
+	  A4GL_debug ("p2=%ld\n", *(int8 *) p2);
 #endif
 	  return 1;
 	case DTYPE_SMINT:
 	  *(int8 *) p2 = *(short *) p1;
 #ifdef DEBUG
-	  A4GL_debug ("p2=%lld\n", *(int8 *) p2);
+	  A4GL_debug ("p2=%ld\n", *(int8 *) p2);
 #endif
 	  return 1;
 	case DTYPE_DECIMAL:

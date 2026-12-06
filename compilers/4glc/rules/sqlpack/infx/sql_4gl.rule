@@ -459,4 +459,74 @@ opt_delim_unload :     { $<ptr>$=0; }
         	}
 ;
 
+/* Moved here from sql1.rule and select.rule, which compilers/sql also
+   builds its grammar from: only the 4GL grammar uses these rules. */
+
+simple_column_name : identifier {
+	strcpy($<str>$,$<str>1);
+     // SPRINTF1($<str>$,"\"%s\"",$<str>1);
+}
+;
+
+execute_procedure_cmd :
+	opt_use2_p EXECUTE_PROCEDURE spl_proc_name OPEN_BRACKET CLOSE_BRACKET {
+		insql=0;
+		add_sql_function($<str>3);
+		$<cmd>$=new_execute_procedure_cmd($<ptr>1,$<str>3,NULL);
+
+		/*
+		if (A4GLSQLCV_check_requirement("EXECUTE_PROCEDURE_AS_EXEC")) {
+			SPRINTF1($<str>$,"EXEC %s",$<str>2);
+		} else {
+			SPRINTF1($<str>$,"EXECUTE PROCEDURE %s ()",$<str>2);
+		}
+		*/
+	}
+	| opt_use2_p EXECUTE_PROCEDURE spl_proc_name OPEN_BRACKET value_expr_list_slil CLOSE_BRACKET {
+		insql=0;
+		add_sql_function($<str>4);
+		$<cmd>$=new_execute_procedure_cmd($<ptr>1,$<str>3,$<s_select_list_item_list>5);
+
+		/*
+		if (A4GLSQLCV_check_requirement("EXECUTE_PROCEDURE_AS_EXEC")) {
+			SPRINTF2($<str>$,"EXEC %s %s",$<str>2, get_select_list_item_list(0, $<s_select_list_item_list>4));
+		} else {
+			SPRINTF2($<str>$,"EXECUTE PROCEDURE %s (%s)",$<str>2, get_select_list_item_list(0, $<s_select_list_item_list>4));
+		}
+		*/
+	}
+;
+
+uu_select_statement21_select:
+	KW_SELECT op_first op_ad select_list_slil table_expression_2_select sel_p2_select sel_ordby_unload_slil {
+		struct s_select_finish *sf;
+               struct s_select *s1;
+               s1=$<s_select>5;
+               s1->modifier=acl_strdup($<str>3);
+		A4GL_set_associated_mem(s1, s1->modifier);
+               s1->into=0; 
+               s1->select_list=$<s_select_list_item_list>4;
+               s1->next=$<s_select>6;
+		if ($<integer_val>2!=-1) {
+			s1->limit.start=1;
+			s1->limit.end=$<integer_val>2;
+		}
+		sf=acl_malloc2(sizeof(struct s_select_finish));
+		sf->into_temp=0;
+		sf->nolog=0;
+		sf->insert_into=0;
+		sf->order_by=$<s_select_list_item_list>7;
+		s1->sf=sf;
+		A4GL_set_associated_mem(s1,s1->sf);
+		A4GL_set_sql_lineno(yylineno);
+		$<ptr>$=A4GL_new_select_list_item_expr(new_select_list_query(s1));
+		map_select_stmt("SELECT",$<s_select>$);
+}
+;
+
+sel_ordby_unload_slil: {$<s_select_list_item_list>$=0;}
+	| order_by_clause_slil {  $<s_select_list_item_list>$=$<s_select_list_item_list>1;}
+;
+
+
 /* ========================= sql_4gl.rule ================================ */

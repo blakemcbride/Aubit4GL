@@ -83,7 +83,10 @@ generated/y.tab.c: ${Y_TAB_C_DEP}
 ifeq "${YACC}" "no"
 	${CP} ${Y_TAB_C} .
 else
-	(cd generated; unset DEBUG; ${YACC}  -r itemsets,lookaheads -d -v ${YACC_XML} fgl.infx.yacc)
+	# 666 shift/reduce and 2 reduce/reduce conflicts (EXTEND(x), and identifier
+	# vs spl_vname), listed in generated/y.output. %expect cannot be used: LALR
+	# grammars may not declare reduce/reduce conflicts.
+	(cd generated; unset DEBUG; ${YACC} -Wno-conflicts-sr -Wno-conflicts-rr -r itemsets,lookaheads -d -v ${YACC_XML} fgl.infx.yacc)
 endif
 
 ## ==================================================================

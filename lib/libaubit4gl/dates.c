@@ -235,13 +235,13 @@ A4GL_gen_dateno (int day, int month, int year)
   z = gen_dateno2 (day, month, year);
 
 #ifdef DEBUG
-  A4GL_debug ("z=%d\n", z);
+  A4GL_debug ("z=%ld\n", z);
 #endif
   if (z == DATE_INVALID)
     {
       //A4GL_exitwith ("Invalid date");
 #ifdef DEBUG
-      A4GL_debug ("Invalid date ? %ld %ld ", z, DATE_INVALID);
+      A4GL_debug ("Invalid date ? %ld %u ", z, DATE_INVALID);
 #endif
       return z;
     }

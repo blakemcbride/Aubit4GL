@@ -79,7 +79,7 @@ ignull (char *s)
 
 // We dont need a "proper" UUID/GUID - just something random enough that we wont get clashes
 // on the same machine
-void setUUID(char *strUuid) {
+static void setUUID(char *strUuid) {
 srand(time(NULL)*getpid());
 
 sprintf(strUuid, "%x%x-%x-%x-%x-%x%x%x",
@@ -1616,7 +1616,7 @@ setUUID( executionGuid);
 
 
   send_to_ui ("</PROGRAMSTARTUP>");
-  tmpnam (stderr_fname);
+  A4GL_tmpnam (stderr_fname);
   def_stderr = fopen (stderr_fname, "w");
 
 
@@ -2578,7 +2578,7 @@ UILIB_A4GL_prompt_loop_v2 (void *vprompt, int timeout, void *evt_list)
   A4GL_push_int (ln);
   uilib_get_context (2);
   context = A4GL_pop_long ();
-	A4GL_debug("loop : Prompt context: %d\n",context);
+	A4GL_debug("loop : Prompt context: %ld\n",context);
 
   while (1)
     {
@@ -2847,7 +2847,7 @@ A4GL_decode_str_fprop (struct_scr_field * fprop, int type)
     return 0;
   for (b = 0; b < (int)(fprop->str_attribs.str_attribs_len); b++)
     {
-      if (fprop->str_attribs.str_attribs_val[b].type == type)
+      if ((int) fprop->str_attribs.str_attribs_val[b].type == type)
 	{
 	  return fprop->str_attribs.str_attribs_val[b].value;
 	}
@@ -2873,7 +2873,7 @@ A4GL_find_fields_no_metric (struct_form * f, int metric_no)
 	{
 	  if (f->fields.fields_val[a].metric.metric_val[b] == metric_no)
 	    {
-	      A4GL_debug ("Found metric : %d\n", f);
+	      A4GL_debug ("Found metric : %p\n", f);
 	      return a;
 	    }
 	}
@@ -2949,7 +2949,7 @@ UILIB_A4GL_read_metrics (void *formdetsv)
   if (generate_xml_forms) {
 		FILE *f;
 		char buff[200];
-		tmpnam(buff);
+		A4GL_tmpnam(buff);
 		//strcpy(buff,"tmp.xml");
 		f=fopen(buff,"w");
 		if (f) {

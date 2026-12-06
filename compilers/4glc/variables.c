@@ -638,7 +638,7 @@ while (1) {
 	v=find_variable_vu_ptr(errbuff,utop,&scope,0);
 
 	if (v) {
-		if (scope==-1) {
+		if ((int) scope==-1) {
 			A4GL_assertion(1,"No scope");
 		}
 		v->usage++;

@@ -41,9 +41,9 @@
 #include <sysexits.h>
 #include <errno.h>
 #include <sys/types.h>
-#ifdef __linux
-#warning "Working around busted-ass Linux header include problems: use FreeBSD instead"
-#warning "http://www.FreeBSD.org/ - you won't regret it"
+/* glibc only declares some of what this needs under __USE_POSIX, which
+   -std=gnu17 (_DEFAULT_SOURCE) already sets. */
+#if defined(__linux) && !defined(__USE_POSIX)
 # define __USE_POSIX
 #endif
 #include <sys/time.h>
@@ -223,7 +223,7 @@ mc_refresh(struct memcache *mc, struct memcache_req *req) {
 }
 
 
-const u_int32_t
+u_int32_t
 mc_reldate(void) {
   return MEMCACHE_RELDATE;
 }
@@ -411,7 +411,7 @@ mc_timeout(struct memcache *mc, const int sec, const int msec) {
 }
 
 
-const u_int32_t
+u_int32_t
 mc_vernum(void) {
   return MEMCACHE_VERNUM;
 }
@@ -502,11 +502,11 @@ mcm_atomic_cmd(const struct memcache_ctxt *ctxt, struct memcache *mc,
   cur = ms->buf;
   buf_left = ms->size;
 
-  av[0].iov_base = cmd;
+  av[0].iov_base = (void *)cmd;
   av[0].iov_len = cmd_len;
-  av[1].iov_base = key;
+  av[1].iov_base = (void *)key;
   av[1].iov_len = key_len;
-  av[2].iov_base = str_space;
+  av[2].iov_base = (void *)str_space;
   av[2].iov_len = str_space_len;
 
   /* Convert the value to a string */
@@ -516,7 +516,7 @@ mcm_atomic_cmd(const struct memcache_ctxt *ctxt, struct memcache *mc,
 
   av[3].iov_base = cur;
   av[3].iov_len = i;
-  av[4].iov_base = str_endl;
+  av[4].iov_base = (void *)str_endl;
   av[4].iov_len = str_endl_len;
 
   if (writev(ms->fd, av, 5) < 0) {
@@ -588,11 +588,11 @@ mcm_delete(const struct memcache_ctxt *ctxt, struct memcache *mc,
   cur = ms->buf;
   buf_left = ms->size;
 
-  dv[0].iov_base = str_delete_cmd;
+  dv[0].iov_base = (void *)str_delete_cmd;
   dv[0].iov_len = str_delete_len;
-  dv[1].iov_base = key;
+  dv[1].iov_base = (void *)key;
   dv[1].iov_len = key_len;
-  dv[2].iov_base = str_space;
+  dv[2].iov_base = (void *)str_space;
   dv[2].iov_len = str_space_len;
 
   /* Convert expiration time to a string */
@@ -602,7 +602,7 @@ mcm_delete(const struct memcache_ctxt *ctxt, struct memcache *mc,
 
   dv[3].iov_base = cur;		/* Note where our flags string is located */
   dv[3].iov_len = i;
-  dv[4].iov_base = str_endl;
+  dv[4].iov_base = (void *)str_endl;
   dv[4].iov_len = str_endl_len;
 
   if (writev(ms->fd, dv, 5) < 0) {
@@ -646,7 +646,7 @@ mcm_fetch_cmd(const struct memcache_ctxt *ctxt, struct memcache *mc, struct memc
    * trailing \r\n. */
   num_vec = 2 * req->num_keys + 1;
   rv = (struct iovec *)ctxt->mcMalloc(sizeof(struct iovec) * num_vec);
-  rv[0].iov_base = cmd;
+  rv[0].iov_base = (void *)cmd;
   rv[0].iov_len = cmd_len;
   for (i = 1, res = req->query.tqh_first; res != NULL; res = res->entries.tqe_next, i++) {
     /* If we have only one live server, don't waste CPU actually
@@ -656,11 +656,11 @@ mcm_fetch_cmd(const struct memcache_ctxt *ctxt, struct memcache *mc, struct memc
     else
       res->hash = mcm_hash_key(ctxt, res->key, res->len);
 
-    rv[i].iov_base = res->key;
+    rv[i].iov_base = (void *)res->key;
     rv[i].iov_len = res->len;
 
     if (res->entries.tqe_next != NULL) {
-      rv[++i].iov_base = str_space;
+      rv[++i].iov_base = (void *)str_space;
       rv[i].iov_len = 1;
     }
 
@@ -670,7 +670,7 @@ mcm_fetch_cmd(const struct memcache_ctxt *ctxt, struct memcache *mc, struct memc
 	(MCM_RES_FREE_ON_DELETE | MCM_RES_FREE_ON_DELETE))
       mcm_res_free_on_delete(ctxt, res, (res->size > 0 ? 0 : 1));
   }
-  rv[i].iov_base = str_endl;
+  rv[i].iov_base = (void *)str_endl;
   rv[i].iov_len = str_endl_len;
 
   /* XXX Yuk.  Right now I'm grabbing the hash from the first key and
@@ -1210,7 +1210,7 @@ mcm_refresh(const struct memcache_ctxt *ctxt, struct memcache *mc, struct memcac
 }
 
 
-const u_int32_t
+u_int32_t
 mcm_reldate(const struct memcache_ctxt *ctxt) {
   return MEMCACHE_RELDATE;
 }
@@ -1302,7 +1302,7 @@ void
 mcm_res_free(const struct memcache_ctxt *ctxt, struct memcache_req *req, struct memcache_res *res) {
   TAILQ_REMOVE(&req->query, res, entries);
   if ((res->_flags & MCM_RES_NEED_FREE_KEY) == MCM_RES_NEED_FREE_KEY)
-    ctxt->mcFree(res->key);
+    ctxt->mcFree((void *)res->key);
 
   if (((res->_flags & (MCM_RES_FREE_ON_DELETE | MCM_RES_NO_FREE_ON_DELETE)) ==
        (MCM_RES_FREE_ON_DELETE | MCM_RES_NO_FREE_ON_DELETE)) ||
@@ -2163,11 +2163,11 @@ mcm_storage_cmd(const struct memcache_ctxt *ctxt, struct memcache *mc,
   cur = ms->buf;
   buf_left = ms->size;
 
-  wv[0].iov_base = cmd;
+  wv[0].iov_base = (void *)cmd;
   wv[0].iov_len = cmd_len;
-  wv[1].iov_base = key;
+  wv[1].iov_base = (void *)key;
   wv[1].iov_len = key_len;
-  wv[2].iov_base = str_space;
+  wv[2].iov_base = (void *)str_space;
   wv[2].iov_len = str_space_len;
 
   /* Convert flags to a string */
@@ -2201,7 +2201,7 @@ mcm_storage_cmd(const struct memcache_ctxt *ctxt, struct memcache *mc,
   buf_left -= i;	/* Note our consumption of some buffer */
 
   /* Convert bytes to a string */
-  i = (size_t)snprintf(cur, buf_left, "%u", bytes);
+  i = (size_t)snprintf(cur, buf_left, "%zu", bytes);
   if (i < 1) {
     warnx("%s:%u\tsnprintf()", __FILE__, __LINE__);
     return -5;
@@ -2209,18 +2209,18 @@ mcm_storage_cmd(const struct memcache_ctxt *ctxt, struct memcache *mc,
 
   wv[7].iov_base = cur;	/* Note where our flags string is located */
   wv[7].iov_len = i;
-  wv[8].iov_base = str_endl;	/* Newline */
+  wv[8].iov_base = (void *)str_endl;	/* Newline */
   wv[8].iov_len = str_endl_len;
 
   cur = &cur[++i];	/* advance cursor past trailing '\0' */
   buf_left -= i;	/* Note our consumption of some buffer */
 
   /* Add the data */
-  wv[9].iov_base = val;
+  wv[9].iov_base = (void *)val;
   wv[9].iov_len = bytes;
 
   /* Add another carriage return */
-  wv[10].iov_base = str_endl;
+  wv[10].iov_base = (void *)str_endl;
   wv[10].iov_len = str_endl_len;
 
   if (writev(ms->fd, wv, 11) < 0) {
@@ -2278,7 +2278,7 @@ mcm_timeout(const struct memcache_ctxt *ctxt, struct memcache *mc, const int sec
 }
 
 
-const u_int32_t
+u_int32_t
 mcm_vernum(const struct memcache_ctxt *ctxt) {
   return MEMCACHE_VERNUM;
 }

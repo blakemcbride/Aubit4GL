@@ -43,32 +43,6 @@ union_select_statement2_ss:
 ;
 
 
-uu_select_statement21_select:
-	KW_SELECT op_first op_ad select_list_slil table_expression_2_select sel_p2_select sel_ordby_unload_slil {
-		struct s_select_finish *sf;
-               struct s_select *s1;
-               s1=$<s_select>5;
-               s1->modifier=acl_strdup($<str>3);
-		A4GL_set_associated_mem(s1, s1->modifier);
-               s1->into=0; 
-               s1->select_list=$<s_select_list_item_list>4;
-               s1->next=$<s_select>6;
-		if ($<integer_val>2!=-1) {
-			s1->limit.start=1;
-			s1->limit.end=$<integer_val>2;
-		}
-		sf=acl_malloc2(sizeof(struct s_select_finish));
-		sf->into_temp=0;
-		sf->nolog=0;
-		sf->insert_into=0;
-		sf->order_by=$<s_select_list_item_list>7;
-		s1->sf=sf;
-		A4GL_set_associated_mem(s1,s1->sf);
-		A4GL_set_sql_lineno(yylineno);
-		$<ptr>$=A4GL_new_select_list_item_expr(new_select_list_query(s1));
-		map_select_stmt("SELECT",$<s_select>$);
-}
-;
 
 
 sel_p2_select : { $<s_select>$=0;}
@@ -81,9 +55,6 @@ sel_p2_select : { $<s_select>$=0;}
 ;
 
 
-sel_ordby_unload_slil: {$<s_select_list_item_list>$=0;}
-	| order_by_clause_slil {  $<s_select_list_item_list>$=$<s_select_list_item_list>1;}
-;
 
 
 sel_finish_sf: {

@@ -395,7 +395,7 @@ add_header_entry (struct rep_structure *rep, struct s_save_header *hdr, char *bu
 	  hdr->save[hdr->save_cnt - 1].rb = rep->curr_rb;
 
 #ifdef DEBUG
-	  A4GL_debug ("Add header entry : %d %d %d %d %s\n", rep->page_no, rep->line_no, rep->col_no, entry, buff);
+	  A4GL_debug ("Add header entry : %ld %ld %d %d %s\n", rep->page_no, rep->line_no, rep->col_no, entry, buff);
 #endif
 	}
       free (n);
@@ -445,7 +445,7 @@ print_header_entries (struct rep_structure *rep)
 	  rep->col_no = hdr->save[a].col_no;
 	  print_data (rep, hdr->save[a].s, hdr->save[a].entry);
 #ifdef DEBUG
-	  A4GL_debug ("PRINING         : %d %d %d %d %s\n", rep->page_no, rep->line_no, rep->col_no, hdr->save[a].entry, hdr->save[a].s);
+	  A4GL_debug ("PRINING         : %ld %ld %d %d %s\n", rep->page_no, rep->line_no, rep->col_no, hdr->save[a].entry, hdr->save[a].s);
 #endif
 	  free (hdr->save[a].s);
 	}
@@ -761,7 +761,7 @@ A4GL_internal_open_report_file (struct rep_structure *rep, int no_param)
 
       if (rep->output_mode == 'C')
 	{
-	  tmpnam (rep->output_loc_str);
+	  A4GL_tmpnam (rep->output_loc_str);
 
 	  rep->output = (void*)A4GL_gzfopen (rep->output_loc_str, "w");
 	  if (rep->output == 0)
@@ -882,7 +882,7 @@ A4GL_rep_print (struct rep_structure *rep, int no_param, int dontwant_nl, int ri
   int cnt;
   char *str;
 #ifdef DEBUG
-  A4GL_debug ("In A4GL_rep_print rep=%p rep->report=%p Page=%d Line=%d Col=%d entry=%d", rep, rep->report, rep->page_no,
+  A4GL_debug ("In A4GL_rep_print rep=%p rep->report=%p Page=%ld Line=%ld Col=%d entry=%d", rep, rep->report, rep->page_no,
 	      rep->line_no, rep->col_no, entry);
 #endif
 
@@ -1281,7 +1281,7 @@ A4GL_set_column (struct rep_structure *rep)
   }
   A4GL_push_empty_char();
 #ifdef DEBUG
-  A4GL_debug ("in set_column a=%d Calling rep_print", a);
+  A4GL_debug ("in set_column a=%ld Calling rep_print", a);
 #endif
   A4GL_rep_print (rep, 1, 1, 0, -2);
 #ifdef DEBUG
@@ -1293,7 +1293,7 @@ A4GL_set_column (struct rep_structure *rep)
 #ifdef DEBUG
   /* {DEBUG} */
   {
-    A4GL_debug ("Current pos=%d need position %d left_margin=%d", rep->col_no, a, rep->left_margin);
+    A4GL_debug ("Current pos=%d need position %ld left_margin=%d", rep->col_no, a, rep->left_margin);
   }
 #endif
 
@@ -1322,7 +1322,7 @@ A4GL_set_column (struct rep_structure *rep)
 #ifdef DEBUG
       /* {DEBUG} */
       {
-	A4GL_debug ("Colno increased by %d", needn);
+	A4GL_debug ("Colno increased by %ld", needn);
       }
 #endif
     }
@@ -1844,7 +1844,7 @@ A4GL_add_row_report_table (struct BINDING *b, int n)
   A4GL_execute_implicit_sql (x, 0, 0, 0);
   //A4GLSQL_free_prepare(x);
 #ifdef DEBUG
-  A4GL_debug ("a4glsqlca.sqlcode=%d", a4gl_sqlca.sqlcode);
+  A4GL_debug ("a4glsqlca.sqlcode=%ld", a4gl_sqlca.sqlcode);
 #endif
 }
 
@@ -1888,7 +1888,7 @@ if (no) {
     {
       ok = 0;
 #ifdef DEBUG
-      A4GL_debug ("Looking for %p", o[a1]);
+      A4GL_debug ("Looking for %p", &o[a1]);
 #endif
 
       if (a1)
@@ -1937,7 +1937,7 @@ if (no) {
 #endif
   pstmt = A4GL_prepare_select (ibind, 0, obind, 0, buff, "__internal_report", 2, 0, 0);
 #ifdef DEBUG
-  A4GL_debug ("%d\n", a4gl_sqlca.sqlcode);
+  A4GL_debug ("%ld\n", a4gl_sqlca.sqlcode);
 #endif
   if (a4gl_sqlca.sqlcode != 0)
     {
@@ -1952,7 +1952,7 @@ if (no) {
 #endif
   A4GL_declare_cursor (2, pstmt, 0, cursor_for_rep_tab (b));
 #ifdef DEBUG
-  A4GL_debug ("%d\n", a4gl_sqlca.sqlcode);
+  A4GL_debug ("%ld\n", a4gl_sqlca.sqlcode);
 #endif
   if (a4gl_sqlca.sqlcode != 0)
     {
@@ -2851,7 +2851,7 @@ char *
 A4GL_get_tmp_rep (char *mod, char *f)
 {
   static char buff[256];
-  tmpnam (buff);
+  A4GL_tmpnam (buff);
   return buff;
 }
 
@@ -2976,7 +2976,7 @@ if (nb) {
 #ifdef DEBUG
 	      if ((b[cb].dtype & DTYPE_MASK) == DTYPE_VCHAR)
 		{
-		  A4GL_debug (" VARCHAR: '%s' '%s' i=%d", b[cb].ptr, mptr, i);
+		  A4GL_debug (" VARCHAR: '%s' '%s' i=%d", (char *) b[cb].ptr, mptr, i);
 		}
 	      /* {DEBUG} */ A4GL_debug ("   i=%d", i);
 #endif

@@ -129,7 +129,7 @@ int RP_process_report (void *rp, char *buff,void *rbx, int rbs)
   if (!strlen(buff)) {
 	static char lbuff[256];
 	buff=lbuff;
-	tmpnam(buff);
+	A4GL_tmpnam(buff);
   }
 
 

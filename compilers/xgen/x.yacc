@@ -860,4 +860,6 @@ program:
 %%
 
 
+/* yylex is declared above; stop flex declaring it again */
+#define YY_DECL int yylex (void)
 #include "lex.yy.c"

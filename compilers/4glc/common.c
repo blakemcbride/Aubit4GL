@@ -536,7 +536,7 @@ struct variable *find_variable_vu_in_p2(char *errbuff,struct variable *v, char *
 
 		  if (v->arr_subscripts.arr_subscripts_len==1 && v->arr_subscripts.arr_subscripts_val[0]<0) {
 			// For a dybamic array - the subscript is the RANKING of the array (1= 1 Dimensional , 2=2 dimensional etc */
-			if (v->arr_subscripts.arr_subscripts_val[0]*-1!= vu->subscripts.subscripts_len && err_if_whole_array) {
+			if (v->arr_subscripts.arr_subscripts_val[0]*-1!= (int) vu->subscripts.subscripts_len && err_if_whole_array) {
 		      set_yytext(var_section);
 		      sprintf (errbuff, "'%s' subscript count mismatch (1.2) %d != %d", var_section, v->arr_subscripts.arr_subscripts_val[0]*-1, vu->subscripts.subscripts_len);
 		      return 0;
@@ -681,7 +681,7 @@ struct variable *find_variable_vu_in_p2(char *errbuff,struct variable *v, char *
 	  }
 
 	  if (v->arr_subscripts.arr_subscripts_len==1 && v->arr_subscripts.arr_subscripts_val[0]<0) {
-	  if (v->arr_subscripts.arr_subscripts_val[0]*-1!= vu->subscripts.subscripts_len && err_if_whole_array ) 
+	  if (v->arr_subscripts.arr_subscripts_val[0]*-1!= (int) vu->subscripts.subscripts_len && err_if_whole_array ) 
 		{
 		      set_yytext(var_section);
 		      sprintf (errbuff, "'%s' subscript count mismatch (2.1) [%d subscripts - expecting %d]", var_section, v->arr_subscripts.arr_subscripts_val[0]*-1, v->arr_subscripts.arr_subscripts_len);

@@ -2106,7 +2106,7 @@ A4GLPDFREP_A4GL_pdf_rep_print (void *vrep, int a, int s, int right_margin, int w
     {
         if (rep->output_mode == 'C')
         {
-            tmpnam (rep->output_loc_str);
+            A4GL_tmpnam (rep->output_loc_str);
             rep->output = fopen (rep->output_loc_str, "w");
 
             if (rep->output == 0)

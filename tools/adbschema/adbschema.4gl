@@ -288,6 +288,7 @@ endcode
 
 
 code
+int aclfgl_outstrnolf(int n);
 int aclfgl_outstrnolf(int n) {
 char *ptr=A4GL_char_pop();
 c_outstrnolf(ptr);

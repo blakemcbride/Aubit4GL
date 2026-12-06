@@ -1,6 +1,9 @@
 LIBRARY LOGREP
 VARIABLE LOGREP
-#include "API_layout.h"
+* Include the API header first in API_layout.c, so A4GLLOGREP_initlib has a
+* prototype before its definition; the header pulls in the core declarations.
+HEADER_FILE "API_layout.h"
+#include "a4gl_libaubit4gl_int.h"
 
 LR_default_file void* report void* rbx int rbs -> void
 LR_preview_file void* report -> void

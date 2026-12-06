@@ -112,10 +112,13 @@ void A4GL_clear_current_conversion_rules(void);
 void A4GL_trace_log_run(char *runCmd, int exitStatus);
 
 /* Do NOT include a4gl_API_sqlparsecmd.h here. It declares processSQL() as
-   returning "command *", a 4glc type that most users of this header have no
+   returning "command *", a 4glc typedef most users of this header have no
    definition for - which is why the same include is commented out in
-   incl/a4gl_libaubit4gl.h:2545. The two -Wmissing-prototypes it would silence
-   are the price of that. */
+   incl/a4gl_libaubit4gl.h. "command" is "struct command", so an incomplete
+   struct is enough to prototype the two functions API_sqlparsecmd.c defines. */
+struct command;
+int A4GLSQLPARSECMD_initlib (void);
+struct command *processSQL (char *sqlCmd);
 
 void add_ui_dashboard_support (void);	/* ui_objects/ui_dashboard.c */
 

@@ -141,7 +141,7 @@ UILIB_A4GL_cr_window_form (char *namet,
 
   form->form_details.comment_line = comment_line;
   form->form_details.menu_line = menu_line;
-  A4GL_debug ("Setting prompt line to ", prompt_line);
+  A4GL_debug ("Setting prompt line to %d", prompt_line);
   form->form_details.prompt_line = prompt_line;
   form->form_details.form_line = form_line;
   form->form_details.error_line = error_line;
@@ -185,7 +185,7 @@ UILIB_A4GL_open_form (char *name)
 
   A4GL_LL_opening_form(buff,name);
   form = A4GL_read_form (buff, name);
-  A4GL_debug ("Read form returns %d status = %d\n", form, a4gl_status);
+  A4GL_debug ("Read form returns %p status = %ld\n", form, a4gl_status);
   if (a4gl_status != 0)
     {
       A4GL_debug ("Some problem opening form...");

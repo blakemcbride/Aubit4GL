@@ -475,7 +475,7 @@ dump_getdata ()
 	  ptr = &this_report.getdata.get_data_u.selects.selects_val[a];
 
 
-	  if (a == this_report.getdata.get_data_u.selects.selects_len - 1)
+	  if (a == (int) this_report.getdata.get_data_u.selects.selects_len - 1)
 	    {
 	      fprintf (fout, "  DECLARE c_%s CURSOR ",this_report.report_name);
 		if (use_insert_cursor) {

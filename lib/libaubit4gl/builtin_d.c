@@ -1406,7 +1406,7 @@ A4GL_func_concat (void)
 #ifdef DEBUG
   /* {DEBUG} */
   {
-    A4GL_debug ("   copy %d %d ", strlen (p1), strlen (p2));
+    A4GL_debug ("   copy %zu %zu ", strlen (p1), strlen (p2));
   }
 #endif
   a = (int) strlen (p1) + (int) strlen (p2) + 1;

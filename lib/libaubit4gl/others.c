@@ -46,6 +46,11 @@
 #include "a4gl_libaubit4gl_int.h"
 #include <stdio.h>
 #include <ctype.h>
+#include <errno.h>
+#include <fcntl.h>
+#ifndef P_tmpdir
+#define P_tmpdir "/tmp"
+#endif
 #if HAVE_UNISTD_H
 #include <unistd.h>
 #endif
@@ -145,7 +150,7 @@ aclfgl_fgl_lastkey (int _np)
 
   _r = A4GL_get_lastkey ();
 #ifdef DEBUG
-  A4GL_debug ("TST1 Lastkey=%d", _r);
+  A4GL_debug ("TST1 Lastkey=%ld", _r);
 #endif
 
   A4GL_push_long (_r);
@@ -866,5 +871,41 @@ struct struct_form *A4GL_get_the_form_ptr(void) {
 return &the_form;
 }
 
+
+/**
+ * A replacement for tmpnam(). Puts a new temporary file name in s (which
+ * needs room for 64 bytes) and returns s.
+ *
+ * Unlike tmpnam() the file is created, empty and with O_EXCL, so nothing can
+ * create or symlink that name between our choosing it and the caller opening
+ * it. Its mode is 0666 less the umask, as fopen (s, "w") would have made it.
+ * If the file cannot be created the name is still returned, as tmpnam()
+ * would have, and the caller's own open fails as it did before.
+ */
+char *
+A4GL_tmpnam (char *s)
+{
+#ifdef _WIN32
+  return tmpnam (s);
+#else
+  static unsigned long counter = 0;
+  int tries;
+  int fd;
+
+  for (tries = 0; tries < 1000; tries++)
+    {
+      snprintf (s, 64, "%s/a4gl%ld_%lu", P_tmpdir, (long) getpid (), counter++);
+      fd = open (s, O_WRONLY | O_CREAT | O_EXCL, 0666);
+      if (fd >= 0)
+	{
+	  close (fd);
+	  break;
+	}
+      if (errno != EEXIST)
+	break;
+    }
+  return s;
+#endif
+}
 
 /* ============================== EOF ========================== */

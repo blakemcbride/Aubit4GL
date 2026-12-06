@@ -701,7 +701,7 @@ A4GL_debug_print_stack();
       memset(s,0,ls+1);
       strcpy (s, buff);
 #ifdef DEBUG
-      A4GL_debug ("s='%s' %p %d %d\n", s, s, strlen (s), ls);
+      A4GL_debug ("s='%s' %p %zu %d\n", s, s, strlen (s), ls);
 #endif
     }
   free (buff);
@@ -1829,7 +1829,7 @@ A4GL_fgl_keyval (int _np)
 
   _r = A4GL_key_val (v0);
 #ifdef DEBUG
-  A4GL_debug ("TST1 - r=%d\n", _r);
+  A4GL_debug ("TST1 - r=%ld\n", _r);
 #endif
   A4GL_push_long (_r);
   acl_free (v0);

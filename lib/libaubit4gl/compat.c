@@ -138,7 +138,7 @@ void
 pushlong (long a)
 {
 #ifdef DEBUG
-  A4GL_debug ("push_long  %d\n", a);
+  A4GL_debug ("push_long  %ld\n", a);
 #endif
   A4GL_push_long (a);
 }
@@ -211,7 +211,7 @@ poplong (long *x)
   a = A4GL_pop_long ();
   *x = a;
 #ifdef DEBUG
-  A4GL_debug ("poplong  %d\n", *x);
+  A4GL_debug ("poplong  %ld\n", *x);
 #endif
 }
 
@@ -222,7 +222,7 @@ popdate (long *x)
   a = A4GL_pop_date ();
   *x = a;
 #ifdef DEBUG
-  A4GL_debug ("popdate  %d\n", *x);
+  A4GL_debug ("popdate  %ld\n", *x);
 #endif
 }
 
@@ -230,7 +230,7 @@ void
 retlong (long x)
 {
 #ifdef DEBUG
-  A4GL_debug ("retlong  %d\n", x);
+  A4GL_debug ("retlong  %ld\n", x);
 #endif
   A4GL_push_long (x);
 }
@@ -239,7 +239,7 @@ void
 retdate (long x)
 {
 #ifdef DEBUG
-  A4GL_debug ("retdate  %d\n", x);
+  A4GL_debug ("retdate  %ld\n", x);
 #endif
   A4GL_push_date (x);
 }

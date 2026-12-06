@@ -396,7 +396,7 @@ expr_str *
 get_cached_expr_datatype (int n)
 {
   A4GL_assertion (expr_cache == 0, "No expression cache");
-  if (n > expr_cache->list.list_len || n < 0)
+  if (n >= (int) expr_cache->list.list_len || n < 0)
     {
       A4GL_assertion (1, "Expression cache subscript out of range");
     }
@@ -2074,7 +2074,7 @@ check_linearised_commands (char *module_name, s_commands * func_cmds)
 
 	  varlist = r->cmd_data.command_data_u.let_cmd.vars;
 
-	  if (from_exprs != varlist->list.list_len
+	  if (from_exprs != (int) varlist->list.list_len
 	      && varlist->list.list_len != 1)
 	    {
 	      yylineno = r->lineno;
@@ -2313,7 +2313,7 @@ check_linearised_commands (char *module_name, s_commands * func_cmds)
 	      //char buff[256];
 	      // More than one expression - more than one variable..
 	      if (varlist->list.list_len
-		  && varlist->list.list_len == from_exprs)
+		  && (int) varlist->list.list_len == from_exprs)
 		{
 		  int ecnt;
 		  for (ecnt = 0; ecnt < from_exprs; ecnt++)
@@ -4035,7 +4035,7 @@ system_function (char *funcname)
 
 
 static int isReport(int b) {
-	if (b<0|| b>this_module.module_entries.module_entries_len) return 0;
+	if (b<0|| b>=(int) this_module.module_entries.module_entries_len) return 0;
 if ( this_module.module_entries.module_entries_val[b]->met_type==E_MET_REPORT_DEFINITION) return 1;
 if ( this_module.module_entries.module_entries_val[b]->met_type==E_MET_PDF_REPORT_DEFINITION) return 1;
 return 0;
@@ -4059,16 +4059,19 @@ find_function (char *s)
 	  if (A4GL_aubit_strcasecmp
 	      (m->module_entry_u.function_definition.funcname, s) == 0)
 	    return a;
+	  break;
 
 	case E_MET_REPORT_DEFINITION:
 	  if (A4GL_aubit_strcasecmp
 	      (m->module_entry_u.report_definition.funcname, s) == 0)
 	    return a;
+	  break;
 
 	case E_MET_PDF_REPORT_DEFINITION:
 	  if (A4GL_aubit_strcasecmp
 	      (m->module_entry_u.pdf_report_definition.funcname, s) == 0)
 	    return a;
+	  break;
 
 	case E_MET_FORMHANDLER_DEFINITION:
 	  //printf("Not implemented yet (E_MET_FORMHANDLER_DEFINITION.5)\n");
@@ -7315,7 +7318,7 @@ expr_str * expr_cached (expr_str * l)
     }
   num = l->expr_str_u.expr_cached.cache_num;
 
-  if (num > expr_cache->list.list_len || num < 0)
+  if (num >= (int) expr_cache->list.list_len || num < 0)
     {
       A4GL_assertion (1, "Invalid cache number");
     }
@@ -7337,7 +7340,7 @@ cache_expression (struct expr_str_list *list, struct expr_str **eptr)
   enew = malloc (sizeof (struct expr_str));
   enew->expr_type = ET_EXPR_CACHED;
   enew->expr_str_u.expr_cached.cache_num = add_cache_expression (list, e);
-  if (enew->expr_str_u.expr_cached.cache_num == list->list.list_len - 1)
+  if (enew->expr_str_u.expr_cached.cache_num == (int) list->list.list_len - 1)
     {				// Its new 
       enew->expr_str_u.expr_cached.ref_cnt = 0;
     }

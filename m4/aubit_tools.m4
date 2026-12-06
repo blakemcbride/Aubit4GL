@@ -15,6 +15,11 @@ AC_DEFUN([AUBIT_CHECK_TOOLS], [
   dnl (y.tab.c / y.tab.h) and need deterministic messages for the
   dnl mk_states_c awk pass, so force -y and LANG=C.
   BISON="LANG=C LC_ALL=C $BISON_EXE -y"
+  dnl The grammars use bison extensions (%define, %expect, ...) on purpose,
+  dnl so the POSIX-yacc portability warnings -y turns on are just noise.
+  if $BISON_EXE -Wno-yacc --version >/dev/null 2>&1; then
+    BISON="$BISON -Wno-yacc"
+  fi
   AC_SUBST([BISON])
   AC_SUBST([BISON_EXE])
   AC_SUBST([DEBUG_BISON], [])

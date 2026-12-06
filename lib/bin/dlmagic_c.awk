@@ -2,6 +2,8 @@ function ring(rtype) {
 	if (rtype=="char*") { print "A4GL_debug(\"Returning (%s)\",A4GL_null_as_null(rval));"; return;}
 	if (rtype=="void*") { print "A4GL_debug(\"Returning (%p)\",rval);"; return;}
 	if (rtype=="int") { print "A4GL_debug(\"Returning '%d'\",rval);"; return;}
+	if (rtype=="long") { print "A4GL_debug(\"Returning '%ld'\",rval);"; return;}
+	if (rtype=="double") { print "A4GL_debug(\"Returning '%f'\",rval);"; return;}
 	print "A4GL_debug(\"Returning Unknown '%p'\",rval);"
 	}
 	
@@ -11,6 +13,9 @@ function ring(rtype) {
 	if (rtype=="void*")  return "%p"
 	if (rtype=="va_list*")  return "%p"
 	if (rtype=="int") return "%d"
+	if (rtype=="long") return "%ld"
+	if (rtype=="double" || rtype=="float") return "%f"
+	if (rtype=="short") return "%d"
 	return "%p" 
 	#print "Unknown type : " rtype > "dlmagic.log"
 }

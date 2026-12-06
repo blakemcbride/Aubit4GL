@@ -2777,7 +2777,7 @@ A4GL_smfloat_smfloat_ops (int op)
     }
 
 #ifdef DEBUG
-  A4GL_debug ("int_int_ops : %d %d %d", a, b, op);
+  A4GL_debug ("int_int_ops : %f %f %d", a, b, op);
 #endif
 
   switch (op)
@@ -3215,7 +3215,7 @@ A4GL_float_smfloat_ops (int op)
     }
 
 #ifdef DEBUG
-  A4GL_debug ("int_int_ops : %d %d %d", a, b, op);
+  A4GL_debug ("int_int_ops : %f %f %d", a, b, op);
 #endif
 
   switch (op)
@@ -3328,7 +3328,7 @@ A4GL_smfloat_float_ops (int op)
     }
 
 #ifdef DEBUG
-  A4GL_debug ("int_int_ops : %d %d %d", a, b, op);
+  A4GL_debug ("int_int_ops : %f %f %d", a, b, op);
 #endif
 
   switch (op)
@@ -4353,7 +4353,7 @@ int fake2;
 
 
 #ifdef DEBUG
-  A4GL_debug (":::1 %d %lf %d -  %s", dt_days, dt_seconds, in_months, (op == OP_ADD) ? "Add" : "Subtract");
+  A4GL_debug (":::1 %ld %lf %ld -  %s", dt_days, dt_seconds, in_months, (op == OP_ADD) ? "Add" : "Subtract");
 #endif
 
   if (in_months)
@@ -4413,7 +4413,7 @@ A4GL_debug("in_months=0");
 	in_seconds *= -1.0;
       }
 #ifdef DEBUG
-      A4GL_debug (":::2 %d %lf %d %lf %s", dt_days, dt_seconds, in_months, in_seconds, (op == OP_ADD) ? "Add" : "Subtract");
+      A4GL_debug (":::2 %ld %lf %ld %lf %s", dt_days, dt_seconds, in_months, in_seconds, (op == OP_ADD) ? "Add" : "Subtract");
 #endif
 
       if (op == OP_ADD)
@@ -4752,7 +4752,7 @@ A4GL_int_int_ops (int op)
     }
 
 #ifdef DEBUG
-  A4GL_debug ("int_int_ops : %d %d %d", a, b, op);
+  A4GL_debug ("int_int_ops : %ld %ld %d", a, b, op);
 #endif
 
   switch (op)
@@ -4887,7 +4887,7 @@ A4GL_date_date_ops (int op)
     }
 
 #ifdef DEBUG
-  A4GL_debug ("int_int_ops : %d %d %d", a, b, op);
+  A4GL_debug ("int_int_ops : %ld %ld %d", a, b, op);
 #endif
 
   switch (op)
@@ -5132,7 +5132,7 @@ A4GL_date_int_ops (int op)
   a = A4GL_pop_long ();
 
 #ifdef DEBUG
-  A4GL_debug ("MATH ROUTINE : date_int %d %d", a, b);
+  A4GL_debug ("MATH ROUTINE : date_int %ld %ld", a, b);
 #endif
 
   if (A4GL_isnull (DTYPE_INT, (void *) &a) || A4GL_isnull (DTYPE_INT, (void *) &b))
@@ -5156,7 +5156,7 @@ A4GL_date_int_ops (int op)
     }
 
 #ifdef DEBUG
-  A4GL_debug ("int_int_ops : %d %d %d", a, b, op);
+  A4GL_debug ("int_int_ops : %ld %ld %d", a, b, op);
 #endif
 
   switch (op)
@@ -5277,7 +5277,7 @@ A4GL_int_date_ops (int op)
     }
 
 #ifdef DEBUG
-  A4GL_debug ("int_int_ops : %d %d %d", a, b, op);
+  A4GL_debug ("int_int_ops : %ld %ld %d", a, b, op);
 #endif
 
   switch (op)
@@ -6319,7 +6319,7 @@ if (dt2.stime>0) {
       A4GL_debug ("%d %d %d %d %d %d %d", dtime_data2[0], dtime_data2[1], dtime_data2[2], dtime_data2[3], dtime_data2[4],
 		  dtime_data2[5], dtime_data2[6]);
 
-      A4GL_debug ("Y %d M %d D %d H %d M %d S %d", dtime_data2[0],
+      A4GL_debug ("Y %d M %d D %d H %d M %d S %d F %d", dtime_data2[0],
 		  dtime_data2[1], dtime_data2[2], dtime_data2[3], dtime_data2[4], dtime_data2[5], dtime_data2[6]);
 
 #endif
@@ -6351,8 +6351,8 @@ if (dt2.stime>0) {
 #endif
 	      A4GL_ctoint (buff_7, &in, 0x53b);
 #ifdef DEBUG
-	      A4GL_debug ("Pushing Interval - %p - s=%x e=%x made from %s", &in, in.stime, in.ltime);
-	      A4GL_debug ("Buff = %s %x %x", buff_7);
+	      A4GL_debug ("Pushing Interval - %p - s=%x e=%x made from %s", &in, in.stime, in.ltime, buff_7);
+	      A4GL_debug ("Buff = %s", buff_7);
 #endif
 	      if (inverted)
 		{

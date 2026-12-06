@@ -676,7 +676,7 @@ A4GLSQLCV_convert_sql_internal (char *source_dialect, char *target_dialect,
 	}
       // Some sql error....
 #ifdef DEBUG
-      A4GL_debug ("Possible issue with the SQL", stmts_cnt);
+      A4GL_debug ("Possible issue with the SQL (stmts_cnt=%d)", stmts_cnt);
 #endif
       if (from_file)
 	return "<err>";

@@ -274,6 +274,7 @@ map_select_list_item_i (char *stmttype, struct s_select *select,
     {
     case E_SLI_CHAR:
       A4GL_assertion (1, "Not used");
+      /* fall through - not reached, a failed assertion exits */
     case E_SLI_BUILTIN_CONST_COUNT_STAR:
 
     case E_SLI_IBIND:
@@ -1309,6 +1310,7 @@ static int find_subqueries (char *stmttype, struct s_select *select, struct s_se
     {
     case E_SLI_CHAR:
       A4GL_assertion (1, "Not used");
+      /* fall through - not reached, a failed assertion exits */
     case E_SLI_BUILTIN_CONST_COUNT_STAR:
 
     case E_SLI_IBIND:

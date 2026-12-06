@@ -70,10 +70,13 @@ char *chk_alias(char *s);
 =====================================================================
 */
 
+/* the lexer (and its yyin) is included at the end of this file */
+static long a4gl_form_yy_pos (void);
 %}
 %start form_def
 
 %define api.prefix {a4gl_form_yy}
+%expect 254
 %lex-param {yystate}
 
 %union	  {
@@ -963,8 +966,7 @@ op_field_desc
 	{
 
 #ifdef DEBUG
-	        extern FILE *a4gl_form_yyin;
-			A4GL_debug("Currpos = %ld\n",ftell(a4gl_form_yyin));
+			A4GL_debug("Currpos = %ld\n",a4gl_form_yy_pos());
 #endif
 	        yyerror("A button must have a default value for its caption");
 	        YYERROR;
@@ -2485,6 +2487,12 @@ json_array_elements : json_value {
 
 
 #include "lex.a4gl_form_yy.c"
+
+static long
+a4gl_form_yy_pos (void)
+{
+  return ftell (yyin);
+}
 
 
 

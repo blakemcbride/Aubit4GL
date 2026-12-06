@@ -324,6 +324,7 @@ char *p;
   switch (esql_type()) {
 	  case E_DIALECT_NONE:
 		  	A4GL_assertion(1,"No ESQL/C Dialect");
+			/* fall through - not reached, a failed assertion exits */
 
 	  case E_DIALECT_INFORMIX:
 		p= get_sql_type_infx (a, bind,type);

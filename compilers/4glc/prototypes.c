@@ -870,7 +870,7 @@ process_return_types_for_function (int a)
 
 }
 
-void dump_python (char *nmOut)
+static void dump_python (char *nmOut)
 {
 
   if (acl_getenv_not_set_as_0("PYNAME")) {
@@ -906,7 +906,6 @@ void dump_python (char *nmOut)
 
       if (functions[a].nparameters)
 	{
-	  char tmp[200];
 	  int b;
 	  for (b = 0; b < functions[a].nparameters; b++)
 	    {
@@ -917,7 +916,6 @@ void dump_python (char *nmOut)
 
 	  for (b = 0; b < functions[a].nparameters; b++)
 	    {
-	      int printed = 0;
 	      switch (functions[a].parameters[b] & DTYPE_MASK)
 		{
 		case DTYPE_SMINT:
@@ -990,7 +988,7 @@ void dump_python (char *nmOut)
   fclose (output);
 }
 
-void dump_perl (char *nmOut)
+static void dump_perl (char *nmOut)
 {
 
   if (acl_getenv_not_set_as_0("PMNAME")) {
@@ -1041,11 +1039,9 @@ void dump_perl (char *nmOut)
       fprintf (output, "my $self=shift;\n");	// , functions[a].module, functions[a].line);
       if (functions[a].nparameters)
 	{
-	  char tmp[200];
 	  int b;
 	  for (b = 0; b < functions[a].nparameters; b++)
 	    {
-	      int printed = 0;
 
 	      //fprintf (output, " // #%d DATATYPE=\"%d\" LENGTH=\"%d\" NAME=\"%s\"\n", b, functions[a].parameters[b] & DTYPE_MASK, functions[a].parameters[b] >> 16, functions[a].paramnames[b]);
 	      switch (functions[a].parameters[b] & DTYPE_MASK)

@@ -1640,7 +1640,7 @@ void
 A4GL_LL_set_field_buffer (void *field, int n, char *str,char *orig)
 {
   int a;
-  A4GL_debug ("LL_set_field_buffer : '%s' from ", str,A4GL_form_field_buffer (field, n));
+  A4GL_debug ("LL_set_field_buffer : '%s' from '%s'", str,A4GL_form_field_buffer (field, n));
 
 
   a = A4GL_form_set_field_buffer (field, n, str);
@@ -2620,7 +2620,7 @@ A4GL_LL_start_prompt (void *vprompt, char *promptstr, int prompt_attribute, int 
   last_prompt_mode = prompt_mode;
 
   A4GL_debug
-    ("panel_window (cw)=%d , width=%d, promptline - 1 =%d UILIB_A4GL_iscurrborder ()=%d",
+    ("panel_window (cw)=%p , width=%d, promptline - 1 =%d UILIB_A4GL_iscurrborder ()=%d",
      panel_window (cw), width, promptline - 1, iscurrborder);
 
   p = derwin (panel_window (cw), 1, width, promptline - 1, iscurrborder);
@@ -2656,7 +2656,7 @@ A4GL_debug("Too small");
       sarr[field_cnt++] = (void *) A4GL_LL_make_label (0, 0, promptstr);
     }
 
-  A4GL_debug ("Creating field %d %d %d", strlen (promptstr) + 1, 1,
+  A4GL_debug ("Creating field %zu %d %d", strlen (promptstr) + 1, 1,
 	      width - 1);
   A4GL_form_set_new_page (sarr[field_cnt - 1], 1);
 
@@ -2786,7 +2786,7 @@ A4GL_LL_scale_form (void *vf, int *y, int *x)
   struct s_form_dets *f;
   f = vf;
   A4GL_form_scale_form (f->form, y, x);
-  A4GL_debug ("y=%d x=%x", y, x);
+  A4GL_debug ("y=%p x=%p", y, x);
 }
 
 int

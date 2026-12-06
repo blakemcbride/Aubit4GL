@@ -276,7 +276,7 @@ A4GL_logkey (long a)
   for (k = 0; keys[k]; k++)
     {
 #ifdef DEBUG
-      A4GL_debug ("Checking against built in key for %s - %d %d", keys[k], a, A4GL_key_val (keys[k]));
+      A4GL_debug ("Checking against built in key for %s - %ld %d", keys[k], a, A4GL_key_val (keys[k]));
 #endif
 
       if (a == A4GL_key_val (keys[k]))
@@ -306,6 +306,6 @@ A4GL_logkey (long a)
   // Darn - couldn't detect what the key was...
 
 #ifdef DEBUG
-  A4GL_debug ("Unknown key %d", a);
+  A4GL_debug ("Unknown key %ld", a);
 #endif
 }

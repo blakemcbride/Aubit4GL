@@ -1,4 +1,4 @@
 %define api.prefix {a4gl_yy}
-%pure-parser
+%define api.pure
 %lex-param { yystate} {yyssa} {yyssp}
 %start module

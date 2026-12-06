@@ -145,7 +145,6 @@ int curr_lineno = 0;
 // int doing_a_report=0;
 // static int find_slice(char *av, char *s, int w) ;
 // void merge_files (void);
-char this_module_name[256] = "";
 char filename_for_h[132];
 char filename_for_c[132];
 char filename_for_output[132];
@@ -174,6 +173,8 @@ struct variable_list *current_class_variables = 0;
 
 #include "field_handling.h"
 #include "compile_c.h"
+
+char this_module_name[256] = "";
 
 #include "cmd_funcs.h"
 #include "fgl_enums.h"
@@ -343,7 +344,7 @@ print_space(void)
   int ccnt;
   ccnt = A4GL_get_ccnt() + tmp_ccnt;
   A4GL_assertion(tmp_ccnt < 0, "tmp_ccnt<0");
-  A4GL_assertion(ccnt * 3 >= sizeof(buff), "Not enough space for spaces");
+  A4GL_assertion((size_t) (ccnt * 3) >= sizeof(buff), "Not enough space for spaces");
   memset(buff, ' ', sizeof(buff));
   buff[ccnt * 3] = 0;
   FPRINTF(outfile, "%s", buff);
@@ -818,6 +819,9 @@ open_outfile(void)
   strcpy(buff, ctime(&ttime));
   A4GL_trim_nl(buff);
 
+  /* _rcsid is an ident(1) stamp: nothing refers to it, so keep it in the
+     binary and keep -Wunused-const-variable quiet */
+  FPRINTF(outfile, "#ifdef __GNUC__\n__attribute__((used))\n#endif\n");
   if (A4GL_isyes(acl_getenv("INCLTIMEINCFILE")))
   {
     FPRINTF(outfile, "static char const _rcsid[]=\"$FGLIdent: %s.4gl Compiler-%s%d Time:%s Log:%s $\";\n", this_module_name,
@@ -990,7 +994,7 @@ A4GL_internal_lex_printc(char *fmt, int isjustblankline, va_list *ap)
   }
 
   os = vsnprintf(buff, sizeof(buff), fmt, *ap);
-  if (os >= sizeof(buff))
+  if (os < 0 || (size_t) os >= sizeof(buff))
   {
     yylineno = line_for_cmd;
     a4gl_yyerror("Internal error - string too big\n");
@@ -1486,7 +1490,7 @@ ptr=jsonptr->expr_str_u.expr_json->json;
         struct variable v2;
         if (v->arr_subscripts.arr_subscripts_len == 1 && v->arr_subscripts.arr_subscripts_val[0] < 0)
         {
-          if (u_bottom->subscripts.subscripts_len != v->arr_subscripts.arr_subscripts_val[0] * -1)
+          if ((int) u_bottom->subscripts.subscripts_len != v->arr_subscripts.arr_subscripts_val[0] * -1)
           {
             a4gl_yyerror("Subscript mismatch");
             return;
@@ -1543,7 +1547,7 @@ ptr=jsonptr->expr_str_u.expr_json->json;
         struct variable v2;
         if (v->arr_subscripts.arr_subscripts_len == 1 && v->arr_subscripts.arr_subscripts_val[0] < 0)
         {
-          if (u_bottom->subscripts.subscripts_len != v->arr_subscripts.arr_subscripts_val[0] * -1)
+          if ((int) u_bottom->subscripts.subscripts_len != v->arr_subscripts.arr_subscripts_val[0] * -1)
           {
             a4gl_yyerror("Subscript mismatch");
             return;
@@ -1642,6 +1646,30 @@ print_arr_expr_fcall(void *optr)
   printc("/* END FCALL */\n");
   SPRINTF1(buff, "_arr_fcall_%d", arr_print);
   arr_print++;
+  return buff;
+}
+
+/* A 4GL string can contain "??", which C reads as the start of a trigraph
+   ("??)" is "]") under strict ISO modes, and which GCC warns about otherwise.
+   "?\?" is the same two characters in a C string literal. The result is only
+   valid until the next call. */
+static char *
+escape_trigraphs (char *s)
+{
+  static char *buff = NULL;
+  char *o;
+
+  if (strstr (s, "??") == NULL)
+    return s;
+  free (buff);
+  buff = malloc (strlen (s) * 2 + 1);
+  for (o = buff; *s; s++)
+    {
+      *o++ = *s;
+      if (s[0] == '?' && s[1] == '?')
+        *o++ = '\\';
+    }
+  *o = 0;
   return buff;
 }
 
@@ -2223,14 +2251,14 @@ real_print_expr(struct expr_str *ptr)
 
   case ET_EXPR_LITERAL_STRING:
     // printf("ptr->expr_str_u.expr_string=%s\n", ptr->expr_str_u.expr_string);
-    printc("A4GL_push_char(\"%s\");", ptr->expr_str_u.expr_string);
+    printc("A4GL_push_char(\"%s\");", escape_trigraphs (ptr->expr_str_u.expr_string));
     break;
   case ET_EXPR_SQLBLOCK_TEXT:
     // printf("ptr->expr_str_u.expr_string=%s\n", ptr->expr_str_u.expr_string);
-    printc("A4GL_push_char(\"%s\");", ptr->expr_str_u.expr_string);
+    printc("A4GL_push_char(\"%s\");", escape_trigraphs (ptr->expr_str_u.expr_string));
     break;
   case ET_EXPR_QUOTED_STRING:
-    printc("A4GL_push_char(%s);", ptr->expr_str_u.expr_string);
+    printc("A4GL_push_char(%s);", escape_trigraphs (ptr->expr_str_u.expr_string));
     break;
   case ET_EXPR_LITERAL_DOUBLE_STR:
     printc("A4GL_push_double_str(\"%s\");", ptr->expr_str_u.expr_string);
@@ -3295,6 +3323,7 @@ int print_param_g(char i, char *fname, struct expr_str_list *bind)
       printc("\"%s\"", ptr);
     }
     printc("};\n");
+    printc("(void)_rbindvarname;"); /* only some reports use it */
   }
 
   if (!A4GL_doing_pcode())
@@ -3307,6 +3336,7 @@ int print_param_g(char i, char *fname, struct expr_str_list *bind)
     }
     printc("0");
     printc("};");
+    printc("(void)_paramnames;"); /* reports don't use it */
   }
   clr_suppress_lines();
 
@@ -6075,7 +6105,7 @@ local_rettype(char *s)
     a4gl_yyerror("Internal error - type conversion error\n");
   }
 
-  if (i < sizeof(vals) / sizeof(char *))
+  if (i >= 0 && (size_t) i < sizeof(vals) / sizeof(char *))
   {
     if (vals[i])
     {
@@ -6372,6 +6402,8 @@ print_global_variable_init(module_definition *m, variable_list *gvars, char *has
     {
       printc("static int _done_init_global_variables=1;\n");
     }
+    /* other modules importing these globals call it; prototype it here too */
+    printc("A4GL_INTERNAL_FUNCTION void init_global_variables_%s(void);", hash);
     printc("A4GL_INTERNAL_FUNCTION void init_global_variables_%s(void) {", hash);
     dump_objdata(gvars, 1);
     tmp_ccnt++;
@@ -8292,23 +8324,23 @@ local_find_variable_from_usage(struct variable_usage *u)
   switch (u->escope)
   {
   case E_SCOPE_LOCAL: // list_local_cnt
-    A4GL_assertion(u->variable_id >= current_entry_variables->variables.variables_len, "Invalid VARIABLE ID");
+    A4GL_assertion(u->variable_id < 0 || u->variable_id >= (int) current_entry_variables->variables.variables_len, "Invalid VARIABLE ID");
     v = current_entry_variables->variables.variables_val[u->variable_id];
     break;
   case E_SCOPE_MODULE: // list_module
-    A4GL_assertion(u->variable_id >= current_module->module_variables.variables.variables.variables_len, "Invalid VARIABLE ID");
+    A4GL_assertion(u->variable_id < 0 || u->variable_id >= (int) current_module->module_variables.variables.variables.variables_len, "Invalid VARIABLE ID");
     v = current_module->module_variables.variables.variables.variables_val[u->variable_id];
     break;
   case E_SCOPE_EXPORTED_GLOBAL: // list_globals
-    A4GL_assertion(u->variable_id >= current_module->exported_global_variables.variables.variables.variables_len, "Invalid VARIABLE ID");
+    A4GL_assertion(u->variable_id < 0 || u->variable_id >= (int) current_module->exported_global_variables.variables.variables.variables_len, "Invalid VARIABLE ID");
     v = current_module->exported_global_variables.variables.variables.variables_val[u->variable_id];
     break;
   case E_SCOPE_IMPORTED_GLOBAL: // list_imported_global
-    A4GL_assertion(u->variable_id >= current_module->imported_global_variables.variables.variables.variables_len, "Invalid VARIABLE ID");
+    A4GL_assertion(u->variable_id < 0 || u->variable_id >= (int) current_module->imported_global_variables.variables.variables.variables_len, "Invalid VARIABLE ID");
     v = current_module->imported_global_variables.variables.variables.variables_val[u->variable_id];
     break;
   case E_SCOPE_CLASS: // list_imported_global
-    A4GL_assertion(u->variable_id >= current_class_variables->variables.variables_len, "Invalid VARIABLE ID");
+    A4GL_assertion(u->variable_id < 0 || u->variable_id >= (int) current_class_variables->variables.variables_len, "Invalid VARIABLE ID");
     v = current_class_variables->variables.variables_val[u->variable_id];
     break;
 
@@ -8340,7 +8372,7 @@ local_find_variable_from_usage(struct variable_usage *u)
     {
       u = u->next;
       A4GL_assertion(u->variable_id < 0, "Variable not ensured...");
-      A4GL_assertion(u->variable_id > v->var_data.variable_data_u.v_record.variables.variables_len, "Variable out of range");
+      A4GL_assertion(u->variable_id >= (int) v->var_data.variable_data_u.v_record.variables.variables_len, "Variable out of range");
       v = v->var_data.variable_data_u.v_record.variables.variables_val[u->variable_id];
     }
   }

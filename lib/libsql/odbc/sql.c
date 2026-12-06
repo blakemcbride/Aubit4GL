@@ -976,7 +976,7 @@ A4GL_newSQLSetParam (SQLHSTMT hstmt, SQLUSMALLINT ipar, SQLSMALLINT fCType, SQLS
     }
 
     //printf ("SQLBindParam %p %d %d %d %d %d %d %d\n", hstmt, ipar, fCType, fSqlType, cbColDef, ibScale, rgbValue, pcbValue);
-    A4GL_trc ("SQLBindParam %p %d %d %d %d %d %d %d", hstmt, ipar, fCType, fSqlType, cbColDef, ibScale, rgbValue, pcbValue);
+    A4GL_trc ("SQLBindParam %p %d %d %d %lu %d %p %p", hstmt, ipar, fCType, fSqlType, (unsigned long) cbColDef, ibScale, rgbValue, pcbValue);
 
     if (fCType == SQL_C_CHAR) {
 	int l;
@@ -1027,7 +1027,7 @@ A4GL_proc_bind (struct BINDING *b, int n, char t, HSTMT hstmt)
 
 #ifdef DEBUG
     for (a = 0; a < n; a++)
-        A4GL_trc ("%d=   dtype=%d ptr=%p size=%d",
+        A4GL_trc ("%d=   dtype=%d ptr=%p size=%ld",
                 a, b[a].dtype, b[a].ptr, b[a].size);
 #endif
 
@@ -1293,7 +1293,7 @@ int allocated_nsid=0;
 	    nsid->no = sid->no;
 	    sid_set_prepared(nsid, False);
 	    A4GL_dbg ("nsid->hstmt=%p", sid->hstmt);
-	    A4GL_trc ("nsid->ibind=%p nsid->ni=%d nsid->no=%s", nsid->ibind, nsid->ni, nsid->no);
+	    A4GL_trc ("nsid->ibind=%p nsid->ni=%d nsid->no=%d", nsid->ibind, nsid->ni, nsid->no);
 
 	    nsid->select = sid->select;
 	    sid_set_owns_sqlstr(nsid, False);
@@ -1356,7 +1356,7 @@ int allocated_nsid=0;
 		    SQLGetStmtAttr (nsid->hstmt, SQL_ATTR_CURSOR_TYPE, &r2,
 			    sizeof (r2), &sl);
 		    // It didn't like that ?
-		    A4GL_wrn ("Asked for %x (SQL_SCROLLABLE) - got %x %x", SQL_SCROLLABLE, r, r2);
+		    A4GL_wrn ("Asked for %x (SQL_SCROLLABLE) - got %lx %lx", SQL_SCROLLABLE, (unsigned long) r, (unsigned long) r2);
 		}
 	    }
 	    else
@@ -1679,7 +1679,7 @@ int A4GLSQLLIB_A4GLSQL_open_cursor_internal (char *s, int ni, void *ibind)
 	    exitwith_sql_odbc_errm("Preparing cursor (%s) failed", s);
 	    return 1;
 	}
-	A4GL_trc ("cid->statement->ibind=%p cid->statement->ni=%p",
+	A4GL_trc ("cid->statement->ibind=%p cid->statement->ni=%d",
 		cid->statement->ibind, cid->statement->ni);
 	sid_set_prepared(cid->statement, True);
     }
@@ -2271,7 +2271,7 @@ A4GLSQLLIB_A4GLSQL_close_cursor_internal (char *cname,int explicit)
 SQLUINTEGER
 A4GL_display_size (SQLSMALLINT coltype, SQLUINTEGER collen, SQLCHAR* colname)
 {
-    A4GL_trc ("in A4GL_display_size: Coltype=%d %d %s\n", coltype, collen, colname);
+    A4GL_trc ("in A4GL_display_size: Coltype=%d %lu %s\n", coltype, (unsigned long) collen, colname);
     switch (coltype)
     {
       case 0:
@@ -2764,7 +2764,7 @@ A4GL_obind_column (int pos, struct BINDING *bind, HSTMT hstmt)
   void *ptr_to_use;
   SQLSMALLINT     nrc;
   A4GL_debug ("In A4GL_obind_column, pos=%i, bind=%p hstmt=%p)", pos, bind, hstmt);
-  A4GL_trc   ("dtype=%d size=%d ptr=%p", bind->dtype, bind->size, bind->ptr);
+  A4GL_trc   ("dtype=%d size=%ld ptr=%p", bind->dtype, bind->size, bind->ptr);
   ptr_to_use = bind->ptr;
 
 
@@ -2814,7 +2814,7 @@ A4GL_obind_column (int pos, struct BINDING *bind, HSTMT hstmt)
     }
   outlen[pos] = 0;
 
-  A4GL_trc ("before SQLBindCol (%p,%d,%d,%p,%d,%p)", (SQLHSTMT) hstmt, pos,
+  A4GL_trc ("before SQLBindCol (%p,%d,%d,%p,%ld,%p)", (SQLHSTMT) hstmt, pos,
 	      conv_4gl_to_c[bind->dtype], ptr_to_use,
               bind_byte_size (bind->dtype, bind->size), &outlen[pos]);
 
@@ -2855,7 +2855,7 @@ A4GL_ibind_column (int pos, struct BINDING *bind, HSTMT hstmt)
     isnull = A4GL_isnull (bind->dtype, bind->ptr);
 
     A4GL_debug ("In A4GL_ibind_column, pos=%i, bind=%p hstmt=%p)", pos, bind, hstmt);
-    A4GL_trc   ("dtype=%d size=%d ptr=%p isnull=%i", bind->dtype, bind->size, bind->ptr, isnull);
+    A4GL_trc   ("dtype=%d size=%ld ptr=%p isnull=%i", bind->dtype, bind->size, bind->ptr, isnull);
 
     if (bind->libptr&& A4GL_has_associated_mem(bind,bind->libptr) ) { 
 		acl_free(bind->libptr);  
@@ -2901,23 +2901,23 @@ A4GL_ibind_column (int pos, struct BINDING *bind, HSTMT hstmt)
     }
 
 #ifdef DEBUG
-    A4GL_trc ("Binding %d=(dtype=%d size=%d ptr=%p)",
+    A4GL_trc ("Binding %d=(dtype=%d size=%ld ptr=%p)",
                 pos, bind->dtype, bind->size, bind->ptr);
     if (bind->dtype == DTYPE_CHAR || bind->dtype == DTYPE_VCHAR
         || bind->dtype == DTYPE_NCHAR || bind->dtype == DTYPE_NVCHAR)
     {
-        A4GL_trc ("dtype=%d size=%d isnull=%d",
+        A4GL_trc ("dtype=%d size=%ld isnull=%d",
                     bind->dtype, bind->size, isnull);
-        A4GL_trc (" is a string : %s size=%d start=%d end=%d  size_c= %d",
-                    bind->ptr, bind->size, bind->start_char_subscript,
+        A4GL_trc (" is a string : %s size=%ld start=%ld end=%ld  size_c= %d",
+                    (char *) bind->ptr, bind->size, bind->start_char_subscript,
                     bind->end_char_subscript, size_c);
     }
 
     if (bind->dtype == DTYPE_CHAR)
     {
-        A4GL_trc (" Binding : %s%s%s%s", bind->ptr,
+        A4GL_trc (" Binding : %s%s%s%s", (char *) bind->ptr,
 		bind->ptr != ptr_to_use ? "(" : "",
-		bind->ptr != ptr_to_use ? ptr_to_use : "",
+		bind->ptr != ptr_to_use ? (char *) ptr_to_use : "",
 		bind->ptr != ptr_to_use ? ">" : "");
     }
     set_conv_4gl_to_c ();
@@ -3581,7 +3581,7 @@ A4GLSQLLIB_A4GLSQL_describe_stmt (char *stmt, int colno, int type)
 
     A4GL_trc ("describecolumn");
     z = A4GL_describecolumn ((SQLHSTMT) hstmt, colno, type);
-    A4GL_trc ("Returning %d\n", z);
+    A4GL_trc ("Returning %ld\n", z);
     return z;
 }
 
@@ -4538,7 +4538,7 @@ A4GL_post_fetch_proc_bind (struct BINDING *use_binding, int use_nbind,
         if (use_binding[bind_counter].dtype == DTYPE_CHAR
             || use_binding[bind_counter].dtype == DTYPE_NCHAR)
         {
-            A4GL_dbg ("Found string @ %d = '%s'", bind_counter, use_binding[bind_counter].ptr);
+            A4GL_dbg ("Found string @ %d = '%s'", bind_counter, (char *) use_binding[bind_counter].ptr);
             if (strlen (use_binding[bind_counter].ptr))
             {			// Its not null 
                 /* NCHAR sizes count characters, so it pads on character
@@ -4591,7 +4591,7 @@ A4GL_post_fetch_proc_bind (struct BINDING *use_binding, int use_nbind,
                 y = -1;
                 d = -1;
                 m = -1;
-                A4GL_dbg ("Date as char: DATE=(%s,%d)\n",
+                A4GL_dbg ("Date as char: DATE=(%s,%zu)\n",
                             date1->uDate.date_c, strlen (date1->uDate.date_c));
 
                 if (strlen (date1->uDate.date_c))
@@ -4961,7 +4961,7 @@ A4GLSQLLIB_A4GLSQL_unload_data_internal (char *fname, char *delims, void *filter
     chk_rc (rc, hstmt, "unload_data");
     if (a4gl_sqlca.sqlcode < 0)
         return;
-    A4GL_dbg ("Done Calling chk_Rc %d status=%d \n", rc, a4gl_sqlca.sqlcode);
+    A4GL_dbg ("Done Calling chk_Rc %d status=%ld \n", rc, a4gl_sqlca.sqlcode);
 
 
     for (colcnt = 1; colcnt <= ncols; colcnt++)
@@ -4999,7 +4999,7 @@ SQLINTEGER *StrLen_or_Ind);
 
             chk_rc (rc, hstmt, "SQLGetData");
 
-            A4GL_trc ("Cycling through data %d (%d) ind=%d", colcnt, rc, ind);
+            A4GL_trc ("Cycling through data %d (%d) ind=%ld", colcnt, rc, (long) ind);
             if (ind == -1)
             {
                 A4GL_trc ("Null...");
@@ -5871,8 +5871,8 @@ A4GL_set_sqlca (SQLHSTMT hstmt, char *s)
 		"It seems error occured, but SQLError ODBC function returned no error record, assuming HY000");
         nativeerr = -1;
     }
-    A4GL_dbg("after SQLError/SQLGetDiagRec: rc=%d nativeerr=%d odbc_sqlstate='%s' errmsg=%s",
-               rc, nativeerr, odbc_sqlstate, errmsg);
+    A4GL_dbg("after SQLError/SQLGetDiagRec: rc=%d nativeerr=%ld odbc_sqlstate='%s' errmsg=%s",
+               rc, (long) nativeerr, odbc_sqlstate, errmsg);
 
     // Some conversions
     if (nativeerr > 0 && nativeerr != 100)

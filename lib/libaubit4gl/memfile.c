@@ -131,7 +131,7 @@ A4GL_memdup (void *ptr, int size)
 
 #ifdef DEBUG
   A4GL_debug ("A4GL_memdup - ptr=%p ", ptr);
-  A4GL_debug ("A4GL_memdup - size=%p",  size);
+  A4GL_debug ("A4GL_memdup - size=%d",  size);
 #endif
   p2 = acl_malloc2 (size);
   memcpy (p2, ptr, size);
@@ -416,7 +416,7 @@ int nstrings;
   if (f != in)
     {
 #ifdef DEBUG
-      A4GL_debug ("pos = %ld buff_len = %ld f=%x in=%x\n", pos, buff_len, f, in);
+      A4GL_debug ("pos = %ld buff_len = %ld f=%p in=%p\n", pos, buff_len, f, in);
 #endif
       //a4gl_yyerror ("Something horrible has gone wrong in the compiler - set DEBUG=ALL, retry and check debug.out");
       //      return;
@@ -489,7 +489,7 @@ int escp=0;
   if (f != in)
     {
 #ifdef DEBUG
-      A4GL_debug ("pos = %ld buff_len = %ld f=%x in=%x\n", pos, buff_len, f, in);
+      A4GL_debug ("pos = %ld buff_len = %ld f=%p in=%p\n", pos, buff_len, f, in);
 #endif
       //a4gl_yyerror ("Something horrible has gone wrong in the compiler - set DEBUG=ALL, retry and check debug.out");
       return;

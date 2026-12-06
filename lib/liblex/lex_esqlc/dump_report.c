@@ -852,7 +852,7 @@ if (aggregates) {
         agg=aggregates->list.list_val[a]->expr_str_u.expr_agg;
 
 	if (agg->in_group) continue;
-	A4GL_assertion(agg->blockid_always <0 || agg->blockid_always>=report_format_section->entries.entries_len,"Invalid blockid");
+	A4GL_assertion(agg->blockid_always <0 || agg->blockid_always>=(int) report_format_section->entries.entries_len,"Invalid blockid");
 	if (report_format_section->entries.entries_val[agg->blockid_always]->rb_block.rb==RB_ON_LAST_ROW) continue;
 	//force_two_pass=1;
 	yylineno=agg->lineno;

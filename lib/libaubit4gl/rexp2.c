@@ -416,7 +416,7 @@ A4GL_construct (char *tabname, char *colname_s, char *val, int inc_quotes, int d
       lastchar = z;
       z = A4GL_is_construct_op (ptr2, a, &inc);
 #ifdef DEBUG
-      A4GL_debug ("z=%d lastchar=%d inc=%d", z, lastchar);
+      A4GL_debug ("z=%d lastchar=%d inc=%d", z, lastchar, inc);
 #endif
 
 
@@ -566,7 +566,7 @@ A4GL_construct (char *tabname, char *colname_s, char *val, int inc_quotes, int d
 
 	      //strtol(constr_bits[zz], &eptr,10);
 #ifdef DEBUG
-	      A4GL_debug ("eptr=%p *eptr=%p constr_bits[zz]='%s'\n", eptr, *eptr, constr_bits[zz]);
+	      A4GL_debug ("eptr=%p *eptr=%d constr_bits[zz]='%s'\n", eptr, *eptr, constr_bits[zz]);
 #endif
 	      if (eptr == 0)
 		k = 0;

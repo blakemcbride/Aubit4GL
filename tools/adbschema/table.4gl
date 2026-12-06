@@ -211,7 +211,7 @@ define lv_len integer
 		DECLARE c_get_view CURSOR FOR p_sv
 		LET lv_bigstr=" "
 code
-if (lv_len>=sizeof(lv_txt)) {
+if (lv_len < 0 || (size_t) lv_len>=sizeof(lv_txt)) {
 	printf("Internal error - length of buffer is too small for viewtext\n");
 }
 endcode

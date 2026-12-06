@@ -713,7 +713,7 @@ A4GL_str_to_dec (char *str_orig, fgldecimal * dec)
 #endif
 
   if (decimals==255) {
-	A4GL_debug("Resetting decimals to %d\n", strlen(tail));
+	A4GL_debug("Resetting decimals to %zu\n", strlen(tail));
 	int reserve=digits;
 	reserve-=strlen(head);
 	decimals=strlen(tail);
@@ -734,7 +734,7 @@ A4GL_str_to_dec (char *str_orig, fgldecimal * dec)
     {
       // Its too big..
 #ifdef DEBUG
-      A4GL_debug ("Bad %s %d - %d %d ", head, strlen (head), digits, decimals);
+      A4GL_debug ("Bad %s %zu - %d %d ", head, strlen (head), digits, decimals);
 #endif
       A4GL_setnull (DTYPE_DECIMAL, dec, dec->dec_data[0] * 256 + dec->dec_data[1]);
       return dec;
@@ -778,7 +778,7 @@ A4GL_str_to_dec (char *str_orig, fgldecimal * dec)
   tail[decimals] = 0;
 #ifdef DEBUG
   A4GL_debug ("head_len=%d", head_len);
-  A4GL_debug ("head_i=%d head='%s'", head_i, head);
+  A4GL_debug ("head_i=%ld head='%s'", head_i, head);
 #endif
   SPRINTF2 (buff, "%0*ld", head_len, head_i);
   memset (head2, '0', 255);

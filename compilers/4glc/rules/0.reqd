@@ -116,6 +116,7 @@
 =====================================================================
 */
 
+#include <stdint.h>
 #include "a4gl_4glc_int.h"
 #include "variables.h"
 #include "variables_new.h"

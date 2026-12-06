@@ -494,7 +494,7 @@ struct memcache	*mc_new(void);
 void			 mc_refresh(struct memcache *mc, struct memcache_req *req);
 
 /* Returns the release date for the library */
-const u_int32_t		 mc_reldate(void);
+u_int32_t		 mc_reldate(void);
 
 /* Replaces a given key to the cache */
 int			 mc_replace(struct memcache *mc,
@@ -628,7 +628,7 @@ char			*mc_strndup(const char *str, const size_t len);
 void			 mc_timeout(struct memcache *mc, const int sec, const int usec);
 
 /* Returns a numeric version of the library */
-const u_int32_t		 mc_vernum(void);
+u_int32_t		 mc_vernum(void);
 
 /* Returns a string version of the library */
 const char		*mc_version(void);
@@ -704,7 +704,7 @@ u_int32_t		 mcm_incr(const struct memcache_ctxt *ctxt, struct memcache *mc,
 struct memcache		*mcm_new(const struct memcache_ctxt *ctxt);
 void			 mcm_refresh(const struct memcache_ctxt *ctxt, struct memcache *mc,
 				     struct memcache_req *req);
-const u_int32_t		 mcm_reldate(const struct memcache_ctxt *ctxt);
+u_int32_t		 mcm_reldate(const struct memcache_ctxt *ctxt);
 int			 mcm_replace(const struct memcache_ctxt *ctxt, struct memcache *mc,
 				     const char *key, const size_t key_len,
 				     const void *val, const size_t bytes,
@@ -754,7 +754,7 @@ char			*mcm_strdup(const struct memcache_ctxt *ctxt, const char *str);
 char			*mcm_strndup(const struct memcache_ctxt *ctxt, const char *str, const size_t len);
 void			 mcm_timeout(const struct memcache_ctxt *ctxt, struct memcache *mc,
 				     const int sec, const int usec);
-const u_int32_t		 mcm_vernum(const struct memcache_ctxt *ctxt);
+u_int32_t		 mcm_vernum(const struct memcache_ctxt *ctxt);
 const char		*mcm_version(const struct memcache_ctxt *ctxt);
 /* END memory management API functions */
 

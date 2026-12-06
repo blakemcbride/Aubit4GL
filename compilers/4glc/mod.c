@@ -391,7 +391,6 @@ char *get_default_database (void);
 */
 //char *rettype (char *s);
 int yywrap (void);
-struct sreports *get_sreports (int z);
 void a4gl_add_variable (char *name, char *type, char *n);
 static void push_validate_column (char *tabname, char *colname);
 
@@ -1633,7 +1632,7 @@ convstrsql (char *s)
     {
       if (s[a] == '"')
 	{
-	  if (a == 0 || (s[0]=='"' && a==strlen(s)-1)) {
+	  if (a == 0 || (s[0]=='"' && (size_t) a==strlen(s)-1)) {
 	    buff[b++] = '\'';
 	  }
 	  else
@@ -2213,16 +2212,6 @@ char *
 get_report_stack_var (int a)
 {
   return report_stack[a].var;
-}
-/**
- *
- *
- * @param
- */
-struct sreports *
-get_sreports (int z)
-{
-  return (struct sreports *) z;
 }
 
 
@@ -3171,7 +3160,7 @@ l=NULL;
 			uses_serial=1;
 	  }  else {
 	  	add_str_list(l, colname);	
-		if (colcnt<value_list->list.list_len) {
+		if (colcnt<(int) value_list->list.list_len) {
 			add_select_list_item_list (&value_list_new, value_list->list.list_val[colcnt]);
 		}
 		cnt++;
@@ -3180,7 +3169,7 @@ l=NULL;
         }
         A4GLSQL_end_get_columns ();
 
-	if (cnt!=value_list_new.list.list_len) {
+	if (cnt!=(int) value_list_new.list.list_len) {
 		a4gl_yyerror("Number of columns does not match number of values");
 	}
 

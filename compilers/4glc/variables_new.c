@@ -108,7 +108,7 @@ va_start (args, srch);
 
 ptr=va_arg(args, char*);
 a=0;
-while (ptr && a<=strlen(srch)) {
+while (ptr && (size_t) a<=strlen(srch)) {
         strcpy(ptr, p[a]);
         a++;
         ptr=va_arg(args, char*);

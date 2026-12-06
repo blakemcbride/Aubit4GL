@@ -151,10 +151,9 @@ AC_C_BIGENDIAN(
 
 # -Wextra minus the categories that are pure noise in a code base this age.
 # -Wno-unused-but-set-variable is ~300 warnings, nearly all of them leftovers
-# from removed debug/trace code. Note -Wsign-compare is deliberately NOT in
-# this list: the loop counter cases have been fixed in the source, and what
-# still warns is the handful of if/assertion comparisons where the signedness
-# genuinely decides the answer.
+# from removed debug/trace code. -Wsign-compare is deliberately NOT in this
+# list: every case has been fixed in the source, each with an explicit cast or
+# a range check that keeps what the comparison used to decide.
 AUBIT_BASE_CFLAGS='-Wall -Wextra -Wno-unused-parameter -Wno-unused-function -Wno-unused-but-set-variable'
 
 # The code base is pre-C23: it declares function pointers as `int (*f)()`

@@ -114,7 +114,7 @@ A4GL_decode_str_fprop (struct_scr_field * fprop, int type)
     return 0;
   for (b = 0; b < (int)(fprop->str_attribs.str_attribs_len); b++)
     {
-      if (fprop->str_attribs.str_attribs_val[b].type == type)
+      if ((int) fprop->str_attribs.str_attribs_val[b].type == type)
         {
           return fprop->str_attribs.str_attribs_val[b].value;
         }
@@ -174,7 +174,7 @@ int read_metrics_json (struct s_form_dets *formdets)
 				generated_xml_form=1;
 			}
 		} else {
-			tmpnam(buff);
+			A4GL_tmpnam(buff);
 	strcpy(buff,"/tmp/x1.afr.json");
 			f=fopen(buff,"w");
 			if (f) {

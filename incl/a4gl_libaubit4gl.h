@@ -1259,7 +1259,7 @@ enum cmd_types {
 #ifndef ALREADY_DONE_POP_PUSH_ETC
   void A4GL_debug_full (char *fmt, ...);
   void A4GL_debug_full_extended (char *fmt, ...);
-  void A4GL_debug_full_extended_ln (char *s, long l, const char *level, const char * func, char *fmt, ...);
+  void A4GL_debug_full_extended_ln (char *s, long l, const char *level, const char * func, char *fmt, ...) __attribute__((format(printf,5,6)));
   int A4GLSTK_isStackInfo (void);
   void A4GLSTK_program_end(char*errmsg);
   char *acl_getenv (const char *);
@@ -1494,7 +1494,7 @@ char *A4GL_get_pdf_encoding(void) ;
 
 
 #ifdef DEBUG
-#define A4GL_trc(fmt,...)  A4GL_set_line_extended(__FILE__,__LINE__,"trc",__func__),A4GL_debug_full_extended
+#define A4GL_trc(fmt,...) A4GL_debug_full_extended_ln(__FILE__,__LINE__,"trc",__func__, fmt,## __VA_ARGS__)
 #else 
 #define A4GL_trc(fmt,...)
 #endif 
@@ -2503,6 +2503,7 @@ char *A4GL_find_report_dim_string(char *type,int value);
 
 //void A4GL_free_report(struct rep_structure *rep);
 char *A4GL_get_tmp_rep(char *mod,char *f);
+char *A4GL_tmpnam (char *s);
 void a4gl_upshift(char *s);
 void A4GL_copy_sqlca_sqlawarn_8chars( char c0, char c1, char c2, char c3, char c4, char c5, char c6, char c7);
 void A4GL_copy_sqlca_sqlawarn_string8( char *c);

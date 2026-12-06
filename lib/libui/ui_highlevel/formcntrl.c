@@ -538,7 +538,7 @@ process_control_stack_single (struct s_screenio *sio, struct aclfgl_event_list *
 	  if (new_state != 0)
 	    {
 
-	      A4GL_debug ("GOT KEY PRESS... %d %d\n", A4GL_has_event_for_keypress (fcntrl.extent, evt));
+	      A4GL_debug ("GOT KEY PRESS... %d\n", A4GL_has_event_for_keypress (fcntrl.extent, evt));
 	      last_key_code = sio->fcntrl[a].extent;
 
 	      rval = A4GL_has_event_for_keypress (fcntrl.extent, evt);
@@ -872,9 +872,9 @@ process_control_stack_single (struct s_screenio *sio, struct aclfgl_event_list *
 		metric=A4GL_get_metric_for (form, sio->currentfield);
 	      w = form->fileform->metrics.metrics_val[metric].w;
 	      A4GL_debug
-		("CONSTRUCT - do we need a large window : '%s' gfw=%d strlen=%d w=%d",
+		("CONSTRUCT - do we need a large window : '%s' gfw=%d strlen=%zu w=%d",
 		 rbuff, A4GL_get_field_width (sio->currentfield), strlen (rbuff), w);
-	      if (strlen (rbuff) >= w)
+	      if (strlen (rbuff) >= (size_t) w)
 		{
 		if (check_for_construct_large_for_key(sio->fcntrl[a].extent)) { 
 		  struct struct_scr_field *fprop;
@@ -943,7 +943,7 @@ process_control_stack_single (struct s_screenio *sio, struct aclfgl_event_list *
 			  free (sio->constr[sio->curr_attrib].value);
 			  sio->constr[sio->curr_attrib].value = 0;
 			}
-		      if (strlen (rval) >= w)
+		      if (strlen (rval) >= (size_t) w)
 			{
 			  A4GL_debug ("Its too long for a normal buffer - setting value");
 			  sio->constr[sio->curr_attrib].value = strdup (rval);
@@ -1219,7 +1219,7 @@ process_control_stack_single (struct s_screenio *sio, struct aclfgl_event_list *
 		    }
 
 
-		  A4GL_debug ("Calling A4GL_pop_var2 : %p dtype=%d size=%d",
+		  A4GL_debug ("Calling A4GL_pop_var2 : %p dtype=%d size=%ld",
 			      sio->vars[field_no].ptr, sio->vars[field_no].dtype, sio->vars[field_no].size);
 		  really_ok = 1;
 
@@ -1858,7 +1858,7 @@ A4GL_proc_key_input (int a, void *mform, struct s_screenio *s)
       if (blob->where != 'F')
 	{
 	  FILE *fwr;
-	  strcpy (filename, tmpnam (NULL));
+	  A4GL_tmpnam (filename);
 	  fwr = fopen (filename, "w");
 	  fwrite (blob->ptr, blob->memsize, 1, fwr);
 	  fclose (fwr);
@@ -2369,7 +2369,7 @@ UILIB_A4GL_set_infield_from_stack (void)
 {
   A4GL_debug ("**** CHANGED FIELD ****");
   inp_current_field = A4GL_pop_long ();
-  A4GL_debug ("New field :---> %p", inp_current_field);
+  A4GL_debug ("New field :---> %ld", inp_current_field);
 }
 
 void
@@ -2377,7 +2377,7 @@ A4GL_set_infield_from_parameter (long a)
 {
   A4GL_debug ("**** CHANGED FIELD ****");
   inp_current_field = a;
-  A4GL_debug ("New field :---> %p", inp_current_field);
+  A4GL_debug ("New field :---> %ld", inp_current_field);
 }
 
 

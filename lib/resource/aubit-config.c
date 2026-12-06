@@ -337,7 +337,7 @@ char xbuff[10000];
 				exit(1);
 		}
               x=vsprintf(c,fmt,args);
-              if (x>=sdest) {
+              if (x < 0 || (size_t) x>=sdest) {
 			PRINTF("sprintf trying to exceed allocated space @ %s (line %d)",f,l);
 			exit(1);
 		
@@ -347,7 +347,7 @@ char xbuff[10000];
         } else {
               va_start (args, fmt);
               x=vsprintf(xbuff,fmt,args);
-                if (x>sizeof(xbuff)) {
+                if (x < 0 || (size_t) x>=sizeof(xbuff)) {
                         PRINTF("sprintf > 10,000 characters when using a pointer...");
                 }
               strcpy(dest,xbuff);

@@ -349,7 +349,7 @@ A4GL_set_status (int a, int sql)
       else
 	{
 #ifdef DEBUG
-	  A4GL_debug ("Status set to %d and errflg is set - not setting it to %d/%d", a4gl_status, a, sql);
+	  A4GL_debug ("Status set to %ld and errflg is set - not setting it to %d/%d", a4gl_status, a, sql);
 #endif
 	  return 0;
 	}
@@ -490,7 +490,7 @@ int
 A4GL_get_status (void)
 {
 #ifdef DEBUG
-  A4GL_debug ("Status=%d sqlca.sqlcode=%d", a4gl_status, a4gl_sqlca.sqlcode);
+  A4GL_debug ("Status=%ld sqlca.sqlcode=%ld", a4gl_status, a4gl_sqlca.sqlcode);
 #endif
 
   if (a4gl_status == 0 && a4gl_sqlca.sqlcode < 0)

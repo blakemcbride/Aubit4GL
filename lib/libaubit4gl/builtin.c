@@ -224,7 +224,7 @@ aclfgl_fgl_getenv (int nargs)
 #endif
   p = acl_getenv_not_set_as_0 (g);
 #ifdef DEBUG
-  A4GL_debug ("Got back %p");
+  A4GL_debug ("Got back %p", p);
 #endif
   if (p)
     {

@@ -312,7 +312,7 @@ A4GL_trim_trailing_in_wordwrap_field_on_stack (int width, char *buff_src)
 	    }
 	}
       strcat (a, buff[c]);
-      if (strlen (buff[c]) == width)
+      if (strlen (buff[c]) == (size_t) width)
 	last_ended_in_spaces = 0;
       else
 	last_ended_in_spaces = 1;
@@ -661,7 +661,7 @@ copyCurrentFieldDataToVariable (struct s_screenio *sio, int NormalMode_notSyncMo
 
 
 #ifdef DEBUG
-      A4GL_debug ("Calling A4GL_pop_var2 : %p dtype=%d size=%d",
+      A4GL_debug ("Calling A4GL_pop_var2 : %p dtype=%d size=%ld",
 		  sio->vars[field_no].ptr, sio->vars[field_no].dtype, sio->vars[field_no].size);
 #endif
 
@@ -692,7 +692,7 @@ copyCurrentFieldDataToVariable (struct s_screenio *sio, int NormalMode_notSyncMo
       if ((sio->vars[field_no].dtype & DTYPE_MASK) == DTYPE_CHAR)
 	{
 #ifdef DEBUG
-	  A4GL_debug ("sio->vars[field_no].ptr=%s", sio->vars[field_no].ptr);
+	  A4GL_debug ("sio->vars[field_no].ptr=%s", (char *) sio->vars[field_no].ptr);
 #endif
 	}
 
@@ -778,7 +778,7 @@ copyCurrentFieldDataToVariable (struct s_screenio *sio, int NormalMode_notSyncMo
 	{
 
 #ifdef DEBUG
-	  A4GL_debug ("It would appear that '%s' could be put into my variable... type=%d size=%d", buff,
+	  A4GL_debug ("It would appear that '%s' could be put into my variable... type=%d size=%ld", buff,
 		      sio->vars[field_no].dtype, sio->vars[field_no].size);
 #endif
 
@@ -1325,7 +1325,7 @@ process_control_stack_internal (struct s_screenio *sio, struct aclfgl_event_list
 		{
 		  strcpy (rbuff, sio->constr[sio->curr_attrib].value);
 #ifdef DEBUG
-		  A4GL_debug ("Has construct value", rbuff);
+		  A4GL_debug ("Has construct value '%s'", rbuff);
 #endif
 		}
 	      else
@@ -1340,11 +1340,11 @@ process_control_stack_internal (struct s_screenio *sio, struct aclfgl_event_list
 	      w = form->fileform->metrics.metrics_val[A4GL_get_metric_for (form, form->currentfield)].w;
 
 #ifdef DEBUG
-	      A4GL_debug ("CONSTRUCT - do we need a large window : '%s' gfw=%d strlen=%d w=%d", rbuff,
+	      A4GL_debug ("CONSTRUCT - do we need a large window : '%s' gfw=%d strlen=%zu w=%d", rbuff,
 			  A4GL_get_field_width (sio->currentfield), strlen (rbuff), w);
 #endif
 
-	      if (strlen (rbuff) >= w)
+	      if (strlen (rbuff) >= (size_t) w)
 		{
 		  if (check_for_construct_large_for_key (sio->fcntrl[a].extent))
 		    {
@@ -1413,7 +1413,7 @@ process_control_stack_internal (struct s_screenio *sio, struct aclfgl_event_list
 			      sio->constr[sio->curr_attrib].value = 0;
 			    }
 
-			  if (strlen (rval) >= w)
+			  if (strlen (rval) >= (size_t) w)
 			    {
 #ifdef DEBUG
 			      A4GL_debug ("Its too long for a normal buffer - setting value");
@@ -2413,7 +2413,7 @@ A4GL_proc_key_input (int a, FORM * mform, struct s_screenio *s)
       if (blob->where != 'F')
 	{
 	  FILE *fwr;
-	  strcpy (filename, tmpnam (NULL));
+	  A4GL_tmpnam (filename);
 	  fwr = fopen (filename, "w");
 	  fwrite (blob->ptr, blob->memsize, 1, fwr);
 	  fclose (fwr);

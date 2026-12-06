@@ -1406,7 +1406,8 @@ print_open_window_cmd (struct_open_window_cmd * cmd_data)
   print_cmd_start ();
   printc("{");
   printc("int _attr=%d;",  attributes_as_int(cmd_data->attributes)); 
-  printc("char *_style=NULL;");
+  if (cmd_data->attributes && cmd_data->attributes->style_expr)
+    printc("char *_style=NULL;");
 
   if (cmd_data->attributes  && cmd_data->attributes->var_attrib) {
 		printc("char *_s;");
@@ -1420,6 +1421,7 @@ print_open_window_cmd (struct_open_window_cmd * cmd_data)
 		print_expr(cmd_data->attributes->style_expr);
 		printc("_style=A4GL_char_pop();");
   }
+  printc("(void)_attr;"); /* the call below may pass the attribute as a constant */
   set_nonewlines ();
 
   if (cmd_data->wt.wintype == EWT_ROWSCOLS)
@@ -2267,7 +2269,7 @@ print_init_cmd (struct_init_cmd * cmd_data)
 		{
 		  struct variable v2;
 		if ( v->arr_subscripts.arr_subscripts_len==1 &&  v->arr_subscripts.arr_subscripts_val[0]<0) {
-		  if (u_bottom->subscripts.subscripts_len != v->arr_subscripts.arr_subscripts_val[0]*-1)
+		  if ((int) u_bottom->subscripts.subscripts_len != v->arr_subscripts.arr_subscripts_val[0]*-1)
 		    {
 		      a4gl_yyerror ("Subscript mismatch");
 		      return 0;
@@ -2286,7 +2288,7 @@ print_init_cmd (struct_init_cmd * cmd_data)
 
 
 		  if (cmd_data->tablist) {
-			if (cmd_data->init_like_exprlist && cmd_data->init_like_exprlist->list.list_len<=a) {
+			if (cmd_data->init_like_exprlist && a<(int) cmd_data->init_like_exprlist->list.list_len) {
 				if ( cmd_data->init_like_exprlist->list.list_val[a]) {
 					print_expr(cmd_data->init_like_exprlist->list.list_val[a]);
 					print_pop_usage(cmd_data->varlist->list.list_val[a]);
@@ -2304,7 +2306,7 @@ print_init_cmd (struct_init_cmd * cmd_data)
 	  else
 	    {
 		  if (cmd_data->tablist) {
-			if (cmd_data->init_like_exprlist && a<cmd_data->init_like_exprlist->list.list_len) {
+			if (cmd_data->init_like_exprlist && a<(int) cmd_data->init_like_exprlist->list.list_len) {
 				if ( cmd_data->init_like_exprlist->list.list_val[a]) {
 					print_expr(cmd_data->init_like_exprlist->list.list_val[a]);
 					print_pop_usage(cmd_data->varlist->list.list_val[a]);
@@ -2368,7 +2370,8 @@ print_display_array_cmd (struct_display_array_cmd * cmd_data)
   printc ("{");
 	tmp_ccnt++;
   printc("int _attr=%d;",  attributes_as_int(cmd_data->attributes)); 
-  printc("char _currAttr[256];");
+  if (cmd_data->attributes && cmd_data->attributes->currentrowdisplayexpr)
+    printc("char _currAttr[256];");
   printc ("int _fld_dr; int _exec_block= 0;\nchar *_curr_win=0;char _sio_%d[%ld];char *_sio_kw_%d=\"s_disp_arr\";\n",sio_id, a4gl_sizeof (struct s_disp_arr) + 10,sio_id);
   print_event_list(cmd_data->events);
   printc("memset(_sio_%d,0,sizeof(_sio_%d));",sio_id,sio_id);
@@ -2724,6 +2727,7 @@ int ccc;
   printc ("int _forminit=1;\n");
   print_event_list(cmd_data->events);
   printc("memset(_sio_%d,0,sizeof(_sio_%d));",sio_id,sio_id);
+  printc("(void)_fldname;(void)_inp_io_type;(void)_fldlist;"); /* not every INPUT uses them */
   print_field_name_list_as_struct("_fldlist",cmd_data->field_list,1); // Set values
   printc ("while(_fld_dr!=0){\n");
   tmp_ccnt++;
@@ -2946,6 +2950,7 @@ int inp_flags=0;
 	printc("[0];");
 	clr_nonewlines();
   }
+  printc("(void)_currAttr;(void)_fldlist;(void)_fldname;(void)_tmp_int;(void)_inp_io_type;"); /* not every INPUT ARRAY uses them */
   printc("memset(_sio_%d,0,sizeof(_sio_%d));",sio_id,sio_id);
 
 
@@ -3191,6 +3196,8 @@ char *text;
   printc("char _sio_%d[%ld];int _fld_dr= -9999;int _exec_block= 0;char *_sio_kw_%d=\"s_prompt\";int _acl_prompt_timeout=%d;int _dtype_hint=0;\n", cmd_data->sio, a4gl_sizeof (struct s_prompt), cmd_data->sio, timeout);
   print_event_list (cmd_data->events);
   printc("memset(_sio_%d,0,sizeof(_sio_%d));",cmd_data->sio,cmd_data->sio);
+  /* only the event macros use these - keep the compiler quiet when there are none */
+  printc("(void)_fld_dr;(void)_sio_kw_%d;",cmd_data->sio);
   A4GL_print_expr_list_concat (cmd_data->prompt_str);
 
 	if (cmd_data->prompt_str_attrib  && cmd_data->prompt_str_attrib->var_attrib) {
@@ -3318,7 +3325,6 @@ print_menu_cmd (struct_menu_cmd * cmd_data)
   printc ("if (cmd_no_%d== -1) {\n", menu_no);
   tmp_ccnt++;
   printc ("char *_mntitle;");
-  printc ("char *_mnoptiontitle;");
   if (cmd_data->menu_title)
     {
       printc ("/* PRINT EXPR */");

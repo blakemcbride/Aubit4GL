@@ -68,7 +68,7 @@ A4GL_evaluate_field_colour (char *field_contents, struct struct_scr_field *fprop
       if (field_expr_is_true (field_contents, fprop->colours.colours_val[a].whereexpr, arrline))
 	{
 #ifdef DEBUG
-	  A4GL_debug ("FOUND EXPRESSION MATCH !!! returning %d", fprop->colours.colours_val[a].colour);
+	  A4GL_debug ("FOUND EXPRESSION MATCH !!! returning %ld", fprop->colours.colours_val[a].colour);
 #endif
 	  return fprop->colours.colours_val[a].colour;
 	}
@@ -324,7 +324,7 @@ evaluate_field_expr (char *field_contents, u_expression * expr, long *value, int
 	  if (compid == 6)
 	    {
 #ifdef DEBUG
-	      A4GL_debug ("MATCHES : XXXX '%s' matches '%s'", na1, na2);
+	      A4GL_debug ("MATCHES : XXXX '%ld' matches '%ld'", na1, na2);
 #endif
 	    }
 

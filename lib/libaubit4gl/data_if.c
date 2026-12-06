@@ -105,7 +105,7 @@ get_set_s_screenio (void *ptr, int mode, char *name, long var)
   struct s_s_screenio_1 *val;
 
 #ifdef DEBUG
-  A4GL_debug ("screenio - %p mode=%d name=%s var=%x", ptr, mode, A4GL_null_as_null (name), var);
+  A4GL_debug ("screenio - %p mode=%d name=%s var=%lx", ptr, mode, A4GL_null_as_null (name), var);
 #endif
   if (mode == GETSETNEW)
     {
@@ -415,7 +415,7 @@ get_set_s_inp_arr (void *ptr, int mode, char *name, long var)
   struct s_s_inp_arr_1 *val;
 #ifdef DEBUG
   A4GL_debug ("getcount=%d XYX", A4GL_get_count ());
-  A4GL_debug ("mode = %d ptr=%x  name=%s size=%d", mode, ptr, A4GL_null_as_null (name), sizeof (struct s_s_inp_arr_1));
+  A4GL_debug ("mode = %d ptr=%p  name=%s size=%lu", mode, ptr, A4GL_null_as_null (name), sizeof (struct s_s_inp_arr_1));
 #endif
 
 
@@ -560,7 +560,7 @@ get_set_s_inp_arr (void *ptr, int mode, char *name, long var)
       if (mode == GETSETSET)
 	{
 #ifdef DEBUG
-	  A4GL_debug ("Setting count %d XYX\n", var);
+	  A4GL_debug ("Setting count %ld XYX\n", var);
 #endif
 	  val->count = (int) var;
 	  return (void *) 1;

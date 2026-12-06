@@ -7,7 +7,6 @@ void LEXLIB_A4GL_initlex(void) {
 
 
 int LEXLIB_A4GL_write_generated_code(struct module_definition *module ){
-	char *outn="module.out";
 #ifdef DEBUG
 	A4GL_debug("Packer : %s\n",acl_getenv("A4GL_PACKER"));
 #endif

@@ -292,7 +292,7 @@ mychkerr (FILE * f, char *s)
   int e;
   char errmsg[256];
   SPRINTF2 (errmsg, "%s:%5s\n", progname, s);
-  if (f <= 0)
+  if (f == NULL)
 
     {
       perror (errmsg);

@@ -159,7 +159,7 @@ A4GL_debug("derwin = %p",p);
 	  return 0;
   }
 #ifdef DEBUG
-  A4GL_debug ("Creating field %d %d %d", strlen (promptstr) + 1, 1, width - 1);
+  A4GL_debug ("Creating field %zu %d %d", strlen (promptstr) + 1, 1, width - 1);
 #endif
   if (field_cnt > 0)
       set_new_page (sarr[field_cnt-1], 1);

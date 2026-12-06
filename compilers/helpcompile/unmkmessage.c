@@ -115,7 +115,7 @@ main (int argc, char *argv[])
 	+ indexrec[6] * 256 + indexrec[7];
 
 #ifdef DEBUG
-	A4GL_debug("-> %d %d %d",msgno,len,offset);
+	A4GL_debug("-> %d %d %ld",msgno,len,offset);
 #endif
 
       /*
@@ -154,7 +154,7 @@ mychkerr (FILE * f, char *s)
   int e;
   char errmsg[HELPMAXLEN];
   SPRINTF2 (errmsg, "%s:%5s\n", progname, s);
-  if (f <= 0)
+  if (f == NULL)
 
     {
       perror (errmsg);

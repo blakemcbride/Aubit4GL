@@ -205,11 +205,11 @@ A4GLPacker_input_long (char *name, long *val, int ptr, int isarr)
 #endif
   a = A4GL_memfile_fread ((char *)val, 1, sizeof (long), (void *)infile);
 #ifdef DEBUG
-  A4GL_debug("Got a as %d val=%d (%x)\n",a,*val,*val);
+  A4GL_debug("Got a as %d val=%ld (%lx)\n",a,*val,*val);
 #endif
   *val = a4gl_ntohl (*val);
 #ifdef DEBUG
-  A4GL_debug ("->Got long %s  as %x\n", name, *val);
+  A4GL_debug ("->Got long %s  as %lx\n", name, *val);
 #endif
   return a;
 }
@@ -241,7 +241,7 @@ A4GLPacker_input_string (char *name, char **val, int ptr, int isarr)
   if (!A4GLPacker_input_long ("", &l, 0, -1))
     return 0;
 #ifdef DEBUG
-  A4GL_debug ("Got length as %d", l);
+  A4GL_debug ("Got length as %ld", l);
 #endif
   *val = acl_malloc2 (l + 1);	/* Extra 1 for the \0 */
   memset (*val, 0, l + 1);

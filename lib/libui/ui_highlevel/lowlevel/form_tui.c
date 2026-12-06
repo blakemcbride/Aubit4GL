@@ -356,7 +356,7 @@ A4GL_form_set_field_buffer (FIELD * field, int buf, const char *value)
 
   memset (cptr, ' ', field->cols * field->rows);
   l = field->cols * field->rows;
-  if (strlen (value) < l)
+  if (strlen (value) < (size_t) l)
     l = strlen (value);
   strncpy (cptr, value, l);
   cptr[field->cols * field->rows] = 0;
@@ -742,10 +742,10 @@ A4GL_form_form_driver (FORM * form, long c)
   FIELD *current;
   int field_length;
   int a;
-  A4GL_debug ("TTT - form_driver %d %x", c, c);
+  A4GL_debug ("TTT - form_driver %ld %lx", c, c);
   if (c >= 0x100 && c < 0x6000)
     {
-      A4GL_debug ("FX1 INVALID CALL TO FORM DRIVER : %x", c);
+      A4GL_debug ("FX1 INVALID CALL TO FORM DRIVER : %lx", c);
     }
   if (c == REQ_FIRST_FIELD)
     {
@@ -815,7 +815,7 @@ A4GL_form_form_driver (FORM * form, long c)
 	      if ((form->status & 2) == 0)
 		{		// Overwrite mode...
 		  A4GL_debug ("T2.2");
-		  A4GL_debug ("OVERWRITE CHARACTER : %c @ %d", c,
+		  A4GL_debug ("OVERWRITE CHARACTER : %c @ %d", (int) c,
 			      form->curcol);
 		  cfield_buffer[form->curcol] = c;
 		  A4GL_debug ("%s", cfield_buffer);
@@ -824,7 +824,7 @@ A4GL_form_form_driver (FORM * form, long c)
 		{
 		  char *rest_of_line;
 		  A4GL_debug ("T2.3");
-		  A4GL_debug ("INSERT CHARACTER : %c", c);
+		  A4GL_debug ("INSERT CHARACTER : %c", (int) c);
 		  rest_of_line = strdup (&cfield_buffer[form->curcol]);
 		  cfield_buffer[form->curcol] = c;
 		  if (strlen (rest_of_line))
@@ -856,13 +856,13 @@ A4GL_form_form_driver (FORM * form, long c)
 
 	      if ((form->status & 2) == 0)
 		{		// Overwrite mode...
-		  A4GL_debug ("OVERWRITE CHARACTER : %c", c);
+		  A4GL_debug ("OVERWRITE CHARACTER : %c", (int) c);
 		  cfield_buffer[form->curcol] = c;
 		}
 	      else
 		{
 		  char *rest_of_line;
-		  A4GL_debug ("INSERT CHARACTER : %c", c);
+		  A4GL_debug ("INSERT CHARACTER : %c", (int) c);
 		  rest_of_line = strdup (&cfield_buffer[form->curcol]);
 		  cfield_buffer[form->curcol] = c;
 		  if (strlen (rest_of_line))
@@ -957,7 +957,7 @@ A4GL_form_form_driver (FORM * form, long c)
 	{
 	  int fopts;
 	  fopts = form->field[a]->opts;
-	  A4GL_debug ("fopts=%x %x %x %x %x\n", fopts, (fopts & O_VISIBLE),
+	  A4GL_debug ("fopts=%x %x %x %x\n", fopts, (fopts & O_VISIBLE),
 		      (fopts & O_EDIT), (fopts & O_ACTIVE));
 	  if ((fopts & O_VISIBLE) && (fopts & O_EDIT) && (fopts & O_ACTIVE))
 	    {

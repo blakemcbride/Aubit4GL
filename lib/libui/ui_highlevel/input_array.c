@@ -1214,7 +1214,7 @@ int nv;
       A4GL_set_fields_inp_arr (inpa, 0);
     }
   curr_arr_inp = inpa;
-  A4GL_debug ("In UILIB_A4GL_inp_arr : %s %p %p %d", srecname, defs, inpa,
+  A4GL_debug ("In UILIB_A4GL_inp_arr : %s %d %p %d", srecname, defs, inpa,
 	      attrib);
 
   inpa->display_attrib = attrib;
@@ -1284,7 +1284,7 @@ int nv;
 		nv=inpa->end_slice-inpa->start_slice+1;
 	}
 
-      if (inpa->srec->attribs.attribs_len != nv)
+      if ((int) inpa->srec->attribs.attribs_len != nv)
 
 	{
 
@@ -1740,7 +1740,7 @@ A4GL_newMovement_single (struct s_inp_arr *arr, int scr_line, int arr_line,
 
 
 
-  if (attrib >= arr->srec->attribs.attribs_len && attrib >= 0)
+  if (attrib >= (int) arr->srec->attribs.attribs_len && attrib >= 0)
     {
       // Too far over to the right - wrap around to the start of the next line
       A4GL_debug ("Too far to the right");
@@ -1810,7 +1810,7 @@ A4GL_newMovement_single (struct s_inp_arr *arr, int scr_line, int arr_line,
 	      else
 		attrib--;
 
-	      if (attrib >= arr->srec->attribs.attribs_len && attrib >= 0)
+	      if (attrib >= (int) arr->srec->attribs.attribs_len && attrib >= 0)
 		{
 		  attrib = 0;
 		  scr_line++;
@@ -2296,7 +2296,7 @@ int nv;
 	  new_state = 50;
 	  if (A4GL_has_event_for_keypress (arr->fcntrl[a].extent, evt))
 	    {
-	      A4GL_debug ("GOT KEY PRESS... %d %d\n",
+	      A4GL_debug ("GOT KEY PRESS... %d\n",
 			  A4GL_has_event_for_keypress (arr->fcntrl[a].extent,
 						       evt));
 	      rval = A4GL_has_event_for_keypress (arr->fcntrl[a].extent, evt);
@@ -2979,7 +2979,7 @@ A4GL_iarr_arr_fields (struct s_inp_arr *arr, int dattr, int arr_line,
 	    }
 	}
 
-      A4GL_debug ("Attrib %x - %d fprop=%p %d %d", a, attr, fprop);
+      A4GL_debug ("Attrib %x - %d fprop=%p", a, attr, fprop);
       if ((da & AUBIT_ATTR_REVERSE) && blank)
 	{
 	  da -= AUBIT_ATTR_REVERSE;
@@ -3314,7 +3314,7 @@ A4GL_copy_field_data (struct s_form_dets *form,int var_dtype)
 		if (strlen (buff2) > 0)
 		  {
 #ifdef DEBUG
-		    A4GL_debug ("Pushing param %p");
+		    A4GL_debug ("Pushing param '%s'", buff2);
 #endif
 
 		    ppr =
@@ -3408,7 +3408,7 @@ A4GL_set_arr_fields (int n, int attr, ...)
   A4GL_debug ("Number of fields=%d", nofields);
   for (a = nofields; a >= 0; a--)
     {
-      A4GL_debug ("field_list[%d]=%p", field_list[a]);
+      A4GL_debug ("field_list[%d]=%p", a, field_list[a]);
       fff = UILIB_A4GL_get_curr_form (1);
       A4GL_LL_set_current_field (fff->form, field_list[a]);
       A4GL_debug ("set_init_pop complete");
@@ -3782,7 +3782,7 @@ char *picture;
         if (picture) {
                         int z;
                         for (z=0;z<(int)(strlen(p));z++) {
-                                if (z>strlen(picture)) break;
+                                if ((size_t) z>strlen(picture)) break;
                                 if (picture[z]=='A') p[z]=' ';
                                 if (picture[z]=='X') p[z]=' ';
                                 if (picture[z]=='#') p[z]=' ';

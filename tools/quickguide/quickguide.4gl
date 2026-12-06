@@ -876,7 +876,6 @@ code
 
 
 int aclfgl_set_line_sizes(int n) {
-int ntop;
 int a;
 int maxwidth=10;
 int nlines;
@@ -886,7 +885,7 @@ int nlines;
 		char buff[200];
 		strcpy(buff, lv_msglines[a]);
 		A4GL_trim(buff);
-	        if (strlen(buff)>maxwidth) {
+	        if ((int) strlen(buff)>maxwidth) {
                 	maxwidth=strlen(buff);
         	}
 
@@ -902,7 +901,6 @@ return 1;
 
 //################################################################################
 int aclfgl_set_lines(int nlines) {
-int ntop;
 int a;
 int maxwidth=10;
 // +5 = 1 for title, +2 for border +2 for spacer line and 'continue button'..
@@ -918,7 +916,7 @@ for (a=1;a<=nlines;a++) {
 	p=A4GL_char_pop();
 	A4GL_assertion(strlen(p)>70,"string too long for aclfgl_set_lines");
 	strcpy(lv_msglines[nlines-a],p);
-	if (strlen(p)>maxwidth) {
+	if ((int) strlen(p)>maxwidth) {
 		maxwidth=strlen(p);
 	}
 	free(p);

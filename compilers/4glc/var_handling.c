@@ -24,7 +24,7 @@ static void add_subscript(struct variable_usage *var) {
 void
 set_variable_usage_subscript (struct variable_usage *var, int sub, expr_str *val)
 {
-  while (var->subscripts.subscripts_len<=sub) {
+  while ((int) var->subscripts.subscripts_len<=sub) {
 		add_subscript(var);
   }
   var->subscripts.subscripts_val[sub] = val;

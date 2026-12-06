@@ -1742,7 +1742,7 @@ setUUID( executionGuid);
       send_to_ui ("      { \"name\":\"EXECUTIONGUID\",\"value\":\"%s\"}",executionGuid );
 
   send_to_ui ("   ]},");
-  tmpnam (stderr_fname);
+  A4GL_tmpnam (stderr_fname);
   def_stderr = fopen (stderr_fname, "w");
   if (def_stderr)
     {
@@ -2703,7 +2703,7 @@ UILIB_A4GL_prompt_loop_v2 (void *vprompt, int timeout, void *evt_list)
   A4GL_push_int (ln);
   uilib_get_context (2);
   context = A4GL_pop_long ();
-	A4GL_debug("loop : Prompt context: %d\n",context);
+	A4GL_debug("loop : Prompt context: %ld\n",context);
 
   while (1)
     {
@@ -3001,7 +3001,7 @@ A4GL_find_fields_no_metric (struct_form * f, int metric_no)
 	{
 	  if (f->fields.fields_val[a].metric.metric_val[b] == metric_no)
 	    {
-	      A4GL_debug ("Found metric : %d\n", f);
+	      A4GL_debug ("Found metric : %p\n", f);
 	      return a;
 	    }
 	}
@@ -3074,7 +3074,7 @@ UILIB_A4GL_read_metrics (void *formdetsv)
   if (generate_xml_forms) {
 		FILE *f;
 		char buff[200];
-		tmpnam(buff);
+		A4GL_tmpnam(buff);
 		fprintf(stderr,"Using XML form... %s", buff);
 		//strcpy(buff,"tmp.xml");
 		f=fopen(buff,"w");

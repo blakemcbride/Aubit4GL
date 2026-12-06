@@ -22,13 +22,14 @@ make api.headers       # regenerate the plugin API headers from the .spec files 
 make install           # installs to --prefix
 ```
 
-- `configure.ac` and `m4/aubit_*.m4` replaced the old 11.5k-line `configure.in`. After editing either, run `autoreconf -ivf` (or `autoconf`) to regenerate `configure`. `BUILD_MODERNIZATION/PLAN.md` and `LOG.md` record the rewrite: Linux, macOS, MinGW-w64 and FreeBSD are supported, and AIX, HP-UX, Solaris, Cygwin, CORBA, SAP DB and Ingres were dropped. Only Linux x86_64 has been tested.
+- `configure.ac` and `m4/aubit_*.m4` replaced the old 11.5k-line `configure.in`. After editing either, run plain `autoconf` to regenerate `configure`. Don't use `autoreconf -ivf`: `-f` overwrites `etc/config/config.guess`, `config.sub` and `install-sh`, and the `aclocal.m4` it writes pulls in `m4/aubit_usage_report.m4`, which the committed `configure` leaves unexpanded. `BUILD_MODERNIZATION/PLAN.md` and `LOG.md` record the rewrite: Linux, macOS, MinGW-w64 and FreeBSD are supported, and AIX, HP-UX, Solaris, Cygwin, CORBA, SAP DB and Ingres were dropped. Only Linux x86_64 has been tested.
 - The C is pre-C23 (it uses `int (*f)()` prototypes, for example), so configure adds `-std=gnu17` to every compile. GCC 14+ turns incompatible pointer types into errors; fix the types rather than suppressing the error. In the ODBC code, lengths and indicators must be `SQLLEN`/`SQLULEN` (8 bytes on LP64), not `SQLINTEGER`/`SDWORD`.
 - git doesn't keep empty directories, so any rule that writes into a generated directory has to `mkdir -p` it first.
 - The root `Makefile` is written by hand, not generated. It includes `incl/Makefile-common`, which `configure` generates from `incl/Makefile-common.in`. Subdirectories have their own `Makefile` or `Makefile.in`.
 - `aubitdir` (the source root, `@aubitdir@` → `AUBIT_SRC_ROOT`) and `AUBITDIR` (the runtime/install root) are different things. Build scripts that mix them up have caused real bugs.
 - Don't run `remake.mja` or `remake.win32`. They are personal scripts from the original author, with hard-coded paths, `rm /usr/lib/libaubit4gl.so` and `make cleanall`.
 - `make docker` and `make dockerrun` call `sudo docker`.
+- The build compiles Aubit's own 4GL tools with `4glpc`, which writes the C compiler's output for the generated C to `<module>.warn` and only prints "Error file is not empty - but I got no error" in the make log. To find every warning, check `find . -name '*.warn' -size +0` as well as the log.
 
 ## Running / testing
 

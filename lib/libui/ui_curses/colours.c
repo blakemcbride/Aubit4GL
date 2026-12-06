@@ -170,7 +170,7 @@ A4GL_decode_colour_attr_aubit (int a)
 
   if (strlen(colour)==0) {
 #ifdef DEBUG
-  		A4GL_debug ("MJA Got colour as nothing - Using WHITE ", colour,attr);
+  		A4GL_debug ("MJA Got colour as nothing - Using WHITE (colour=%s attr=%s)", A4GL_null_as_null (colour), A4GL_null_as_null (attr));
 #endif
 		return A4GL_colour_code(COLOR_WHITE);
   }

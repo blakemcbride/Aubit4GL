@@ -151,7 +151,7 @@ free_attr (struct s_attr *attr)
 
 }
 
-void
+static void
 print_id (struct s_triggered_value *userdata)
 {
   int a;
@@ -538,12 +538,8 @@ fprintf(stderr,"-----------------\n");
 struct s_attr *
 getTriggeredAttribute (int  sock_read)
 {
-  static char *localbuff_f = 0;
-  int containsslashTriggered = 0;
   static char buff[25600];
-  int l;
   static json_parser parser;
-  int initParser = 0;
 
   static struct s_triggered_value triggeredValue;
   triggeredValue.level = -1;

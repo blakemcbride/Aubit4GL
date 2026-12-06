@@ -425,7 +425,7 @@ RP_process_report (void *vreport, char *buff, void *vrbx, int rbs)
 
   if (strlen (fname) == 0)
     {
-      tmpnam (fname);
+      A4GL_tmpnam (fname);
       strcpy (buff, fname);
       rep_fout = fopen (fname, "w");
     }

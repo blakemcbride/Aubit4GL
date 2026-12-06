@@ -787,13 +787,13 @@ for(index=1;index<=numberOfColumns;index++) {
         columnNames[index-1]=strdup(columnName);
 
         size=get_size(datatype,size);
-        if (size<strlen(columnNames[index-1])) size=strlen(columnNames[index-1]);
+        if ((size_t) size<strlen(columnNames[index-1])) size=strlen(columnNames[index-1]);
 
-        if (strlen(columnName)>size) {
+        if (strlen(columnName)>(size_t) size) {
                 size=strlen(columnName);
         }
 
-        if (strlen(columnName)>colnamesize || colnamesize<=0) {
+        if (strlen(columnName)>(size_t) colnamesize || colnamesize<=0) {
                 colnamesize=strlen(columnName);
         }
         columnWidths[index-1]=size;
@@ -1015,11 +1015,7 @@ int execute_sql_fetch(int *raffected, int *err_at_col) {
     }
   if (display_mode == DISPLAY_DOWN)
     {
-      if (get_exec_mode_c () == EXEC_MODE_INTERACTIVE)
-        fprintf (file_out_result, "");
-      else
-        fprintf (exec_out, "");
-
+      /* this used to fprintf an empty string, which printed nothing */
       outlines++;
     }
 

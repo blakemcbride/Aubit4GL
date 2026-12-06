@@ -137,7 +137,7 @@ int db_used=0;
 //char *acl_getenv(char *s);
 
 %}
-%name-prefix "sqlparse_yy"
+%define api.prefix {sqlparse_yy}
 %lex-param {yystate}
 %start sql_statement
 %union    {
@@ -162,7 +162,6 @@ int db_used=0;
 
 
 }
-//%expect 175
 %token INT_VALUE
 %token NAMED
 %token NAMED_GEN

@@ -175,7 +175,7 @@ main (int argc, char *argv[])
 
   if (random_name)
     {
-      tmpnam (buff);
+      A4GL_tmpnam (buff);
       ofile = buff;
     }
   else

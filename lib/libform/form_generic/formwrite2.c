@@ -687,7 +687,7 @@ A4GLFORM_A4GL_add_field (char *s, int x, int y, int wid, int scr, int delim, cha
     }
 
 #ifdef DEBUG
-  A4GL_debug ("add_field %s %d %d %d %d %d\n", s, x, y, wid, scr, label);
+  A4GL_debug ("add_field %s %d %d %d %d %p\n", s, x, y, wid, scr, label);
 #endif
   f = new_metric (x, y, wid, scr, delim, label);
 

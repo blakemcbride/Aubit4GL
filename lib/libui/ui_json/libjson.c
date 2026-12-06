@@ -310,10 +310,10 @@ static int buffer_grow(json_parser *parser)
 	void *ptr;
 	int max = parser->config.max_data;
 
-	if (max > 0 && parser->buffer_size == max)
+	if (max > 0 && parser->buffer_size == (uint32_t) max)
 		return JSON_ERROR_DATA_LIMIT;
 	newsize = parser->buffer_size * 2;
-	if (max > 0 && newsize > max)
+	if (max > 0 && newsize > (uint32_t) max)
 		newsize = max;
 
 	ptr = parser_realloc(parser, parser->buffer, newsize * sizeof(char));
@@ -857,7 +857,7 @@ int json_print_args(json_printer *printer,
 		case JSON_STRING:
 			data = va_arg(ap, char *);
 			length = va_arg(ap, uint32_t);
-			if (length == -1)
+			if (length == (uint32_t) -1)
 				length = strlen(data);
 			ret = (*f)(printer, type, data, length);
 			break;

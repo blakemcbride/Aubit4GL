@@ -365,7 +365,7 @@ int RP_process_report (void *vreport, char *buff,void *rbx,int rbs)
 
   A4GL_trim(buff);
   if (!strlen(buff)) {
-	tmpnam(buff);
+	A4GL_tmpnam(buff);
   }
 
   if (PDF_open_file(pdf,buff)==-1) {

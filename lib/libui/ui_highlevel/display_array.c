@@ -764,7 +764,7 @@ int nv;
      nv=disp->nbind;
      if (disp->start_slice!=-1) {nv=disp->end_slice - disp->start_slice +1;}
 
-      if (disp->srec->attribs.attribs_len != nv)
+      if ((int) disp->srec->attribs.attribs_len != nv)
 	{
 	  A4GL_exitwith("Too many or too few variables for fields");
 

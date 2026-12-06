@@ -35,6 +35,14 @@
 */
 #include "libpq-fe.h"
 #include "pg_config.h"
+/* pg_config.h is only wanted for PG_VERSION_NUM; its autoconf PACKAGE_*
+ * macros would clash with Aubit's own from a4gl_incl_config.h. */
+#undef PACKAGE_BUGREPORT
+#undef PACKAGE_NAME
+#undef PACKAGE_STRING
+#undef PACKAGE_TARNAME
+#undef PACKAGE_URL
+#undef PACKAGE_VERSION
 //#include "postgresql/server/catalog/pg_type.h"
 #include "a4gl_lib_sql_int.h"
 #include <sys/stat.h>
@@ -1512,7 +1520,7 @@ case PGRES_SINGLE_TUPLE:
 
 	        ptr = PQgetvalue (res2, a, b);
 
-		if (PQftype(res2, b) == dtype_dateoid && A4GLSQLCV_check_requirement("UNLDATEASDBDATE")) {
+		if (PQftype(res2, b) == (Oid) dtype_dateoid && A4GLSQLCV_check_requirement("UNLDATEASDBDATE")) {
 	    			static char buff[2000];
 				int m, d, y;
 				int dt;
@@ -2048,7 +2056,7 @@ A4GLSQLLIB_A4GLSQL_execute_implicit_sql (void *vsid, int singleton, int ni,
 		      for (a = 0; a < nfields; a++)
 			{
 			A4GL_debug("Found a row : field %d type=%d",a, PQftype (res2, a));
-			  if (PQftype (res2, a) == dtype_int4oid)
+			  if (PQftype (res2, a) == (Oid) dtype_int4oid)
 			    {
 			      // any serial column must be the first integer...
 			      A4GL_set_a4gl_sqlca_errd (1,
@@ -2206,7 +2214,7 @@ A4GL_debug("COPY DTYPE : %d %s\n", obind[b].dtype &DTYPE_MASK,ptr);
 	    char *s;
 	    s = strdup (ptr);
 	    A4GL_trim (s);
-	    if (strlen (s) > obind[b].size)
+	    if (strlen (s) > (size_t) obind[b].size)
 	      {
 		// Too large -it'll get truncated...
 		warnings[0] = 'W';

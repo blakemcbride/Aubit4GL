@@ -69,7 +69,8 @@ set_expr_int(struct expr *e,int a)
 
 %start ace_report
 
-%name-prefix="a4gl_ace_yy"
+%define api.prefix {a4gl_ace_yy}
+%expect 23
 
 %union	  {
 	char   str[30000];
@@ -1950,6 +1951,8 @@ literal_expr: CHAR_VALUE {
 
 
 %%
+/* yylex is declared in a4gl_ace_int.h; stop flex declaring it again */
+#define YY_DECL int yylex (void)
 
 #ifdef PREGEN
 #include "ace/lex.yy.c"

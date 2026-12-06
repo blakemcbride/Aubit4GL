@@ -50,8 +50,8 @@ event_action_name_list: event_action_name
 
 
 event_timer :
-        KW_ON KW_IDLE idle_time atline commands_as_list 		{$<on_event>$=new_event(EVENT_ON_IDLE, (void *)$<integer_val>3,$<commands>5, $<integer_val>4); }
-        | KW_ON INTERVAL idle_time atline commands_as_list 		{$<on_event>$=new_event(EVENT_ON_INTERVAL, (void *)$<integer_val>3,$<commands>5,$<integer_val>4); }
+        KW_ON KW_IDLE idle_time atline commands_as_list 		{$<on_event>$=new_event(EVENT_ON_IDLE, (void *)(intptr_t)$<integer_val>3,$<commands>5, $<integer_val>4); }
+        | KW_ON INTERVAL idle_time atline commands_as_list 		{$<on_event>$=new_event(EVENT_ON_INTERVAL, (void *)(intptr_t)$<integer_val>3,$<commands>5,$<integer_val>4); }
 ;
 
 

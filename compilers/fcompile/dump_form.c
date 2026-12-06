@@ -2884,7 +2884,7 @@ if (ptr) {
 	  printf ("end record\n");
 	}
       t++;
-      if (t >= f->tables.tables_len)
+      if (t >= (int) f->tables.tables_len)
 	break;
     }
 printf("\n\n\n");

@@ -1460,7 +1460,7 @@ UILIB_A4GL_inp_arr_v2_i (void *vinpa, int defs, char *srecname, int attrib, int 
     }
   curr_arr_inp = inpa;
 #ifdef DEBUG
-  A4GL_debug ("In UILIB_A4GL_inp_arr : %s %p %p %d count=%d (%d) XYX",
+  A4GL_debug ("In UILIB_A4GL_inp_arr : %s %d %p %d count=%d (%d) XYX",
 	      srecname, defs, inpa, attrib, inpa->count, A4GL_get_count ());
 #endif
 
@@ -1546,7 +1546,7 @@ UILIB_A4GL_inp_arr_v2_i (void *vinpa, int defs, char *srecname, int attrib, int 
 
       if (inpa->start_slice != -1 && inpa->end_slice != -1)
 	{
-	  if (inpa->srec->attribs.attribs_len != (inpa->end_slice - inpa->start_slice + 1))
+	  if ((int) inpa->srec->attribs.attribs_len != (inpa->end_slice - inpa->start_slice + 1))
 	    {
 	      A4GL_exitwith ("Too many or too few variables for fields");
 #ifdef DEBUG
@@ -1557,7 +1557,7 @@ UILIB_A4GL_inp_arr_v2_i (void *vinpa, int defs, char *srecname, int attrib, int 
 	}
       else
 	{
-	  if (inpa->srec->attribs.attribs_len != inpa->nbind)
+	  if ((int) inpa->srec->attribs.attribs_len != inpa->nbind)
 	    {
 	      A4GL_exitwith ("Too many or too few variables for fields");
 #ifdef DEBUG
@@ -2240,7 +2240,7 @@ if (allFieldsAreNoEntry(arr)) { arr->arr_line=1; arr->scr_line=1; arr->curr_attr
   A4GL_debug ("db1");
 #endif
 
-  if (attrib >= arr->srec->attribs.attribs_len)
+  if (attrib >= (int) arr->srec->attribs.attribs_len)
     {
       // Too far over to the right - wrap around to the start of the next line
 #ifdef DEBUG
@@ -2383,7 +2383,7 @@ if (allFieldsAreNoEntry(arr)) { arr->arr_line=1; arr->scr_line=1; arr->curr_attr
 #endif
 
 
-	      if (attrib >= arr->srec->attribs.attribs_len && attrib >= 0)
+	      if (attrib >= (int) arr->srec->attribs.attribs_len && attrib >= 0)
 		{
 		  int sl;
 		  int al;
@@ -3916,7 +3916,7 @@ A4GL_iarr_arr_fields (struct s_inp_arr *arr, int dattr, int arr_line, int scr_li
 	}
 
 #ifdef DEBUG
-      A4GL_debug ("Attrib %x - %d fprop=%p %d %d", a, attr, fprop);
+      A4GL_debug ("Attrib %x - %d fprop=%p", a, attr, fprop);
 #endif
       if ((da & AUBIT_ATTR_REVERSE) && blank)
 	{
@@ -3946,7 +3946,7 @@ A4GL_iarr_arr_fields (struct s_inp_arr *arr, int dattr, int arr_line, int scr_li
 	    }
 
 #ifdef DEBUG
-	  A4GL_debug ("ZZZZZ : %d %p %x", arr->binding[bno].dtype, cptr, arr->binding[bno].size);
+	  A4GL_debug ("ZZZZZ : %d %p %lx", arr->binding[bno].dtype, cptr, arr->binding[bno].size);
 #endif
 	  A4GL_setnull (arr->binding[bno].dtype, cptr, arr->binding[bno].size);
 	}
@@ -4499,7 +4499,7 @@ get_field_with_no_picture (FIELD * f)
       int z;
       for (z = 0; z < (int)(strlen (p)); z++)
 	{
-	  if (z > strlen (picture))
+	  if ((size_t) z > strlen (picture))
 	    break;
 	  if (picture[z] == 'A')
 	    p[z] = ' ';
@@ -4552,7 +4552,7 @@ static char * get_field_with_no_picture_or_default (FIELD * f)
       int z;
       for (z = 0; z < (int)(strlen (p)); z++)
 	{
-	  if (z > strlen (picture))
+	  if ((size_t) z > strlen (picture))
 	    break;
 	  if (picture[z] == 'A')
 	    p[z] = ' ';

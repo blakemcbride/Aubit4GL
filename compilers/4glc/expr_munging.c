@@ -528,7 +528,7 @@ ensure_bool (char *module, int lineno, struct expr_str *s, int notnull)
 	{
 	  return;
 	}
-      // No break so this will drop through...
+      /* fall through */
     default:
 
 #ifdef DEBUG

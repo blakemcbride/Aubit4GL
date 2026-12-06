@@ -9611,7 +9611,7 @@ int my_yyinput(char *buf,int maxsize);
 
 /* FleXML-provided data. */
 int pcdata_ix;
-extern char *bufferstack;
+/* bufferstack is declared in triggers.h */
 #define pcdata (bufferstack + pcdata_ix)
 AT_ROW_SUBSCRIPT AX_ROW_SUBSCRIPT;
 #define A_ROW_SUBSCRIPT (bufferstack + AX_ROW_SUBSCRIPT)
@@ -10012,7 +10012,7 @@ static int input (void );
 #ifndef YY_DECL
 #define YY_DECL_IS_OURS 1
 
-extern int xml_yylex (void);
+/* xml_yylex is declared in triggers.h */
 
 #define YY_DECL int xml_yylex (void)
 #endif /* !YY_DECL */
@@ -11441,7 +11441,7 @@ static int yy_get_next_buffer (void)
 	else
 		ret_val = EOB_ACT_CONTINUE_SCAN;
 
-	if ((int) ((yy_n_chars) + number_to_move) > YY_CURRENT_BUFFER_LVALUE->yy_buf_size) {
+	if ((yy_size_t) ((yy_n_chars) + number_to_move) > YY_CURRENT_BUFFER_LVALUE->yy_buf_size) {
 		/* Extend the array by 50%, plus the number we really need. */
 		int new_size = (yy_n_chars) + number_to_move + ((yy_n_chars) >> 1);
 		YY_CURRENT_BUFFER_LVALUE->yy_ch_buf = (char *) xml_yyrealloc((void *) YY_CURRENT_BUFFER_LVALUE->yy_ch_buf,new_size  );

@@ -877,7 +877,7 @@ UILIB_A4GL_disp_h_menu (void *menuv)
 #endif
   attrib = (long) A4GL_find_pointer (UILIB_A4GL_get_currwin_name (), ATTRIBUTE);
 #ifdef DEBUG
-  A4GL_debug ("Current window attrib = %d", attrib);
+  A4GL_debug ("Current window attrib = %ld", attrib);
 #endif
   parent_window = A4GL_find_pointer (UILIB_A4GL_get_currwin_name (), WINCODE);
   menu->gw_b = UILIB_A4GL_iscurrborder ();
@@ -1199,7 +1199,7 @@ A4GL_display_menu (ACL_Menu * menu)
 	      if (prev_opt)
 		{
 #ifdef DEBUG
-		  A4GL_debug ("prev option=%p menu=%p");
+		  A4GL_debug ("prev option=%p menu=%p", prev_opt, menu);
 		  A4GL_debug (" -> %d \n", prev_opt->page);
 		  A4GL_debug (" -> = %d \n", menu->curr_page);
 #endif
@@ -1716,7 +1716,7 @@ A4GL_menu_setcolor (ACL_Menu * menu, int typ)
   /* wbkgd(menu->menu_win,0); */
 
 #ifdef DEBUG
-  A4GL_debug ("Window background = %x - window - %x", attr, currwin);
+  A4GL_debug ("Window background = %lx - window - %p", attr, currwin);
 #endif
 
   attr = A4GL_decode_colour_attr_aubit (attr);
@@ -1745,14 +1745,14 @@ A4GL_menu_setcolor (ACL_Menu * menu, int typ)
 
 
 #ifdef DEBUG
-  A4GL_debug ("Subwin - setcolor - attr=%x", attr);
+  A4GL_debug ("Subwin - setcolor - attr=%lx", attr);
 #endif
   switch (typ)
     {
     case NORMAL_TEXT:
     case NORMAL_MENU:
 #ifdef DEBUG
-      A4GL_debug ("Normal : %x\n", attr);
+      A4GL_debug ("Normal : %lx\n", attr);
 #endif
       wattrset (currwin, attr);
       break;
@@ -1769,7 +1769,7 @@ A4GL_menu_setcolor (ACL_Menu * menu, int typ)
 	attr2 = attr + A_REVERSE;
 
 #ifdef DEBUG
-      A4GL_debug ("Reverse : %x\n", attr2);
+      A4GL_debug ("Reverse : %lx\n", attr2);
 #endif
       wattrset (currwin, attr2);
       break;

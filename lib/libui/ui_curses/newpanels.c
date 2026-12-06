@@ -1940,7 +1940,7 @@ A4GL_real_getch_swin (WINDOW * window_ptr)
 					// At least 2 seconds has passed- at most we could have 200 
 					// interations...
 					if (erredReturns>300) {
-						A4GL_debug("Unable to read from input %d>300 in %d seconds", erredReturns, this_fail-lastSuccess);
+						A4GL_debug("Unable to read from input %d>300 in %ld seconds", erredReturns, this_fail-lastSuccess);
 						fprintf(stderr,"Unable to read from input");
 						exit(2);
 					} else {
@@ -2336,7 +2336,7 @@ A4GL_debug("determine_attribute seems to be returning %x\n",attr);
 
       a4glattr_wattrset (wot, attr);
       A4GL_mja_gotoxy (x, y);
-	if (w-x+1<strlen(ptr)) {
+	if (w-x+1 >= 0 && (size_t) (w-x+1)<strlen(ptr)) {
 		ptr[w-x+1]=0;
 	}
 #ifdef DEBUG
@@ -2627,7 +2627,7 @@ int
   form->form_details.comment_line = comment_line;
   form->form_details.menu_line = menu_line;
 #ifdef DEBUG
-  A4GL_debug ("Setting prompt line to ", prompt_line);
+  A4GL_debug ("Setting prompt line to %d", prompt_line);
 #endif
   form->form_details.prompt_line = prompt_line;
   form->form_details.form_line = form_line;
@@ -2687,7 +2687,7 @@ int
 
   form = A4GL_read_form (buff, name);
 #ifdef DEBUG
-  A4GL_debug ("Read form returns %d status = %d\n", form,a4gl_status);
+  A4GL_debug ("Read form returns %p status = %ld\n", form,a4gl_status);
 #endif
   if (a4gl_status != 0)
     {
@@ -2896,7 +2896,7 @@ A4GL_subwin_setcolor (WINDOW * win, int typ)
   currwin = win;
   attr = getbkgd (currwin);
 #ifdef DEBUG
-  A4GL_debug ("Window background = %x", attr);
+  A4GL_debug ("Window background = %lx", attr);
 #endif
   if (attr == 0 )
     {
@@ -2909,7 +2909,7 @@ A4GL_subwin_setcolor (WINDOW * win, int typ)
     {
 #ifdef DEBUG
       A4GL_debug ("XX4 REVERSE");
-      A4GL_debug ("Color display - %d current attrib is reverse %d", typ,
+      A4GL_debug ("Color display - %d current attrib is reverse %ld", typ,
 	     attr & A_REVERSE);
 #endif
       switch (typ)
@@ -3745,8 +3745,8 @@ int
 #endif
 if (currwinno>=0) {
 #ifdef DEBUG
-  A4GL_debug ("Winattr=%p", windows[currwinno].winattr);
-  A4GL_debug ("border=%p", windows[currwinno].winattr.border);
+  A4GL_debug ("Winattr=%p", &windows[currwinno].winattr);
+  A4GL_debug ("border=%d", windows[currwinno].winattr.border);
 #endif
   return windows[currwinno].winattr.border;
 } 

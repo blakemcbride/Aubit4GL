@@ -1555,7 +1555,7 @@ a4gl_yylex (void *pyylval, int yystate, void *yys1_xx, void *yys2_xx)
   lastword = buff;
   lastlex = a;
 #ifdef DEBUG
-  A4GL_debug (">>>>>%04d %d (%4d) %s code=%d fpos=%d chk4var=%d", yylineno, A4GL_get_ccnt(), a, buff, xccode, fpos, chk4var);
+  A4GL_debug (">>>>>%04d %d (%4d) %s code=%d fpos=%ld chk4var=%d", yylineno, A4GL_get_ccnt(), a, buff, xccode, fpos, chk4var);
 #endif
   word_cnt = 0;
   if (file_out) { 

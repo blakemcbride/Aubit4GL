@@ -551,7 +551,9 @@ char *
 add_zero_rows_where (struct select_stmts *ptr,int *varsLeft)
 {
   char *buff;
+#ifdef OLD
   char *buff1;
+#endif
 int a;
   *varsLeft=0; // how many variables do we have...
   

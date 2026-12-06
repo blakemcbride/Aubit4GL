@@ -21,41 +21,18 @@ opt_into_sel: {$<ptr_list>$=0;}
 ;
 
 
-char_or_var : CHAR_VALUE 
-	| variable { if ((scan_variable($<str>1)&15)!=0) {a4gl_yyerror("Variable must be of type charr..");YYERROR;} }
-;
-
-opt_use : {strcpy($<str>$,"");} 
-	| USE_SESSION conn_id KW_FOR { print_use_session($<str>3); strcpy($<str>$,A4GL_get_undo_use()); }
-;
-
-conn_id : var_ident
-;
 
 
-variable : NOT_USED_1
-;
 
-obind_var_list: NOT_USED_2
-;
 
-fgl_sql_statement: NOT_USED_3
-;
+
+
 
 var_ident: identifier
 ;
 
 
 
-ident_or_var: identifier
-	| QUESTION_MARK {
-			if (A4GL_isyes(acl_getenv("DOING_CM"))) {
-				strcpy($<str>$,"?@@PARAM@@?");
-			} else {
-				strcpy($<str>$,"?");
-			}
-	}
-;
 
 
 sql_statement :
@@ -168,18 +145,6 @@ var_ident_ibind_sli :  column_name_x {
 	}
 ;
 
-var_ident_ibind_ss :  column_name_x { $<sql_string>$=acl_strdup($<str>1);}
-	 | QUESTION_MARK {  
-			if (A4GL_isyes(acl_getenv("DOING_CM"))) {
-				$<sql_string>$=acl_strdup("?@@PARAM@@?");
-			} else {
-				$<sql_string>$=acl_strdup("?");
-			}
-	}
-	| replace_with_variable {
-		$<sql_string>$=$<sql_string>1;
-	}
-;
 
 set_database_cmd :
        DATABASE var_ident_qchar op_db_exclusive {
@@ -221,14 +186,6 @@ arr_int_sign    : KW_PLUS {strcpy($<str>$,"+");}
 
 
 
-op_substr : {strcpy($<str>$,"");}
-	| OPEN_SQUARE arr_expr CLOSE_SQUARE {
-		SPRINTF1($<str>$,"[%s]", $<str>2);
-	}
-	| OPEN_SQUARE arr_expr KW_COMMA arr_expr CLOSE_SQUARE {
-		SPRINTF2($<str>$,"[%s,%s]", $<str>2,$<str>4);
-	}
-;
 
 column_name_x:
 	identifier {SPRINTF1($<str>$,"%s", A4GLSQLCV_check_tablename($<str>1));}
@@ -276,14 +233,8 @@ op_fgl_expr :  {strcpy($<str>$,"");}
 ;
 
 
-opt_use2_p:
-;
 
 
-spl_proc_name:
-        identifier {strcpy($<str>$,$<str>1);}
-        | identifier COLON identifier {SPRINTF2($<str>$,"%s:%s",$<str>1,$<str>3);}
-;
 
 
 atline : {

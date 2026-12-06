@@ -69,7 +69,7 @@ int buffpos(void);
 %}
 %start menu_def
 
-%name-prefix="a4gl_menu_yy"
+%define api.prefix {a4gl_menu_yy}
 
 %union	  {
 	char	str[1024];
@@ -209,6 +209,8 @@ op_image  : {
 	}
 ;
 %%
+/* yylex is declared above; stop flex declaring it again */
+#define YY_DECL int yylex (void)
 #include "lex.yy.c"
 
 

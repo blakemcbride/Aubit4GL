@@ -1213,7 +1213,7 @@ A4GL_ctob (void *a, void *b, int size)
 {
 
 #ifdef DEBUG
-      A4GL_debug ("A4GL_ctob called, source CHAR=%s", a);
+      A4GL_debug ("A4GL_ctob called, source CHAR=%s", (char *) a);
 #endif
 
   struct fgl_int_loc *lb;
@@ -1355,7 +1355,7 @@ A4GL_stol (void *aa, void *zi, int sz_ignore)
   if ((size_t) (eptr - a) < zz)
     {
 #ifdef DEBUG
-      A4GL_debug ("Fail check 1 a=%p eptr=%p zz=%d", a, eptr, zz);
+      A4GL_debug ("Fail check 1 a=%p eptr=%p zz=%zu", a, eptr, zz);
 #endif
       strtod (a, &eptr);
       if ((size_t) (eptr - a) < zz)
@@ -1374,7 +1374,7 @@ A4GL_stol (void *aa, void *zi, int sz_ignore)
   if (errno != 0 || eptr[0] != 0 || eptr == a)
     {
 #ifdef DEBUG
-      A4GL_debug ("Fail check 2 %d %d (%d %d)", errno, eptr[0], eptr, a);
+      A4GL_debug ("Fail check 2 %d %d (%p %p)", errno, eptr[0], eptr, a);
 #endif
       return 0;
     }
@@ -1407,7 +1407,7 @@ A4GL_itodec (void *a, void *z, int size)
   t = t - h * 256;
   errno = 0;
 #ifdef DEBUG
-  A4GL_debug ("converting %d to a decimal (%x) %d,%d", A4GL_null_as_null (a), size, h, t);
+  A4GL_debug ("converting %p to a decimal (%x) %d,%d", A4GL_null_as_null (a), size, h, t);
 #endif
   (void) A4GL_init_dec (z, h, t);
   SPRINTF1 (buff, "%016d", *(short *) a);
@@ -1445,8 +1445,8 @@ A4GL_ltodec (void *a, void *z, int size)
 
 #ifdef DEBUG
   A4GL_debug ("Size=%d - 0x%x\n", size, size);
-  A4GL_debug ("a=%p %d", a, *(long *) a);
-  A4GL_debug ("converting %d to a decimal (%x) %d,%d", *(long *) a, size, h, t);
+  A4GL_debug ("a=%p %ld", a, *(long *) a);
+  A4GL_debug ("converting %ld to a decimal (%x) %d,%d", *(long *) a, size, h, t);
 #endif
 
   (void) A4GL_init_dec (z, h, t);
@@ -1678,7 +1678,7 @@ if (!A4GL_isno(acl_getenv("NEWDECSTRCONV"))) {
 	}
 
 #ifdef DEBUG
-      A4GL_debug ("Starting with : %s", a);
+      A4GL_debug ("Starting with : %s", (char *) a);
 #endif
       if ((a4gl_convfmts.ui_decfmt.thsep == ',' || a4gl_convfmts.ui_decfmt.thsep == 0) && comma >= 0)
 	{
@@ -2756,7 +2756,7 @@ A4GL_dtos (void *aa, void *zz, int size)
 #ifdef DEBUG
   /* {DEBUG} */
   {
-    A4GL_debug ("dtos date=%d %x", *a, *a);
+    A4GL_debug ("dtos date=%ld %lx", *a, *a);
   }
 #endif
 
@@ -3200,7 +3200,7 @@ A4GL_ftol (void *aa, void *zz, int c)
     }
 #ifdef DEBUG
   {
-    A4GL_debug ("a=%lf z=%d\n", *a, *z);
+    A4GL_debug ("a=%lf z=%ld\n", *a, *z);
   }
 #endif
   return 1;
@@ -4237,7 +4237,7 @@ A4GL_valid_dt (char *s, int *data, int size)
 	      return 0;
 	    }
 #ifdef DEBUG
-	  A4GL_debug ("ZZ9 : %d", strlen (ptr[i - a]));
+	  A4GL_debug ("ZZ9 : %zu", strlen (ptr[i - a]));
 #endif
 	  if (i == 2)
 	    {
@@ -4351,7 +4351,7 @@ A4GL_valid_dt (char *s, int *data, int size)
       if (x == DATE_INVALID)
 	return 0;
 #ifdef DEBUG
-      A4GL_debug ("%ld!=%ld", x, DATE_INVALID);
+      A4GL_debug ("%ld!=%u", x, DATE_INVALID);
 #endif
     }
 
@@ -4529,7 +4529,7 @@ A4GL_valid_int (char *s, int *data, int size)
   if (strlen (s) > 30)
     {
 #ifdef DEBUG
-      A4GL_debug ("Too long - '%s' (%d)\n", A4GL_null_as_null (s), strlen (s));
+      A4GL_debug ("Too long - '%s' (%zu)\n", A4GL_null_as_null (s), strlen (s));
 #endif
       return 0;
     }

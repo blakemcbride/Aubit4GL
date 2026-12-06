@@ -153,7 +153,7 @@ A4GLSTK_initFunctionCallStack (void)
   A4GL_debug ("Initializing Function Call Stack");
 #endif
 
-  functionCallStack = (FunctionCall *) calloc (sizeof (FunctionCall), MAX_FUNCTION_CALL_STACK);
+  functionCallStack = (FunctionCall *) calloc (MAX_FUNCTION_CALL_STACK, sizeof (FunctionCall));
   functionCallPointer = 0;
   stackInfoInitialized = 1;
 #ifdef DEBUG
@@ -563,7 +563,7 @@ A4GLSTK_pushFunction_v3 (const char *functionName, char *params[], int n,char *t
 #ifdef DEBUG 
 {
   int a=0;
-  A4GL_debug ("Call from Module : %s line %d", A4GL_null_as_null(currentModuleName), currentFglLineNumber, this_line_number);
+  A4GL_debug ("Call from Module : %s line %d (this line %d)", A4GL_null_as_null(currentModuleName), currentFglLineNumber, this_line_number);
   A4GL_debug ("=====&&&&&&============PUSH %s %d,\n", functionName, n);
 
   for (a = 0; a < n; a++)
@@ -986,7 +986,7 @@ int nObjData=0;
 int A4GLSTK_chkObjectExists(long objectID) {
 int a;
 int b;
-A4GL_debug("ObjectID=%d\n", objectID);
+A4GL_debug("ObjectID=%ld\n", objectID);
 for (a=0;a<nObjData;a++) {
 	if (ObjData[a].ptr==0)    continue;
 	if (ObjData[a].ptr[0]==0) continue;
@@ -1016,7 +1016,7 @@ for (a=0;a<functionCallPointer;a++) {
 	}
 }
 
-A4GL_debug("Object %d is no longer referenced", objectID);
+A4GL_debug("Object %ld is no longer referenced", objectID);
 return 0;
 }
 

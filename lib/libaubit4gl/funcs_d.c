@@ -199,7 +199,7 @@ A4GL_bname2 (char *str, char *str1, char *str2, char *str3)
   strcpy (ss, str);
 #ifdef DEBUG
   A4GL_debug ("(1.1)%s %s %s", str1, str2, str3);
-  A4GL_debug ("In A4GL_bname2 %s");
+  A4GL_debug ("In A4GL_bname2 %s", ss);
 #endif
   A4GL_trim (ss);
 #ifdef DEBUG

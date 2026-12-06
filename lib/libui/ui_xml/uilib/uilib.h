@@ -100,5 +100,7 @@ char *getlastkey(void);
 int uilib_trace (int n);
 char *char_encode(char *s); // convert from local (server) character set to client character set
 char *char_decode(char *s); // convert from client character set to server character set
+#ifndef _AUBIT_LIB_INCL_EXT_	/* a4gl_libaubit4gl.h declares it too */
 void A4GL_pause_execution(void); // 2023-10-02 CDL
+#endif
 //int my_yyinput(char *buf,int maxsize); // 2023-10-02 CDL

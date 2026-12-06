@@ -322,9 +322,13 @@ A4GL_CLEAN_FLAGS	=$(addprefix *,	$(A4GL_TMP_SUFFIXES_DELETE)) $(addprefix *,$(A4
 #we just now created, we would have to restart the link target somehow, to 
 #force make to look for it again.
 #
-%${A4GL_OBJ_EXT} %${A4GL_SOB_EXT} %.glb: %.4gl
+#The recipe makes only $@ (an object or a shared object), so each target
+#gets its own rule. One grouped pattern rule told make that a single run
+#made all three, and GNU make 4.4 warns when it does not.
 ifeq "${USE_4GLPC}" "1"
-	${FAIL_CMPL_4GL}${A4GL_CC} $< -c -o ${OBJSTORE}$*${A4GL_OBJ_EXT}
+define a4gl_compile_4gl
+${FAIL_CMPL_4GL}${A4GL_CC} $< -c -o ${OBJSTORE}$*${A4GL_OBJ_EXT}
+endef
 else
 #-I to the directory 4GL file is in is needed for Informix ESQL/C compiler,
 #otherwise .h file created by 4glc will not be found by esql executable
@@ -332,8 +336,8 @@ else
 #$(@D) is directory part of the file name of the target
 #$* implicit rule match part
 #@F filename of the target
-
-	${FAIL_CMPL_4GL}@\
+define a4gl_compile_4gl
+${FAIL_CMPL_4GL}@\
 	if test "$(suffix $@)" = "${A4GL_SOB_EXT}" ; then \
 		SO_FLAG="--shared" ; \
 		TARGET_SUFFIX="${A4GL_SOB_EXT}" ; \
@@ -361,7 +365,15 @@ else
 	echo $$EXEC; \
 	$$EXEC; RET=$$?; \
 	exit $$RET;
+endef
 endif
+
+%${A4GL_OBJ_EXT}: %.4gl
+	$(a4gl_compile_4gl)
+%${A4GL_SOB_EXT}: %.4gl
+	$(a4gl_compile_4gl)
+%.glb: %.4gl
+	$(a4gl_compile_4gl)
 #if test -f $*.cpc.err ; then cat $*.cpc.err >> /tmp/cpc_errors.log ; fi; \
 
 ####################################

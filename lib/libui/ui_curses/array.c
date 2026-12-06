@@ -795,7 +795,7 @@ evt=vevt;
      nv=disp->nbind;
      if (disp->start_slice!=-1) {nv=disp->end_slice - disp->start_slice +1;}
 
-      if (disp->srec->attribs.attribs_len != nv)
+      if ((int) disp->srec->attribs.attribs_len != nv)
 	{
 		A4GL_exitwith("Too many or too few variables for fields");
 
@@ -1034,7 +1034,7 @@ int orig_set=0;
 #ifdef DEBUG
 			A4GL_debug("cptr=%p",cptr);
 			A4GL_debug(" disp->binding[a].dtype=%d", disp->binding[bno].dtype);
-			A4GL_debug("ENCODE_SIZE(disp->binding[a].size)=%d",ENCODE_SIZE(disp->binding[bno].size));
+			A4GL_debug("ENCODE_SIZE(disp->binding[a].size)=%ld",ENCODE_SIZE(disp->binding[bno].size));
 #endif
 		//A4GL_pause_execution();
              		A4GL_push_param (cptr, disp->binding[bno].dtype+ENCODE_SIZE(disp->binding[bno].size));

@@ -816,6 +816,7 @@ end function
 # off the stack..
 ######################################################################
 code
+int aclfgl_html_list(int a);
 int aclfgl_html_list(int a) {
 	int c;
 	char s[1000];

@@ -359,7 +359,7 @@ A4GL_debug("here");
   if (!strlen(buff)) {
 	static char lbuff[256];
 	buff=lbuff;
-	tmpnam(buff);
+	A4GL_tmpnam(buff);
   }
 
 

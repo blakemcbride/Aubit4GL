@@ -3,7 +3,12 @@
 #if LEX_YY_PREGEN
 #include "../../tools/no_yacc/cygwin/compilers/sql/lex.sqlparse_yy.c"
 #else
+/* The grammar needs yylineno (1.reqd) before the scanner is included, and
+   flex always declares it again: the duplicate is harmless. */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wredundant-decls"
 #include "lex.yy.c"
+#pragma GCC diagnostic pop
 #endif
 #include "util.c"
 #include "cmds.c"

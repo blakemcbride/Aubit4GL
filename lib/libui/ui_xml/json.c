@@ -1590,7 +1590,7 @@ A4GL_debug("...");
       send_to_ui ("      { \"name\":\"XML_VERSION\",\"value\":\"1.3\"}");
 
   send_to_ui ("   ]},");
-  tmpnam (stderr_fname);
+  A4GL_tmpnam (stderr_fname);
   def_stderr = fopen (stderr_fname, "w");
   if (def_stderr)
     {
@@ -2918,7 +2918,7 @@ UILIB_A4GL_read_metrics (void *formdetsv)
   if (generate_xml_forms) {
 		FILE *f;
 		char buff[200];
-		tmpnam(buff);
+		A4GL_tmpnam(buff);
 		fprintf(stderr,"Using XML form... %s", buff);
 		//strcpy(buff,"tmp.xml");
 		f=fopen(buff,"w");

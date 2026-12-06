@@ -1850,7 +1850,7 @@ void A4GL_ll_display_blob(void *f) {
     if (b.where == 'M') {
 	static char fname[2000];
           FILE *fwr;
-          strcpy (fname, tmpnam (NULL));
+          A4GL_tmpnam (fname);
           fwr = fopen (fname, "w");
 	  if (fwr) {
           	fwrite (b.ptr, b.memsize, 1, fwr);

@@ -122,7 +122,7 @@ A4GL_write_errfile (FILE * f, char *fname, long as, int lineno)
       A4GL_find_nl (f, as, &s2, &e);
     }
 #ifdef DEBUG
-  A4GL_debug ("s2=%d e=%d", s2, e);
+  A4GL_debug ("s2=%ld e=%ld", s2, e);
 #endif
   s = e + 1;
   errline = lineno;

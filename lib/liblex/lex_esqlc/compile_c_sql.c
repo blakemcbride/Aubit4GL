@@ -1536,7 +1536,6 @@ print_foreach_cmd (struct_foreach_cmd * cmd_data)
   tmp_ccnt++;
   printc ("int _cursoropen=0;");
   printc ("int _fetcherr=0;");
-  printc ("int _fetchstatus=0;");
 
   printc ("A4GLSQL_set_sqlca_sqlcode(0);\n");
   print_open_cursor_cmd (&open_cursor);
@@ -1572,7 +1571,7 @@ print_foreach_cmd (struct_foreach_cmd * cmd_data)
 
 
   dump_commands (cmd_data->foreach_commands);
-  printc ("CONTINUE_BLOCK_%d:;", cmd_data->block_id);
+  printc ("CONTINUE_BLOCK_%d: LABEL_USED ;", cmd_data->block_id);
 
   tmp_ccnt--;
   printc ("}");
@@ -1805,7 +1804,7 @@ lowlevel_chk_sql (char *sorig)
   //strcpy(sorig,buff);
   free (sbuff);
   //free(buff);
-  A4GL_assertion (pcnt != input_bind->list.list_len, "Did not get the correct parameter sequence");
+  A4GL_assertion (pcnt != (int) input_bind->list.list_len, "Did not get the correct parameter sequence");
   if (need_to_change)
     {
       if (A4GL_isyes (acl_getenv ("ERRCHECKPARAM")))

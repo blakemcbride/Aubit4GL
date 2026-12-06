@@ -4,9 +4,8 @@ define mc_version constant 0.8
 # 2024-01-31 CDL - Fixed
 #                  error: implicit declaration of function aclfgl_dbms_dialect
 #                  [-Wimplicit-function-declaration] 
-code
-int aclfgl_dbms_dialect (int n);
-endcode
+# aclfgl_dbms_dialect is now declared in a4gl_builtin_funcs.h, so the
+# declaration that used to be here is gone (it was a redundant redeclaration).
 
 main
 define lv_dialect char(20)

@@ -3064,7 +3064,7 @@ int has_own_using;
   printc ("if (_fetchstatus==100 ) break;\n");
 
   dump_commands(cmd_data->foreach_commands);
-  printc("CONTINUE_BLOCK_%d:;",cmd_data->block_id );
+  printc("CONTINUE_BLOCK_%d: LABEL_USED ;",cmd_data->block_id );
   printc ("\n\naclfgli_clr_err_flg();");
 
   tmp_ccnt--;

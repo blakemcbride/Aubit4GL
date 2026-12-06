@@ -454,7 +454,7 @@ A4GL_debug("Polymorphic sig = %s", polymorphicFunctionSignature);
 
 				_rval=router_ptr(obj,orig_function,nparam);
 #ifdef DEBUG
-				A4GL_debug("Got %d from RouteToParent - -1 indicates not handled at all");
+				A4GL_debug("Got %d from RouteToParent - -1 indicates not handled at all", _rval);
 #endif
 				if (_rval==-1) {
 #ifdef DEBUG

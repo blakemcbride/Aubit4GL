@@ -517,7 +517,7 @@ A4GL_determine_attribute_as_std_attr (int cmd_type, struct s_std_attr *attrib_cu
     }
 
 #ifdef DEBUG
-  A4GL_debug ("XXX %x", attrib_curr);
+  A4GL_debug ("XXX %p", attrib_curr);
 #endif
   return A4GL_determine_attribute_internal (attrib_curr, attrib_field, 0,	// We don't do syscol yet...
 					    ptr_std_options, ptr_std_disp_form, ptr_std_open_window);

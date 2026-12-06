@@ -1292,7 +1292,7 @@ UILIB_A4GL_read_metrics (void *formdetsv)
 	  A4GL_debug ("Making field 5");
 
 	  formdets->form_fields[cnt] = 0;
-	  A4GL_debug ("Made field : %p", formdets->fileform->metrics.metrics_val[metric_no].field);
+	  A4GL_debug ("Made field : %ld", formdets->fileform->metrics.metrics_val[metric_no].field);
 	}
 
 
@@ -1443,7 +1443,7 @@ UILIB_A4GL_disp_fields_ap (int n, int attr, va_list * ap)
   formdets = (struct s_form_dets *) UILIB_A4GL_get_curr_form (1);
 #ifdef DEBUG
   {
-    A4GL_debug ("Status=%d formdets=%p", a4gl_status, formdets);
+    A4GL_debug ("Status=%ld formdets=%p", a4gl_status, formdets);
   }
 #endif
   if (a4gl_status != 0)
@@ -1458,7 +1458,7 @@ UILIB_A4GL_disp_fields_ap (int n, int attr, va_list * ap)
 #endif
   A4GL_debug ("disp_fields");
   nofields = A4GL_gen_field_list (&field_list, formdets, n, ap, 0);
-  A4GL_debug ("Number of fields=%d ", nofields, n);
+  A4GL_debug ("Number of fields=%d n=%d", nofields, n);
 
   if (nofields < 0)
     {
@@ -1750,7 +1750,7 @@ A4GL_gen_field_list_from_slist_internal (void ***field_list, struct s_form_dets 
 		{
 		  fno = formdets->fileform->attributes.attributes_val[attr_no].field_no;
 		  A4GL_debug ("Matched to field no %d", fno);
-		  if (fno >= formdets->fileform->fields.fields_len)
+		  if (fno < 0 || fno >= (int) formdets->fileform->fields.fields_len)
 		    {
 		      A4GL_exitwith ("Dubious form\n");
 		      return -1;	// Was 0
@@ -1795,7 +1795,7 @@ A4GL_gen_field_list_from_slist_internal (void ***field_list, struct s_form_dets 
 		  fno = formdets->fileform->attributes.attributes_val[attr_no].field_no;
 		  A4GL_debug ("Matched to field no %d - len=%d f=%d", fno,
 			      formdets->fileform->fields.fields_val[fno].metric.metric_len, fmetric);
-		  if (formdets->fileform->fields.fields_val[fno].metric.metric_len <= fmetric || fmetric < 0)
+		  if ((int) formdets->fileform->fields.fields_val[fno].metric.metric_len <= fmetric || fmetric < 0)
 		    {
 		      A4GL_exitwith ("Field subscript out of bounds");
 		      return -1;
@@ -1882,7 +1882,7 @@ A4GL_replace_tab_with_spaces_on_stack (void)
 	      buff[b++] = s[a];
 	    }
 	}
-      A4GL_assertion (b > sizeof (buff), "Buffer too small in replace_tab_with_spaces_on_stack");
+      A4GL_assertion ((size_t) b >= sizeof (buff), "Buffer too small in replace_tab_with_spaces_on_stack");
       buff[b] = 0;
       A4GL_push_char (buff);
       acl_free (s);
@@ -1950,7 +1950,7 @@ A4GL_display_field_contents (void *field, int d1, int s1, char *ptr1)
   if (has_format && !ignore_formatting)
     {
       A4GL_debug ("Has specified format..");
-      if (strlen (A4GL_get_str_attribute (f, FA_S_FORMAT)) > field_width)
+      if (strlen (A4GL_get_str_attribute (f, FA_S_FORMAT)) > (size_t) field_width)
 	{
 	  A4GL_exitwith ("Format is wider than the field");
 	  A4GL_drop_param ();
@@ -3134,7 +3134,7 @@ int dsize;
     {
       if (A4GL_isnull (fprop->datatype, data_area))
 	{
-	  A4GL_debug ("But I got a null back - strlen = %d fprop->datatype=%x %d", strlen (fld_data), fprop->datatype, DTYPE_DTIME);
+	  A4GL_debug ("But I got a null back - strlen = %zu fprop->datatype=%x %d", strlen (fld_data), fprop->datatype, DTYPE_DTIME);
 	  if (strlen (fld_data))
 	    {
 	      pprval = 0;
@@ -3236,7 +3236,7 @@ A4GL_do_after_field (void *f, struct s_screenio *sio)
       A4GL_push_char (A4GL_fld_data_ignore_format (fprop, A4GL_LL_field_buffer (f, 0)));
 #ifdef DEBUG
       {
-	A4GL_debug ("   Ptr=%p dtype=%d size=%d", sio->vars[a].ptr, sio->vars[a].dtype, sio->vars[a].size);
+	A4GL_debug ("   Ptr=%p dtype=%d size=%ld", sio->vars[a].ptr, sio->vars[a].dtype, sio->vars[a].size);
       }
 #endif
 
@@ -3771,7 +3771,7 @@ A4GL_find_fields_no_metric (struct_form * f, int metric_no)
 	{
 	  if (f->fields.fields_val[a].metric.metric_val[b] == metric_no)
 	    {
-	      A4GL_debug ("Found metric : %d\n", f);
+	      A4GL_debug ("Found metric : %p\n", f);
 	      return a;
 	    }
 	}
@@ -3865,7 +3865,7 @@ UILIB_A4GL_display_internal (int x, int y, char *s, int a, int clr_line)
 	  int sl;
 	  char buff[1024];
 	  memset (buff, ' ', 1024);
-	  A4GL_debug ("strlen=%d", strlen (s));
+	  A4GL_debug ("strlen=%zu", strlen (s));
 	  sl = strlen (s);
 	  sl = A4GL_get_curr_width () - sl - x + 1;
 	  A4GL_debug ("sl=%d spaces required", sl);
@@ -4502,7 +4502,7 @@ A4GL_debug_print_opts (long z)
     strcat (str, " O_STATIC");
   if (z & AUBIT_O_PASSOK)
     strcat (str, " O_PASSOK");
-  A4GL_debug ("FIELD OPTS : %s (%x)", str, z);
+  A4GL_debug ("FIELD OPTS : %s (%lx)", str, z);
 
 }
 
