@@ -1,0 +1,690 @@
+import { CommandHandler } from '../core/command-dispatcher.service';
+import { Application, Command } from '../shared/models';
+import { Injector } from '@angular/core';
+import { SocketService } from '../core/socket.service';
+
+/**
+ * OPENFORM Command Handler - Direct port from ExtJS form.js
+ * 
+ * Parses form definition and creates ExtJS-compatible widget config
+ * then renders to DOM using the exact same algorithm as ExtJS version.
+ */
+export class OpenformHandler implements CommandHandler {
+
+  private socketService?: SocketService;
+  private xMultiplier = 10;
+  private yMultiplier: number;
+
+  constructor() {
+    // Detect if ExtJS7 to set multiplier
+    this.yMultiplier = 36; // ExtJS 7 default
+  }
+
+  init(injector: Injector): void {
+    try {
+      this.socketService = injector.get(SocketService as any) as SocketService;
+    } catch (e) {
+      console.warn('[OpenformHandler] SocketService not available via injector:', e);
+    }
+  }
+
+  async handle(app: Application, command: Command): Promise<void> {
+    const formName = command.attributes?.['formname'] || 
+                     command.attributes?.['FORMNAME'] ||
+                     (command as any)['formname'] ||
+                     (command as any)['FORMNAME'];
+    
+    if (!formName) {
+      console.warn('[OpenformHandler] No form name specified. Command:', command);
+      return;
+    }
+
+    console.log('[OpenformHandler] Opening form:', formName);
+
+    let formData: string = '';
+
+    // Extract form data from command
+    if (command.attributes?.['data']) {
+      try {
+        const fObj = JSON.parse(command.attributes['data']);
+        if (Array.isArray(fObj.Data)) {
+          formData = fObj.Data.join('');
+        } else {
+          formData = fObj.Data;
+        }
+      } catch (e) {
+        console.error('[OpenformHandler] Failed to parse attributes.data JSON:', e);
+        return;
+      }
+    } else if ((command as any)['data']) {
+      try {
+        const rawData = (command as any)['data'];
+        if (typeof rawData === 'string') {
+          const fObj = JSON.parse(rawData);
+          if (Array.isArray(fObj.Data)) {
+            formData = fObj.Data.join('');
+          } else {
+            formData = fObj.Data;
+          }
+        } else if (Array.isArray(rawData.Data)) {
+          formData = rawData.Data.join('');
+        } else {
+          formData = rawData.Data;
+        }
+      } catch (e) {
+        console.error('[OpenformHandler] Failed to parse top-level data:', e);
+        return;
+      }
+    }
+
+    if (!formData) {
+      console.warn('[OpenformHandler] No form data provided. Command:', command);
+      return;
+    }
+
+    // Create form config using exact ExtJS algorithm
+    const frmConfig = this.createForm(formData, formName, app);
+
+    if (frmConfig) {
+      // Store form definition
+      if (!app.forms) app.forms = new Map();
+      
+      // Extract fields from the config
+      const fields = this.extractFields(frmConfig);
+      
+      app.forms.set(formName, {
+        name: formName,
+        fields: fields,
+        screen: {
+          rows: Math.ceil((frmConfig.height || 600) / this.yMultiplier),
+          cols: Math.ceil((frmConfig.width || 800) / this.xMultiplier),
+          formLine: 0,
+          menuLine: 1
+        }
+      });
+
+      // Store raw config for rendering
+      (app as any).formConfigs = (app as any).formConfigs || new Map();
+      (app as any).formConfigs.set(formName, frmConfig);
+
+      // Render to DOM
+      this.renderFormToDOM(formName, frmConfig);
+      console.log('[OpenformHandler] Form loaded and rendered successfully:', formName);
+    } else {
+      console.error('[OpenformHandler] Invalid form definition for:', formName);
+    }
+  }
+
+  /**
+   * Exact port of ExtJS createForm function
+   */
+  private createForm(d: string, frmName: string, currentApplication: any): any {
+    const str = this.base64Decode(d);
+    console.log('Decoded form data:', str.substring(0, 200));
+
+    let frmDefinition: any;
+    try {
+      frmDefinition = JSON.parse(str);
+    } catch (e) {
+      console.error('Unable to parse form definition JSON:', e);
+      console.error('String:', str);
+      return null;
+    }
+
+    if (!frmDefinition.layout) {
+      console.log('No layout!');
+      return null;
+    }
+    if (!Array.isArray(frmDefinition.layout)) {
+      console.log('layout should be an array!');
+      return null;
+    }
+
+    const screens: any[] = [];
+    for (let scr = 0; scr < frmDefinition.layout.length; scr++) {
+      let miny = 0;
+      let screen = this.createWidget(0, frmDefinition.layout[scr], miny, currentApplication);
+      
+      if (screen != null) {
+        const layoutWidth = (screen.width + 20) / this.xMultiplier;
+        const layoutHeight = (screen.height + 20) / this.yMultiplier;
+        
+        screen.width = layoutWidth * this.xMultiplier;
+        screen.height = layoutHeight * this.yMultiplier;
+        
+        console.log('Screen dimensions - width:', screen.width, 'height:', screen.height);
+        screens.push(screen);
+      }
+
+      screen.title = ' ';
+      if (frmDefinition.layout[scr].title) {
+        screen.title = frmDefinition.layout[scr].title;
+      }
+    }
+
+    let rval: any = null;
+    // if we have more that one layout - put them in a tabpanel
+    if (screens.length > 1) {
+      console.log('Its a tabpanel');
+      rval = {
+        xtype: 'tabpanel',
+        items: screens
+      };
+    } else {
+      console.log('Its not a tabpanel');
+      rval = screens[0];
+      rval.cls = 'screen';
+    }
+
+    rval.A4GL_name = frmDefinition.name;
+    rval.Records = {};
+
+    if (frmDefinition.Records) {
+      frmDefinition.Records.forEach((rec: any) => {
+        rval.Records[rec.tabName] = rec.items;
+      });
+    }
+
+    return rval;
+  }
+
+  /**
+   * Exact port of ExtJS createWidget function
+   */
+  private createWidget(lvl: number, d: any, miny: number, currentApplication: any): any {
+    if (d == null) return null;
+    
+    const s = '   '.repeat(lvl);
+    console.log(s + 'create ' + d.type);
+    
+    switch (d.type) {
+      case 'Label':
+        return this.createLabel(lvl, d, miny, currentApplication);
+      case 'FormField':
+        return this.createFormField(lvl, d, miny, currentApplication);
+      case 'VBox':
+        return this.createVBox(lvl, d, miny, currentApplication);
+      case 'Screen':
+      case 'Grid':
+        return this.createGrid(lvl, d, miny, currentApplication);
+      case 'HLine':
+        return this.createHLine(lvl, d, miny, currentApplication);
+      case 'Table':
+        return this.createTable(lvl, d, miny, currentApplication);
+      default:
+        console.log('Unhandled widget: ' + d.type);
+        return null;
+    }
+  }
+
+  /**
+   * Exact port of ExtJS createLabel function
+   */
+  private createLabel(lvl: number, d: any, miny: number, currentApplication: any): any {
+    let style = '';
+    if (d.guessAlign === 'R' && false) {
+      style = 'text-align:right;';
+    }
+    style +=
+      'display:inline-block; width:' +
+      d.gridWidth * this.xMultiplier +
+      'px; line-height:' +
+      this.yMultiplier +
+      'px';
+
+    return {
+      xtype: 'label',
+      style: style,
+      x: d.posX * this.xMultiplier,
+      y: (d.posY - miny) * this.yMultiplier,
+      tabIndex: -1,
+      text: d.text
+    };
+  }
+
+  /**
+   * Exact port of ExtJS createFormField function
+   */
+  private createFormField(lvl: number, d: any, miny: number, currentApplication: any): any {
+    if (d.noEntry === undefined) {
+      d.noEntry = false;
+    }
+
+    const cfg: any = {
+      A4GL_definition: d,
+      A4GL_name: d.name,
+      A4GL_colname: d.colName,
+      A4GL_fullname: d.sqlTabName + '.' + d.colName,
+      A4GL_fieldId: d.fieldId,
+      A4GL_tabname: d.sqlTabName,
+      A4GL_sqlType: d.sqlType,
+      A4GL_noentry: d.noEntry,
+      constructName: d.colName,
+      readOnly: d.noEntry,
+      tooltip: d.widget?.comments || '',
+      enforceMaxLength: true,
+      value: ''
+    };
+
+    // Position
+    const widget = d.widget || {};
+    cfg.x = (widget.posX || 0) * this.xMultiplier;
+    cfg.y = (widget.posY - miny) * this.yMultiplier;
+
+    // Width and height
+    cfg.width = (widget.gridWidth || 10) * this.xMultiplier;
+    cfg.height = this.yMultiplier;
+
+    // Label
+    cfg.fieldLabel = d.text || '';
+    cfg.xtype = 'textfield';
+
+    return cfg;
+  }
+
+  /**
+   * Exact port of ExtJS createGrid function
+   */
+  private createGrid(lvl: number, d: any, miny: number, currentApplication: any): any {
+    if (lvl) {
+      miny = this.getPosMin(d);
+    } else {
+      miny = 0;
+    }
+    console.log('miny=' + miny);
+
+    const items = this.createWidgets(lvl + 1, d.items, miny, currentApplication);
+    const frm = {
+      xtype: 'container',
+      layout: 'absolute',
+      flex: 1,
+      margin: 10,
+      items: items,
+      width: this.asInt(d.width) * this.xMultiplier,
+      height: this.asInt(d.height) * this.yMultiplier
+    };
+
+    return frm;
+  }
+
+  /**
+   * Exact port of ExtJS createVBox function
+   */
+  private createVBox(lvl: number, d: any, miny: number, currentApplication: any): any {
+    const items = this.createWidgets(lvl + 1, d.items, miny, currentApplication);
+    let minWidth = -1;
+    let height = 0;
+
+    for (let i = 0; i < items.length; i++) {
+      delete items[i].flex;
+
+      if (items[i].width > minWidth) {
+        minWidth = items[i].width;
+      }
+      height += items[i].height;
+    }
+
+    const cfg: any = {
+      xtype: 'container',
+      layout: { type: 'vbox', align: 'stretch' },
+      items: items,
+      height: height
+    };
+
+    if (minWidth > 0) {
+      cfg.width = minWidth;
+    }
+
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].width === undefined) {
+        items[i].width = cfg.width;
+      }
+    }
+
+    return cfg;
+  }
+
+  /**
+   * Exact port of ExtJS createHLine function
+   */
+  private createHLine(lvl: number, d: any, miny: number, currentApplication: any): any {
+    let w;
+
+    if (d.gridWidth) {
+      w = this.xMultiplier * (0 + d.gridWidth);
+    } else {
+      w = 780;
+    }
+
+    const html = d.doubleLine ? '<hr class="double"/>' : '<hr />';
+
+    return {
+      xtype: 'label',
+      flex: 1,
+      x: d.posX * this.xMultiplier,
+      y: d.posY * this.yMultiplier,
+      width: w,
+      html: html
+    };
+  }
+
+  /**
+   * Placeholder for createTable - returns null for now
+   */
+  private createTable(lvl: number, d: any, miny: number, currentApplication: any): any {
+    console.log('Table widget type not yet implemented');
+    return null;
+  }
+
+  /**
+   * Exact port of ExtJS createWidgets function
+   */
+  private createWidgets(lvl: number, d: any, miny: number, currentApplication: any): any[] {
+    const items: any[] = [];
+
+    for (let itemCnt = 0; itemCnt < d.length; itemCnt++) {
+      const item = this.createWidget(lvl + 1, d[itemCnt], miny, currentApplication);
+      if (item != null) {
+        items.push(item);
+      }
+    }
+
+    return items;
+  }
+
+  /**
+   * Exact port of ExtJS getPosMin function
+   */
+  private getPosMin(d: any): number {
+    let miny = 1000;
+    for (let a = 0; a < d.items.length; a++) {
+      if (d.items[a].posY < miny) {
+        miny = d.items[a].posY;
+      }
+
+      if (d.items[a].items) {
+        const childMin = this.getPosMin(d.items[a]);
+        if (childMin < miny) {
+          miny = d.items[a].posY;
+        }
+      }
+    }
+    return miny;
+  }
+
+  /**
+   * Helper function - exact port of ExtJS asInt
+   */
+  private asInt(val: any): number {
+    return parseInt(val, 10) || 0;
+  }
+
+  /**
+   * Extract form fields from widget config tree
+   */
+  private extractFields(widget: any): any[] {
+    const fields: any[] = [];
+    this.walkWidgetTree(widget, fields);
+    return fields;
+  }
+
+  /**
+   * Recursively walk widget tree and collect form fields
+   */
+  private walkWidgetTree(widget: any, fields: any[]): void {
+    if (!widget) return;
+
+    if (widget.xtype === 'textfield' && widget.A4GL_colname) {
+      fields.push({
+        name: widget.A4GL_colname,
+        type: widget.A4GL_sqlType || 'CHAR',
+        row: (widget.y || 0) / this.yMultiplier,
+        col: (widget.x || 0) / this.xMultiplier,
+        size: widget.width || 10,
+        attributes: {
+          noentry: widget.A4GL_noentry || false
+        },
+        value: widget.value || ''
+      });
+    }
+
+    if (widget.items && Array.isArray(widget.items)) {
+      for (const item of widget.items) {
+        this.walkWidgetTree(item, fields);
+      }
+    }
+  }
+
+  /**
+   * Base64 decode
+   */
+  private base64Decode(encoded: string): string {
+    try {
+      return atob(encoded);
+    } catch (e) {
+      console.error('[OpenformHandler] Base64 decode error:', e);
+      return '';
+    }
+  }
+
+  /**
+   * Render form config to DOM
+   */
+  private renderFormToDOM(formName: string, frmConfig: any): void {
+    try {
+      let canvasArea = document.querySelector('.canvas-area');
+      if (!canvasArea) {
+        canvasArea = document.querySelector('.app-windows') || document.body;
+      }
+
+      // Create form container
+      const formContainer = document.createElement('div');
+      formContainer.className = 'a4gl-form';
+      formContainer.id = `form-${formName}`;
+      formContainer.style.cssText = `
+        position: absolute;
+        top: 100px;
+        left: 50px;
+        border: 1px solid #999;
+        background-color: white;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        font-family: 'Courier New', monospace;
+        color: #000;
+        width: ${frmConfig.width || 800}px;
+        height: ${frmConfig.height || 600}px;
+      `;
+
+      // Render the widget tree
+      this.renderWidget(frmConfig, formContainer);
+
+      canvasArea?.appendChild(formContainer);
+      console.log('[OpenformHandler] Form rendered to DOM:', formName);
+    } catch (e) {
+      console.error('[OpenformHandler] Error rendering form to DOM:', e);
+    }
+  }
+
+  /**
+   * Render widget tree to DOM recursively
+   */
+  private renderWidget(widget: any, parent: HTMLElement): void {
+    if (!widget) return;
+
+    const xtype = widget.xtype || 'container';
+
+    switch (xtype) {
+      case 'label':
+        this.renderLabel(widget, parent);
+        break;
+      case 'textfield':
+        this.renderTextField(widget, parent);
+        break;
+      case 'container':
+        this.renderContainer(widget, parent);
+        break;
+      case 'tabpanel':
+        this.renderTabPanel(widget, parent);
+        break;
+      default:
+        if (widget.items) {
+          this.renderContainer(widget, parent);
+        }
+        break;
+    }
+  }
+
+  private renderLabel(widget: any, parent: HTMLElement): void {
+    const label = document.createElement('label');
+    if (widget.html) {
+      label.innerHTML = widget.html;
+    } else {
+      label.textContent = widget.text || '';
+    }
+
+    if (widget.style) {
+      label.setAttribute('style', widget.style);
+    }
+    if (widget.x !== undefined && widget.y !== undefined) {
+      label.style.cssText += `position: absolute; left: ${widget.x}px; top: ${widget.y}px;`;
+    }
+
+    parent.appendChild(label);
+  }
+
+  private renderTextField(widget: any, parent: HTMLElement): void {
+    const container = document.createElement('div');
+    container.style.cssText = `
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 10px;
+      align-items: center;
+      margin: 8px;
+      position: absolute;
+      left: ${widget.x || 0}px;
+      top: ${widget.y || 0}px;
+      width: ${widget.width || 300}px;
+    `;
+
+    if (widget.fieldLabel) {
+      const label = document.createElement('label');
+      label.textContent = widget.fieldLabel;
+      label.style.cssText = 'font-weight: 500; white-space: nowrap;';
+      container.appendChild(label);
+    }
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.name = widget.A4GL_colname || widget.A4GL_name || '';
+    input.id = widget.A4GL_colname || widget.A4GL_name || '';
+    input.value = widget.value || '';
+    if (widget.A4GL_noentry) input.disabled = true;
+
+    input.style.cssText = `
+      padding: 4px;
+      border: 1px solid #999;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+    `;
+
+    container.appendChild(input);
+    parent.appendChild(container);
+  }
+
+  private renderContainer(widget: any, parent: HTMLElement): void {
+    const container = document.createElement('div');
+
+    if (widget.layout === 'absolute') {
+      container.style.cssText = `
+        position: relative;
+        width: ${widget.width || 600}px;
+        height: ${widget.height || 400}px;
+        margin: ${widget.margin || 0}px;
+      `;
+    } else if (widget.layout?.type === 'vbox') {
+      container.style.cssText = `
+        display: flex;
+        flex-direction: column;
+        width: ${widget.width || 'auto'}px;
+        height: ${widget.height || 'auto'}px;
+        margin: ${widget.margin || 0}px;
+      `;
+    } else {
+      container.style.cssText = `
+        width: ${widget.width || 'auto'}px;
+        height: ${widget.height || 'auto'}px;
+        margin: ${widget.margin || 0}px;
+      `;
+    }
+
+    if (widget.items && Array.isArray(widget.items)) {
+      for (const item of widget.items) {
+        this.renderWidget(item, container);
+      }
+    }
+
+    parent.appendChild(container);
+  }
+
+  private renderTabPanel(widget: any, parent: HTMLElement): void {
+    const tabContainer = document.createElement('div');
+    tabContainer.style.cssText = 'width: 100%; height: 100%; display: flex; flex-direction: column;';
+
+    // Tab headers
+    const tabHeaders = document.createElement('div');
+    tabHeaders.style.cssText = 'display: flex; border-bottom: 2px solid #999;';
+
+    // Tab content
+    const tabContent = document.createElement('div');
+    tabContent.style.cssText = 'flex: 1; position: relative; overflow: hidden;';
+
+    if (widget.items && Array.isArray(widget.items)) {
+      for (let i = 0; i < widget.items.length; i++) {
+        const tab = widget.items[i];
+
+        // Tab header
+        const header = document.createElement('button');
+        header.textContent = tab.title || `Tab ${i + 1}`;
+        header.style.cssText = `
+          padding: 8px 16px;
+          background-color: ${i === 0 ? '#e0e0e0' : '#f0f0f0'};
+          border: 1px solid #999;
+          cursor: pointer;
+          font-family: 'Courier New', monospace;
+        `;
+        header.addEventListener('click', () => {
+          // Hide all tabs
+          const allContents = tabContent.querySelectorAll('.a4gl-tab-content');
+          allContents.forEach(c => (c as HTMLElement).style.display = 'none');
+          // Show this tab
+          const thisContent = tabContent.querySelector(`#tab-content-${i}`) as HTMLElement;
+          if (thisContent) thisContent.style.display = 'block';
+          // Update headers
+          const allHeaders = tabHeaders.querySelectorAll('button');
+          allHeaders.forEach(h => (h as HTMLElement).style.backgroundColor = '#f0f0f0');
+          header.style.backgroundColor = '#e0e0e0';
+        });
+        tabHeaders.appendChild(header);
+
+        // Tab content
+        const content = document.createElement('div');
+        content.id = `tab-content-${i}`;
+        content.className = 'a4gl-tab-content';
+        content.style.cssText = `
+          position: absolute;
+          width: 100%;
+          height: 100%;
+          display: ${i === 0 ? 'block' : 'none'};
+          overflow: auto;
+        `;
+        this.renderWidget(tab, content);
+        tabContent.appendChild(content);
+      }
+    }
+
+    tabContainer.appendChild(tabHeaders);
+    tabContainer.appendChild(tabContent);
+    parent.appendChild(tabContainer);
+  }
+}

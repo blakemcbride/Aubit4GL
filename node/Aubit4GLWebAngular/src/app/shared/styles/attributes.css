@@ -1,0 +1,104 @@
+/**
+ * Attribute Styling
+ * 
+ * Provides CSS classes for all 4GL text attributes
+ * Coordinates with AttributeService for consistent styling
+ */
+
+/* Blink animation */
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.3; }
+}
+
+/* Foreground colors */
+.attr-fg-black { color: #000000; }
+.attr-fg-red { color: #ff0000; }
+.attr-fg-green { color: #00aa00; }
+.attr-fg-yellow { color: #ffff00; }
+.attr-fg-blue { color: #0000ff; }
+.attr-fg-magenta { color: #ff00ff; }
+.attr-fg-cyan { color: #00ffff; }
+.attr-fg-white { color: #ffffff; }
+
+/* Background colors */
+.attr-bg-black { background-color: #000000; }
+.attr-bg-red { background-color: #ff0000; }
+.attr-bg-green { background-color: #00aa00; }
+.attr-bg-yellow { background-color: #ffff00; }
+.attr-bg-blue { background-color: #0000ff; }
+.attr-bg-magenta { background-color: #ff00ff; }
+.attr-bg-cyan { background-color: #00ffff; }
+.attr-bg-white { background-color: #ffffff; }
+
+/* Text attributes */
+.attr-bold { font-weight: bold; }
+.attr-underline { text-decoration: underline; }
+.attr-blink { animation: blink 0.7s infinite; }
+.attr-reverse { 
+  filter: invert(1);
+  /* Alternative: handled by swapping colors in JS */
+}
+
+/* Legacy DisplayAt classes (for backward compatibility) */
+.displayAt-1280 { color: #ff00ff; }  /* MAGENTA */
+.displayAt-REVERSE { 
+  background-color: #0f0;
+  color: #000;
+}
+.displayAt-BOLD { font-weight: bold; }
+.displayAt-0 { }  /* Default/normal */
+
+/* Error and message line styling */
+[data-error-line] {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  background-color: #1a1a1a;
+  border-top: 1px solid #333;
+}
+
+[data-error-line] span {
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+}
+
+[data-message-line] {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  background-color: #1a1a1a;
+  border-top: 1px solid #333;
+}
+
+[data-message-line] span {
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+}
+
+/* Console/DISPLAY output area */
+[data-console] {
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-y: auto;
+  padding: 10px;
+  background-color: #000;
+  color: #0f0;
+}
+
+/* Individual character display (from DISPLAYAT) */
+.displayat-char {
+  position: absolute;
+  width: 10px;
+  height: 36px;
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  text-align: center;
+  line-height: 36px;
+  white-space: nowrap;
+  overflow: hidden;
+}

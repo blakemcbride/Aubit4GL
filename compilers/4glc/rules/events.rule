@@ -1,0 +1,264 @@
+
+event_onkey : ONKEY  key_do_sl op_infield  atline  commands_as_list {$<on_event>$=new_event(EVENT_KEY_PRESS, $<str_list>2,$<commands>5,$<integer_val>4); }
+		| ON_ANY_KEY op_infield  atline  commands_as_list {$<on_event>$=new_event(EVENT_ANYKEY_PRESS, NULL,$<commands>4,$<integer_val>3); }
+;
+
+op_infield: 
+	| INFIELD OPEN_BRACKET field_name_list_or_char_as_struct CLOSE_BRACKET  {A4GL_warn("INFIELD on an ON KEY is not currently implemented");}
+
+;
+
+event_action_name: CHAR_VALUE {strcpy($<str>$, $<str>1);} | identifier {strcpy($<str>$,$<str>1);} ;
+
+event_action :
+        KW_ON KW_ACTION event_action_name   op_infield  atline commands_as_list 		{
+	        	//str actionName;
+        		//str_list *key_list;
+
+			struct s_onaction *oa;
+			oa=malloc(sizeof( struct s_onaction ));
+			oa->key_list=0;
+			oa->actionName=strdup($<str>3);
+			$<on_event>$=new_event(EVENT_ON_ACTION, (void *)oa,$<commands>6,$<integer_val>5); 
+		}
+	| KW_ON KW_ACTION event_action_name  KW_KEY key_do_sl op_infield atline commands_as_list 		{
+	        	//str actionName;
+        		//str_list *key_list;
+
+			struct s_onaction *oa;
+			oa=malloc(sizeof( struct s_onaction ));
+			oa->key_list=$<str_list>5;
+			oa->actionName=strdup($<str>3);
+			$<on_event>$=new_event(EVENT_ON_ACTION, (void *)oa,$<commands>8,$<integer_val>7); 
+		}
+	| KW_ON KW_ACTION OPEN_BRACKET event_action_name_list CLOSE_BRACKET op_infield atline commands_as_list 		{
+	        	//str actionName;
+        		//str_list *key_list;
+
+			struct s_onaction *oa;
+			oa=malloc(sizeof( struct s_onaction ));
+			oa->key_list=0;
+			oa->actionName=strdup("FIXME");
+			$<on_event>$=new_event(EVENT_ON_ACTION, (void *)oa,$<commands>8,$<integer_val>7); 
+		}
+;
+
+
+event_action_name_list: event_action_name
+	| event_action_name_list event_action_name
+;
+
+
+event_timer :
+        KW_ON KW_IDLE idle_time atline commands_as_list 		{$<on_event>$=new_event(EVENT_ON_IDLE, (void *)$<integer_val>3,$<commands>5, $<integer_val>4); }
+        | KW_ON INTERVAL idle_time atline commands_as_list 		{$<on_event>$=new_event(EVENT_ON_INTERVAL, (void *)$<integer_val>3,$<commands>5,$<integer_val>4); }
+;
+
+
+event_field: 
+	BEFFIELD bef_field_list_as_struct atline commands_as_list 	{$<on_event>$=new_event(EVENT_BEFORE_FIELD, (void *)$<field_list>2,$<commands>4,$<integer_val>3); }
+	| AFTFIELD aft_field_list_as_struct atline commands_as_list  	{$<on_event>$=new_event(EVENT_AFTER_FIELD, (void *)$<field_list>2,$<commands>4,$<integer_val>3); }
+	| ON_CHANGE aft_field_list_as_struct atline commands_as_list  	{$<on_event>$=new_event(EVENT_ON_CHANGE, (void *)$<field_list>2,$<commands>4,$<integer_val>3); }
+;
+
+
+event_input:
+	AFTINP atline commands_as_list 				{$<on_event>$=new_event(EVENT_AFTER_INPUT, NULL,$<commands>3,$<integer_val>2); }
+	| BEFINP atline commands_as_list 			{$<on_event>$=new_event(EVENT_BEFORE_INPUT, NULL,$<commands>3,$<integer_val>2); }
+	| event_field 						{$<on_event>$=$<on_event>1;}
+	| event_timer 						{$<on_event>$=$<on_event>1;}
+	| event_action 						{$<on_event>$=$<on_event>1;} 
+	| event_onkey 						{$<on_event>$=$<on_event>1;}
+;
+
+event_prompt: 
+	event_onkey	{$<on_event>$=$<on_event>1;}
+	| event_timer                                           {$<on_event>$=$<on_event>1;}
+	| event_action 						{$<on_event>$=$<on_event>1;} 
+	| BEFORE_PROMPT atline commands_as_list                 {$<on_event>$=new_event(EVENT_BEFORE_PROMPT, NULL,$<commands>3,$<integer_val>2); A4GL_warn("BEFORE PROMPT is not implemented"); }
+;
+
+
+event_any_array:
+	AFTROW atline commands_as_list 				{$<on_event>$=new_event(EVENT_AFT_ROW, NULL,$<commands>3,$<integer_val>2); }
+	| BEFROW atline commands_as_list  				{$<on_event>$=new_event(EVENT_BEF_ROW, NULL,$<commands>3,$<integer_val>2); }
+;
+
+event_iarray: 
+	BEFORE_DELETE atline commands_as_list 				{$<on_event>$=new_event(EVENT_BEFORE_DELETE, NULL,$<commands>3,$<integer_val>2); }
+	| BEFORE_INSERT atline commands_as_list			{$<on_event>$=new_event(EVENT_BEFORE_INSERT, NULL,$<commands>3,$<integer_val>2); }
+	| BEFORE_INSERT_DELETE atline commands_as_list			{$<on_event>$=new_event(EVENT_BEFORE_INSERT_DELETE, NULL,$<commands>3,$<integer_val>2); }
+	| AFTER_INSERT_DELETE atline commands_as_list			{$<on_event>$=new_event(EVENT_AFTER_INSERT_DELETE, NULL,$<commands>3,$<integer_val>2); }
+	| AFTER_DELETE atline commands_as_list				{$<on_event>$=new_event(EVENT_AFTER_DELETE, NULL,$<commands>3,$<integer_val>2); }
+	| AFTER_INSERT atline commands_as_list				{$<on_event>$=new_event(EVENT_AFTER_INSERT, NULL,$<commands>3,$<integer_val>2); }
+	| AFTINP atline commands_as_list 				{$<on_event>$=new_event(EVENT_AFTER_INPUT, NULL,$<commands>3,$<integer_val>2); }
+	| BEFINP atline commands_as_list 			{$<on_event>$=new_event(EVENT_BEFORE_INPUT, NULL,$<commands>3,$<integer_val>2); }
+	| event_any_array					{$<on_event>$=$<on_event>1;}
+	| event_field						{$<on_event>$=$<on_event>1;}
+	| event_timer						{$<on_event>$=$<on_event>1;}
+	| event_action						{$<on_event>$=$<on_event>1;} 
+	| event_onkey						{$<on_event>$=$<on_event>1;}
+	
+;
+
+event_darray:
+	AFTER_DISPLAY atline commands_as_list 				{$<on_event>$=new_event(EVENT_AFTER_DISPLAY, NULL,$<commands>3,$<integer_val>2); }
+	| BEFORE_DISPLAY atline commands_as_list 			{$<on_event>$=new_event(EVENT_BEFORE_DISPLAY, NULL,$<commands>3,$<integer_val>2); }
+	| event_any_array					{$<on_event>$=$<on_event>1;}
+	| event_timer						{$<on_event>$=$<on_event>1;}
+	| event_action						{$<on_event>$=$<on_event>1;} 
+	| event_onkey						{$<on_event>$=$<on_event>1;}
+;
+
+
+event_menu:
+	BEFORE_MENU atline commands_as_list 				{$<on_event>$=new_event(EVENT_BEFORE_MENU, NULL,$<commands>3,$<integer_val>2); }
+	| COMMAND opt_key menu_opt_name menu_optional_desc opt_help_no_i atline commands_as_list {
+					$<on_event>$=new_event(EVENT_MENU_COMMAND, (void *)new_menu_option($<str_list>2,$<ptr>3,$<ptr>4,$<integer_val>5),$<commands>7,$<integer_val>6);
+	}
+	| COMMAND opt_key opt_help_no_i atline commands_as_list {
+					$<on_event>$=new_event(EVENT_MENU_COMMAND, (void *)new_menu_option($<str_list>2,0,0,$<integer_val>3),$<commands>5,$<integer_val>4);
+							}
+	| event_timer						{$<on_event>$=$<on_event>1;}
+	| event_action						{$<on_event>$=$<on_event>1;} 
+;
+
+
+event_construct:
+	BEFCONSTRUCT atline commands_as_list				{$<on_event>$=new_event(EVENT_BEFORE_CONSTRUCT, NULL,$<commands>3,$<integer_val>2); }
+	| AFTCONSTRUCT atline commands_as_list				{$<on_event>$=new_event(EVENT_AFTER_CONSTRUCT, NULL,$<commands>3,$<integer_val>2); }
+	| event_field						{$<on_event>$=$<on_event>1;}
+	| event_timer						{$<on_event>$=$<on_event>1;}
+	| event_action						{$<on_event>$=$<on_event>1;} 
+	| event_onkey						{$<on_event>$=$<on_event>1;}
+;
+
+
+events_prompt: event_prompt  {
+		$<on_events>$=malloc(sizeof(on_events));
+		$<on_events>$->event.event_len=1;
+		$<on_events>$->event.event_val=malloc(sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>1;
+
+	}
+	| events_prompt event_prompt {
+		$<on_events>$=$<on_events>1;
+		$<on_events>$->event.event_len=$<on_events>1->event.event_len+1;
+		$<on_events>$->event.event_val=realloc($<on_events>1->event.event_val, sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>2;
+
+	}
+;
+
+
+events_menu: event_menu  {
+		$<on_events>$=malloc(sizeof(on_events));
+		$<on_events>$->event.event_len=1;
+		$<on_events>$->event.event_val=malloc(sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>1;
+
+	}
+	| events_menu event_menu {
+		$<on_events>$=$<on_events>1;
+		$<on_events>$->event.event_len=$<on_events>1->event.event_len+1;
+		$<on_events>$->event.event_val=realloc($<on_events>1->event.event_val, sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>2;
+
+	}
+;
+
+events_iarray: event_iarray {
+		$<on_events>$=malloc(sizeof(on_events));
+		$<on_events>$->event.event_len=1;
+		$<on_events>$->event.event_val=malloc(sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>1;
+
+	}
+	| events_iarray event_iarray {
+		$<on_events>$=$<on_events>1;
+		$<on_events>$->event.event_len=$<on_events>1->event.event_len+1;
+		$<on_events>$->event.event_val=realloc($<on_events>1->event.event_val, sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>2;
+
+	}
+;
+
+events_darray: event_darray {
+		$<on_events>$=malloc(sizeof(on_events));
+		$<on_events>$->event.event_len=1;
+		$<on_events>$->event.event_val=malloc(sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>1;
+
+	}
+	| events_darray event_darray {
+		$<on_events>$=$<on_events>1;
+		$<on_events>$->event.event_len=$<on_events>1->event.event_len+1;
+		$<on_events>$->event.event_val=realloc($<on_events>1->event.event_val, sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>2;
+
+	}
+;
+
+
+events_input: event_input  {
+		$<on_events>$=malloc(sizeof(on_events));
+		$<on_events>$->event.event_len=1;
+		$<on_events>$->event.event_val=malloc(sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>1;
+
+	}
+	| events_input event_input {
+		$<on_events>$=$<on_events>1;
+		$<on_events>$->event.event_len=$<on_events>1->event.event_len+1;
+		$<on_events>$->event.event_val=realloc($<on_events>1->event.event_val, sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>2;
+	}
+;
+
+
+events_construct: event_construct  {
+		$<on_events>$=malloc(sizeof(on_events));
+		$<on_events>$->event.event_len=1;
+		$<on_events>$->event.event_val=malloc(sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>1;
+
+	}
+	| events_construct event_construct {
+		$<on_events>$=$<on_events>1;
+		$<on_events>$->event.event_len=$<on_events>1->event.event_len+1;
+		$<on_events>$->event.event_val=realloc($<on_events>1->event.event_val, sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>2;
+	}
+;
+
+
+event_dialog:  BEFORE_DIALOG atline commands_as_list {
+ 		$<on_event>$=new_event(EVENT_BEFORE_DIALOG, NULL,$<commands>3,$<integer_val>2); }
+	| event_action
+	| event_onkey
+	| event_timer
+        | COMMAND opt_key menu_opt_name menu_optional_desc opt_help_no_i atline commands_as_list {
+                $<on_event>$=new_event(EVENT_MENU_COMMAND, (void *)new_menu_option($<str_list>2,$<ptr>3,$<ptr>4,$<integer_val>5),$<commands>7,$<integer_val>6);
+        }
+        | COMMAND opt_key opt_help_no_i atline commands_as_list {
+                $<on_event>$=new_event(EVENT_MENU_COMMAND, (void *)new_menu_option($<str_list>2,0,0,$<integer_val>3),$<commands>5,$<integer_val>4);
+	}
+ 	| AFTER_DIALOG atline commands_as_list {
+		$<on_event>$=new_event(EVENT_AFTER_DIALOG, NULL,$<commands>3,$<integer_val>2); 
+	}
+;
+
+
+events_dialog: event_dialog   {
+   		$<on_events>$=malloc(sizeof(on_events));
+                $<on_events>$->event.event_len=1;
+                $<on_events>$->event.event_val=malloc(sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+                $<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>1;
+	}
+	| events_dialog event_dialog {
+		$<on_events>$=$<on_events>1;
+		$<on_events>$->event.event_len=$<on_events>1->event.event_len+1;
+		$<on_events>$->event.event_val=realloc($<on_events>1->event.event_val, sizeof($<on_events>$->event.event_val[0]) * $<on_events>$->event.event_len);
+		$<on_events>$->event.event_val[$<on_events>$->event.event_len-1]=$<on_event>2;
+	}
+;

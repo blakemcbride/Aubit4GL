@@ -1,0 +1,327 @@
+/* Attribute Colors */
+@keyframes blink {
+  0%, 50% {
+    opacity: 1;
+  }
+  51%, 100% {
+    opacity: 0.3;
+  }
+}
+
+/* Foreground Colors */
+.attr-fg-black {
+  color: #000000;
+}
+.attr-fg-red {
+  color: #ff0000;
+}
+.attr-fg-green {
+  color: #00aa00;
+}
+.attr-fg-yellow {
+  color: #ffaa00;
+}
+.attr-fg-blue {
+  color: #0000ff;
+}
+.attr-fg-magenta {
+  color: #ff00ff;
+}
+.attr-fg-cyan {
+  color: #00aaaa;
+}
+.attr-fg-white {
+  color: #ffffff;
+}
+
+/* Background Colors */
+.attr-bg-black {
+  background-color: #000000;
+}
+.attr-bg-red {
+  background-color: #ff0000;
+}
+.attr-bg-green {
+  background-color: #00aa00;
+}
+.attr-bg-yellow {
+  background-color: #ffaa00;
+}
+.attr-bg-blue {
+  background-color: #0000ff;
+}
+.attr-bg-magenta {
+  background-color: #ff00ff;
+}
+.attr-bg-cyan {
+  background-color: #00aaaa;
+}
+.attr-bg-white {
+  background-color: #ffffff;
+}
+
+/* Text Attributes */
+.attr-bold {
+  font-weight: bold;
+}
+
+.attr-underline {
+  text-decoration: underline;
+}
+
+.attr-blink {
+  animation: blink 0.7s infinite;
+}
+
+.attr-reverse {
+  /* Foreground and background are already swapped by service */
+  filter: invert(1);
+  opacity: 0.95;
+}
+
+/* Common combinations (for performance optimization) */
+.attr-reverse-bold {
+  filter: invert(1);
+  font-weight: bold;
+  opacity: 0.95;
+}
+
+.attr-reverse-underline {
+  filter: invert(1);
+  text-decoration: underline;
+  opacity: 0.95;
+}
+
+.attr-bold-underline {
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.attr-bold-blink {
+  font-weight: bold;
+  animation: blink 0.7s infinite;
+}
+
+/* Terminal-style cursor/selection */
+.displayAt-normal {
+  color: #00aa00;
+  background-color: #000000;
+  font-family: 'Courier New', monospace;
+}
+
+.displayAt-reverse {
+  color: #000000;
+  background-color: #00aa00;
+  font-family: 'Courier New', monospace;
+}
+
+.displayAt-bold {
+  color: #00aa00;
+  background-color: #000000;
+  font-weight: bold;
+  font-family: 'Courier New', monospace;
+}
+
+.displayAt-underline {
+  color: #00aa00;
+  background-color: #000000;
+  text-decoration: underline;
+  font-family: 'Courier New', monospace;
+}
+
+/* Field styling */
+.form-field-noentry {
+  opacity: 0.7;
+  background-color: #f0f0f0;
+  cursor: not-allowed;
+}
+
+.form-field-required {
+  border: 2px solid #ff9900;
+  background-color: #fffaed;
+}
+
+.form-field-required.ng-invalid {
+  border: 2px solid #ff0000;
+  background-color: #ffe6e6;
+}
+
+.form-field-required.ng-valid {
+  border: 2px solid #00aa00;
+  background-color: #e6ffe6;
+}
+
+/* Window styling */
+.window-normal {
+  border: 1px solid #000000;
+}
+
+.window-noborder {
+  border: none;
+}
+
+.window-modal {
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+}
+
+/* Message line styling */
+[data-message-line] {
+  padding: 2px 5px;
+  font-family: 'Courier New', monospace;
+  border-top: 1px solid #cccccc;
+  min-height: 20px;
+  line-height: 1.2;
+}
+
+/* Error line styling */
+[data-error-line] {
+  padding: 2px 5px;
+  font-family: 'Courier New', monospace;
+  border-top: 1px solid #ff0000;
+  min-height: 20px;
+  line-height: 1.2;
+  background-color: #ffe6e6;
+}
+
+/* Console/stdout area */
+[data-console] {
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  overflow-y: auto;
+  background-color: #000000;
+  color: #00aa00;
+  padding: 5px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Input field base styling */
+input[type="text"],
+input[type="password"],
+input[type="number"],
+textarea,
+select {
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  padding: 4px 2px;
+  border: 1px solid #999999;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border: 1px solid #0000ff;
+  box-shadow: 0 0 3px rgba(0, 0, 255, 0.5);
+}
+
+input[type="text"]:disabled,
+input[type="password"]:disabled,
+input[type="number"]:disabled,
+textarea:disabled,
+select:disabled {
+  background-color: #f0f0f0;
+  color: #999999;
+  cursor: not-allowed;
+}
+
+/* Array/Grid styling */
+table.grid {
+  border-collapse: collapse;
+  font-family: 'Courier New', monospace;
+  border: 1px solid #999999;
+}
+
+table.grid th {
+  background-color: #cccccc;
+  color: #000000;
+  padding: 4px;
+  border: 1px solid #999999;
+  font-weight: bold;
+}
+
+table.grid td {
+  padding: 4px;
+  border: 1px solid #999999;
+}
+
+table.grid tr:nth-child(even) {
+  background-color: #f9f9f9;
+}
+
+table.grid tr:hover {
+  background-color: #e6e6ff;
+}
+
+table.grid tr.selected {
+  background-color: #0000ff;
+  color: #ffffff;
+}
+
+table.grid tr.selected td {
+  background-color: #0000ff;
+  color: #ffffff;
+}
+
+/* Menu styling */
+.menu-bar {
+  background-color: #cccccc;
+  border-bottom: 1px solid #999999;
+  padding: 2px;
+  display: flex;
+  gap: 0;
+}
+
+.menu-item {
+  padding: 4px 8px;
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid transparent;
+}
+
+.menu-item:hover {
+  background-color: #0000aa;
+  color: #ffffff;
+  border: 1px solid #000000;
+}
+
+.menu-item.active {
+  background-color: #0000aa;
+  color: #ffffff;
+}
+
+/* Toolbar/action bar */
+.action-bar {
+  background-color: #cccccc;
+  padding: 4px;
+  border-top: 1px solid #999999;
+  display: flex;
+  gap: 4px;
+  justify-content: flex-start;
+}
+
+.action-button {
+  padding: 4px 12px;
+  background-color: #cccccc;
+  border: 1px outset #999999;
+  cursor: pointer;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+}
+
+.action-button:hover {
+  background-color: #dddddd;
+}
+
+.action-button:active {
+  border-style: inset;
+  background-color: #bbbbbb;
+}
+
+.action-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -1,0 +1,137 @@
+# +----------------------------------------------------------------------+
+# | Aubit 4gl Language Compiler Version $.0   lib/libtui makefile		 |
+# +----------------------------------------------------------------------+
+# | Copyright (c) 2000-1 Aubit Development Team (See Credits file)       |
+# +----------------------------------------------------------------------+
+# | This program is free software; you can redistribute it and/or modify |
+# | it under the terms of one of the following licenses:                 |
+# |                                                                      |
+# |  A) the GNU General Public License as published by the Free Software |
+# |     Foundation; either version 2 of the License, or (at your option) |
+# |     any later version.                                               |
+# |                                                                      |
+# |  B) the Aubit License as published by the Aubit Development Team and |
+# |     included in the distribution in the file: LICENSE                |
+# |                                                                      |
+# | This program is distributed in the hope that it will be useful,      |
+# | but WITHOUT ANY WARRANTY; without even the implied warranty of       |
+# | MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the        |
+# | GNU General Public License for more details.                         |
+# |                                                                      |
+# | You should have received a copy of both licenses referred to here.   |
+# | If you did not, or have any questions about Aubit licensing, please  |
+# | contact afalout@ihug.co.nz                                           |
+# +----------------------------------------------------------------------+
+
+#
+# $Id: Makefile.in,v 1.25 2010-10-06 10:46:59 mikeaubury Exp $
+#
+
+##########################################################################
+#							Important note
+# This tree is still the main curses support - not the ui_highlevel
+##########################################################################
+
+ROOT=../../..
+
+#All stuff common to more then one Aubit compiler make file is there:
+include ${ROOT}/incl/Makefile-common
+
+## ==================================================================
+##                              Options
+## ==================================================================
+
+#Curses path must be BEFORE system paths:
+CFLAGS_W	:=@CURSES_INC_PATH@ -I/usr/include/ncursesw ${CFLAGS} -I.. -I. -I${ROOT}/incl -I/usr/local/include
+CFLAGS		:=@CURSES_INC_PATH@ -I/usr/include/ncurses ${CFLAGS} -I.. -I. -I${ROOT}/incl -I/usr/local/include
+#Note: On CygWin term.h is in -I/usr/include/ncurses
+#-I${ROOT}/compilers/menus -I${ROOT}/compilers/fcompile
+
+ifneq "@HAVE_CURSES@" "0"
+	ALL			=${PLUGINDIR}/libUI_TUI${SO_EXT}
+endif
+
+
+ifeq "@HAVE_WIDE_NCURSES@" "1"
+	ALL			+=${PLUGINDIR}/libUI_TUI_wide${SO_EXT}
+endif
+
+#TODO: We will need to explicitly specify ncusrses or pdcurses when both are
+#present, because otherwise they will conflict
+ifneq "@HAVE_PDCURSES@" "0"
+	ALL			=${PLUGINDIR}/libUI_TUI${SO_EXT}
+	#@PD_CURSES_LIB_PATH@
+	#@PD_CURSES_INC_PATH@
+	#@PD_CURSES_LIB_NAME@
+	
+endif
+
+ifeq "${NON_PEDANTIC_OK}" "1"
+	CFLAGS_NO_PEDANTIC  =$(CFLAGS:%-pedantic=%)
+else
+	CFLAGS_NO_PEDANTIC  =${CFLAGS}
+endif
+
+LINKLIBS+=-L${LIBROOT} -l${AUBITLIBFULL}
+
+ifeq "${TARGET_OS}" "darwin"
+        LINKLIBS+=-lncurses  -lpanel -lform 
+endif
+
+
+
+## ==================================================================
+##                              Source files
+## ==================================================================
+
+ALLOBJ=curslib.o dump_scr.o newpanels.o formcntrl.o ioform.o colours.o acs_mappings.o \
+	array.o iarray.o prompt.o generic_ui.o
+ALLOBJ_W=Wcurslib.o Wdump_scr.o Wnewpanels.o Wformcntrl.o Wioform.o Wcolours.o Wacs_mappings.o \
+	Warray.o Wiarray.o Wprompt.o Wgeneric_ui.o
+
+## ==================================================================
+##                              Targets
+## ==================================================================
+
+all : ${ALL}
+	@echo "Default targets (${ALL}) successfully compiled."
+
+%.o:%.c
+	$(CC) $(CFLAGS) -o $@ -c $<
+W%.o:%.c
+	$(CC) -DWIDEMODE $(CFLAGS_W) -o $@ -c $<
+
+core: ${PLUGINDIR}/libUI_TUI${SO_EXT}
+
+${PLUGINDIR}/libUI_TUI${SO_EXT}: ${ALLOBJ}
+	${LD} ${SO_LDFLAGS} -o $@ $^ @CURSES_LIB_PATH@  @CURSES_LIB_NAME@  ${LINKLIBS}
+#If on CygWin, store libUI_TUI so we can package it with native Windows installer (MinGW)
+ifneq "${COMSPEC}" ""
+ifneq "${GCC_MINGW}" "yes"
+	cp $@ /tmp
+endif
+endif
+
+libUI_TUI_wide: ${PLUGINDIR}/libUI_TUI_wide${SO_EXT}
+
+${PLUGINDIR}/libUI_TUI_wide${SO_EXT}: ${ALLOBJ_W}
+	${LD} ${SO_LDFLAGS} -o $@ $^ @CURSES_LIB_PATH@  -lncursesw  -lpanelw -lformw  ${LINKLIBS}
+
+## ==================================================================
+##                            Sub Targets
+## ==================================================================
+
+#invalid lvalue in assignment
+curslib.o: curslib.c
+	${CC} ${CFLAGS_NO_PEDANTIC} -c -o $@ $*.c
+
+
+## ==================================================================
+##                            Clean Targets
+## ==================================================================
+
+clean:
+	${RM} *.o ${PLUGINDIR}/libUI_TUI${SO_EXT} *.bak *.ao *.err *.a *.def *.glb \
+	debug.out core  gmon.out
+
+#------------------------------- EOF --------------------------------

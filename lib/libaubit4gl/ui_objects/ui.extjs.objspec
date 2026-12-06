@@ -1,0 +1,7 @@
++executeJavascript(string DTYPE_CHAR) DTYPE_CHAR
++setApplicationName(string DTYPE_CHAR) 
++setScreenName(windowTitle DTYPE_CHAR) 
++setGetKeyMessage(message DTYPE_CHAR)
++setWindowName(windowName DTYPE_CHAR windowTitle DTYPE_CHAR)
++messageBox(title DTYPE_CHAR text DTYPE_CHAR buttons DTYPE_INT) DTYPE_INT
++prompt(title DTYPE_CHAR text DTYPE_CHAR value DTYPE_CHAR) DTYPE_CHAR

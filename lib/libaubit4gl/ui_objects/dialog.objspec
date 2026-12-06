@@ -1,0 +1,2 @@
++create () THISOBJECT
++isRowSelected ( screenrecordname DTYPE_CHAR idx DTYPE_INT ) 

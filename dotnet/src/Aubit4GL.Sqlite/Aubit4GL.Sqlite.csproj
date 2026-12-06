@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Aubit4GL.Sqlite</RootNamespace>
+    <AssemblyName>Aubit4GL.Sqlite</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Aubit4GL.Runtime/Aubit4GL.Runtime.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.*" />
+  </ItemGroup>
+</Project>

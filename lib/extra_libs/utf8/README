@@ -1,0 +1,73 @@
+======
+README
+======
+
+# 1 libunistring-dev is REQUIRED
+
+# 2 --------------------------------------------------------------------------------
+2.1
+This library code is a A4GL wrapper for
+(a) unicode case-change functions in 'C', and
+(b) simple unicode string-splitting (ie [1,n])
+using the unistring library.
+It also provides a UTF character length function, necessary for the above.
+
+It is designed to be used within a library (libPLUTO.4gl)
+The calls to C functions u8_* may be modified to be u16_* or u32_* calls, depending on the locale,
+	hence the name of this wrapper is not specific.
+
+	When incorporated into a system library (eg libPLUTO.4gl in the original development context),
+	further processing will be desirable, to modify title-case forms for short words and different languages.
+
+This module needs to be linked into that existing library using (for example)
+4glpc libPLUTO.4gl utf_ccLIB.4gl -o libPLUTO.so -lunistring
+- the main library name will need to be reviewed in the light of local circumstances.
+
+2.2
+Test modules, utf_cc.4gl and utf_cut.4gl, are also provided, to test this utf_LIB.4gl
+They needs to be compiled as (for example)
+4glpc utf_cc.4gl utf_ccLIB.4gl -o utc_cc -lunistring
+and then run as 
+utf_cc "soMe tesT striNg with áccents"
+or
+utf_cut "égalitée" 8		(where on byte 8 the normal [1,8] will take only the first byte of the multibyte character "é")
+							(and yes, I know the word is not "correct"!)
+
+2.3
+Normalisation of title-case usage is not done here, since that is dependent on the current locale;
+	the development locale, for example, is british english, but non-UK names and addresses need their own rules.
+The function mc() (mixed case) in libPLUTO calls tc() here, and then applies suitable rules for short words and common abbreviations,
+	depending in part on whether the strings being processed are names, address lines, or book titles.
+This module is purely functional, and is not designed for literary use.
+# ----------------------------------------------------------------------------------
+
+# 3 the libunistring library
+The 'libunistring' library implements Unicode strings (in the UTF-8, UTF-16, and UTF-32 encodings),
+together with functions for Unicode characters (character names, classifications, properties)
+and functions for string processing (formatted output, width, word breaks, line breaks, normalization,
+case folding, regular expressions).
+
+The library is available in Cygwin and MinGW (Minimalist GNU for Windows)
+
+# 3.1 libunistring2 package
+This package contains the shared library.
+For FILES, see:
+https://ubuntu.pkgs.org/20.10/ubuntu-main-arm64/libunistring2_0.9.10-4_arm64.deb.html
+
+# 3.2 libunistring-dev
+This package contains the development support files needed to compile and link against libunistring,
+as well as the documentation in Info and HTML format.
+For FILES, see:
+https://ubuntu.pkgs.org/20.10/ubuntu-main-arm64/libunistring-dev_0.9.10-4_arm64.deb.html
+# -------------------------------------------------------------------------------------------------------------
+
+# 4  WARNING:  
+u8_totitle fails on a dot-separator (eg mr a.b.smith, gives Mr A.b.smith)
+It also fails to recognize the colon (:) and the underscore (_) as separators,
+and more importantly, fails to recognize the apostrophe ('),
+	which is ok for abbreviations (adam's, can't), but NOT for o'Hara, O'Donovan, M de l'Isle ...
+but u8_totitle is ok with the other separators used in libPLUTO.mc (- .,'"()/), and for all the other non-alpha ascii keys
+
+This is logged with Ubuntu as a bug.
+# -------------------------------------------------------------------------------------------------------------
+}

@@ -1,0 +1,180 @@
+OO - Some random notes on OO implementation in Aubit4GL..
+---------------------------------------------------------
+
+* There are only private variables in objects - you cannot see them outside of the object (not in parent, children or where you 
+actually use an instance of an object.  This is enforced in the syntax as the keyword 'private' must appear before the define section in a class.
+
+	class  ObjectName [ extends baseobjectType ]
+
+		private
+			define cv_var integer
+		.....
+	end class
+
+You can still use global and module level variables - and these will be shared across *all* of the objects...
+(Obviously - you can use local variables in functions)
+
+
+
+
+
+* You use an object by using the DEFINE keyword : 
+
+	DEFINE myobject OBJECT(objectType)
+
+The object is *not* checked at all at compile time....
+You create a new object using the 'new' method, which is an 'object function' - eg. if the object class name is 'complex' then 
+
+	define my_complex_var object(complex)
+		let my_complex_var=complex.new()
+
+Some object types might have other functions that return an object - which are not called 'new' - but all objects *should* have a 'new'
+
+
+
+
+* At the minute - you *cannot* use reports within classes....
+
+
+
+Internally - objects are stored in a large array (our "object heap")- only the pointer to this array is passed around..
+(So - its fairly efficient to pass objects around - its just passing a single 'long')
+
+* There are 2 special variables - "this" and "base" - refering to this object and the parent object
+If the object does not extend another object - there is no 'base' variable..
+
+
+
+* You can define an 'OBJECT FUNCTION' - this is a function which does not need an instance of an object - and is called with the objectname.methodname
+
+        object function sub(a,b)
+        define a,b integer
+                return a-b
+        end function
+
+
+
+* All methods must be called using an object - eg
+
+	this.method()
+	myobject.method()
+	base.method()
+
+This means that even if a function is a member function of the same class - you must still use "this.method()"
+(The reason for this is our 'weak' linkage - a member function might come from a base class - but the contents of that base 
+class are not known at compile time).
+
+
+* "local" functions make no sense in the context of a class and are therefore not allowed...
+
+
+
+TODO 
+----
+
+* There *will* be polymorphism - based on datatypes used for parameters - but this will only be used if two or more functions share the same name.
+Also - because of the promotion of certain types of variable types - we dont recognised int,smallint, float, smallfloat, or decimal as separate types
+Likewise - char and varchar would use the same signature.
+Internally - when calling a function - a search will be made for a function matching the signature - if that isn't found the generic function is called instead.
+
+(Done) The reference counting was checked and repaired - see "Object lifetime" below.
+
+Possibly - "Properties" to allow access to some of the variables using get/set functions..
+The only issue with this is parsing the 4gl "someobject.someproperty"...
+
+
+
+
+
+Object lifetime and reference counting
+--------------------------------------
+
+Objects are collected by scanning the 4GL variables that are in scope: anything
+on the object heap that no live 4GL variable points at is disposed of.
+
+The catch is inheritance. "class square extends rect" gives a square object a
+*separate* rect instance hanging off objData->base.objectid, and that link is
+not a 4GL variable, so the root scan cannot see it. The parent was therefore
+being collected out from under a live child, and the first inherited method
+call after that failed.
+
+Each object now holds a counted reference on its parent:
+
+  * refCnt counts owning references held by *other objects*, not by 4GL
+    variables. A object referenced only by a 4GL variable has refCnt 0.
+  * The generated constructor calls A4GL_object_increfcnt() on the parent it
+    just created; the generated destructor calls A4GL_object_decrefcnt().
+  * The collector disposes of an object only when no 4GL variable refers to it
+    *and* its refCnt is 0, so a chain unwinds child-first, one level per sweep.
+
+So for "let s = square.new()" the heap holds three objects with refCnts 0, 1
+and 1 (square, rect, shape) - see test_inherit.
+
+Destructors are registered as "<type>.~". A4GL_destroy_object used to look for
+"<type>.-", which matched nothing, so it was a silent no-op.
+
+
+Casting
+-------
+
+  let r = s.castTo("rect")
+
+walks up the parent chain and returns the object viewed as that type; an
+implicit "let f = m" (assigning to a variable of a parent type) does the same
+thing via getObject().
+
+There are deliberately two registrations per class, because the function lookup
+is a plain strcmp:
+
+  ".castTo"  called from C (getObject) - returns the object id directly
+  ".castto"  what a 4GL call site asks for, since the compiler lowercases
+             method names - pushes the id and returns a pushed-value count
+
+Only the mixed-case one was registered before, so castTo was unreachable from
+4GL: the call fell through to RouteToParent and walked off the top of the chain
+reporting "Unable to find function :<rootclass>.castto".
+
+
+object(python)
+--------------
+
+Documented in full in docs/README-Python.txt - the short version:
+
+An embedded Python interpreter, implemented in C but registered exactly like a
+4GL class, so it is used the same way (see test_python.4gl):
+
+    define p object(python)
+    let p = python.new()
+
+    call p.import("math")               -- import a module (or "numpy","np")
+    call p.addpath("/opt/myapp/py")     -- put your own .py files on sys.path
+    display p.available("numpy")        -- 1/0, without importing or erroring
+
+    call p.run("import math")           -- execute statements
+    display p.eval("math.sqrt(2)")      -- evaluate one expression
+    display p.call("math.pow", 2, 10)   -- call a dotted callable with 4GL args
+    call p.set("rate", 17.5)            -- bind a 4GL value into the namespace
+    display p.get("rate")
+    display p.lasterror()               -- text of the last failure
+    display p.version()
+
+A failed import or run reports through the normal 4GL "status" rather than
+stopping the program, so a Python package can be an optional dependency.
+
+Each python object has its own globals, so two of them do not see each other's
+variables. Numbers come back as numbers, strings as strings, and anything else
+(lists, dicts, objects) as its str().
+
+This is optional. configure looks for an embeddable Python and only then builds
+it in:
+
+    ./configure --with-python      force it on (warns if not found)
+    ./configure --without-python   force it off
+    (default)                      use it if it is there
+
+With no Python development package installed the whole implementation compiles
+away, nothing links against libpython, and using object(python) reports
+"No Python support in this build - install python3-dev and re-run configure".
+
+The Python headers are put on the include path for python.c alone - Python
+ships object.h, token.h and compile.h, which would shadow ours everywhere else.

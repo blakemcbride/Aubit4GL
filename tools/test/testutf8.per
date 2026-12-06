@@ -1,0 +1,44 @@
+-- UTF-8 Test Form for Aubit 4GL TUI Wide Library
+-- Form definition to test UTF-8 character input and display
+
+database formonly
+
+screen
+{
+╔══════════════════════════════════════════════════════════════════════════╗
+║                         UTF-8 Character Test Form                        ║
+║                         ═══════════════════════════                      ║
+║                                                                          ║
+║  Name: [f001                                              ]              ║
+║                                                                          ║
+║  City: [f002                                              ]              ║
+║                                                                          ║
+║  Description:                                                            ║
+║  [f003                                                                 ] ║
+║                                                                          ║
+║  Emoji/Symbols: [f004              ]                                     ║
+║                                                                          ║
+║  Number: [f005]                                                          ║
+║                                                                          ║
+║  ┌────────────────────────────────────────────────────────────────────┐ ║
+║  │ Test various UTF-8 characters:                                     │ ║
+║  │ • Latin: À Á Â Ã Ä Å Æ Ç È É                                      │ ║
+║  │ • Symbols: © ® ™ € £ ¥ § ¶                                        │ ║
+║  │ • Math: ∀ ∂ ∃ ∅ ∇ ∈ ∉                                             │ ║
+║  │ • CJK: 日本語 中文 한글                                              │ ║
+║  │ • Box: ─ │ ┌ ┐ └ ┘ ═ ║                                            │ ║
+║  └────────────────────────────────────────────────────────────────────┘ ║
+╚══════════════════════════════════════════════════════════════════════════╝
+}
+
+attributes
+    f001 = formonly.name;
+    f002 = formonly.city;
+    f003 = formonly.description;
+    f004 = formonly.emoji;
+    f005 = formonly.number type integer;
+
+instructions
+screen record sr[1] (
+    name, city, description, emoji, number)
+end

@@ -1,0 +1,46 @@
+dt=`date "+%Y-%m-%d"`
+if [ "$1" = "" ]
+then
+	c=`cat $AUBITDIR/lib/bin/changelog.lastrun`
+	autorun=1
+	#echo "Usage $0 \"date\""
+	#echo "Eg $  $0 \"19 january 2007\""
+	#exit 0
+else
+	autorun=0
+	c="$1"
+fi
+
+
+cd $AUBITDIR
+set -x
+svn2cl --stdout -r "{$c}:{$dt}"    > /tmp/out.2
+
+cd lib/bin
+
+if [ $autorun = 1 ]
+then
+	AUBITVER=`cat $AUBITDIR/tools/project/version` 
+	AUBITBUILD=`cat $AUBITDIR/tools/project/build`
+	A4GL_VERSION_STRING="$AUBITVER"."$AUBITBUILD"
+	odir=Changelogs/$A4GL_VERSION_STRING
+	mkdir -p $odir
+	ofile=$odir/ChangeLog.`date +%s`
+	cp /tmp/out.2 $ofile
+	echo $dt > changelog.lastrun
+	b=`date`
+	echo "---------------------------"  > /tmp/changes
+	date >> /tmp/changes 
+	echo "---------------------------" >> /tmp/changes
+	echo $A4GL_VERSION_STRING Released >> /tmp/changes
+	echo "---------------------------" >> /tmp/changes
+	cat $ofile | sed 's/^/	/g' >> /tmp/changes
+	cat /tmp/changes  | mail -s "New version released : $A4GL_VERSION_STRING" aubit4gl-developers@lists.sourceforge.net aubit4gl-announce@lists.sourceforge.net
+	cat $AUBITDIR/ChangeLog >> /tmp/changes
+	mv  /tmp/changes $AUBITDIR/ChangeLog
+	scp $AUBITDIR/ChangeLog aubit_upload@www.aubit.com:/httpdocs/aubit4gl/ChangeLog
+else
+	cat /tmp/out.2
+fi
+
+#rm /tmp/out.2

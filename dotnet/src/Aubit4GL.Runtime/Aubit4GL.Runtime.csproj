@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Aubit4GL</RootNamespace>
+    <AssemblyName>Aubit4GL.Runtime</AssemblyName>
+    
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The placeholder rewriter and the status setters are internal but are
+         exactly the parts worth testing directly. -->
+    <InternalsVisibleTo Include="Aubit4GL.Runtime.Tests" />
+  </ItemGroup>
+
+  <!-- The 4GL builtins the generator emits unqualified. They live beside the
+       generator that emits them, but compile into this assembly, because an
+       unqualified call in generated code resolves against FglModule and
+       nothing else. -->
+</Project>

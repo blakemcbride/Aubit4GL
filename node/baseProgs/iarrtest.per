@@ -1,0 +1,17 @@
+DATABASE formonly
+
+SCREEN
+{
+ Code     Description        Qty
+[f001  ] [f002            ] [f003  ]
+[f001  ] [f002            ] [f003  ]
+[f001  ] [f002            ] [f003  ]
+}
+
+ATTRIBUTES
+f001 = formonly.code type char;
+f002 = formonly.descr type char;
+f003 = formonly.qty type integer;
+
+INSTRUCTIONS
+SCREEN RECORD s_items[3] (formonly.code, formonly.descr, formonly.qty)

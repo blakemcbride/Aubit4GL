@@ -1,0 +1,2 @@
+ls *.js | grep -v "Blank.js" | sed "s/^/\t'Aubit4GLWeb.Commands./" | sed "s/$/',/g" | sed 's/\.js//g'
+

@@ -1,0 +1,232 @@
+# Builds the per-state "which tokens can the parser accept here" table that the
+# lexer uses (FGLPARSE_allow_token_state) to decide whether a word spelling a
+# reserved word is that keyword or an identifier.
+#
+# It reads bison's --xml report where bison supports it, and falls back to
+# scraping the y.output text report where it does not. Reading the parser's own
+# tables instead looks tempting - yypact/yycheck/yytable are right there - but
+# it does not work. Those tables only hold a state's EXPLICIT actions; a token that is
+# acceptable via a default reduction has no entry. State 29 is the example:
+#
+#   1025 module_globals_section: actual_globals_section . [$end, KW_CSTART, ...
+#                                                          MAIN, FORMHANDLER]
+#       GLOBALS   shift, and go to state 12
+#       $default  reduce using rule 1025
+#
+# Only GLOBALS has a yypact entry, yet MAIN/FUNCTION/DEFINE and the rest are
+# all legal there - the parser reduces first and takes them in the next state.
+# A yypact based check was measured against this table over every
+# (state, token) pair and disagreed on 146338 of them, nearly all by being too
+# restrictive in exactly that way, which would silently turn keywords into
+# identifiers.
+#
+# Answering the question from the tables alone would mean following default
+# reductions transitively, and performing a reduction needs the parser's state
+# STACK (to pop and compute the goto), which the lexer does not have - yyss is
+# local to yyparse(). bison's LALR lookahead sets already encode the answer,
+# and y.output is the only place bison publishes them. Hence this script.
+#
+# The XML is preferred because it carries exactly the same information in a
+# form that needs no prose parsing - no %empty stripping, no per-bison-version
+# format fixups. The two routes were checked against each other state by state
+# over all 4732 states of this grammar and produced identical tables, so the
+# fallback is a genuine equivalent and not a degraded mode.
+#
+# --xml is not in every bison, so configure decides: BISON_XML_FLAG is -x when
+# it is supported and empty otherwise, and this script uses the XML only if
+# bison actually produced one.
+#
+# Either way the lookaheads are load bearing - bison must be run with
+# -r itemsets,lookaheads. Without them the <lookaheads> elements (and the
+# [...] lists in the text report) are absent and the table is wrong rather
+# than merely incomplete.
+
+# bison is invoked with -y, so the reports are named y.* rather than after the
+# grammar file. Check the grammar-named form too in case that ever changes.
+XML=rules/generated/y.xml
+if [ ! -f "$XML" ]
+then
+	XML=rules/generated/fgl.infx.xml
+fi
+YOUT=rules/generated/y.output
+TOKENS=rules/generated/mk_states.tokens
+
+# ---------------------------------------------------------------------------
+# Step 1: reduce whichever report we have to a flat stream:
+#     S <state number>
+#     T <token name>
+# ---------------------------------------------------------------------------
+if [ -f "$XML" ]
+then
+	@AWK@ '
+	/<state number="/ {
+		s=$0
+		sub(/^.*<state number="/,"",s)
+		sub(/".*$/,"",s)
+		print "S " s
+		instate=1
+		inla=0
+		next
+	}
+	(instate!=1) {next}
+	/<lookaheads>/    { inla=1; next }
+	/<\/lookaheads>/  { inla=0; next }
+
+	# terminals this state can shift
+	/<transition type="shift" symbol="/ {
+		t=$0
+		sub(/^.*symbol="/,"",t)
+		sub(/".*$/,"",t)
+		print "T " t
+		next
+	}
+
+	# terminals that trigger a reduction here - the part the parser tables
+	# cannot tell us, since such a token has no yypact entry of its own
+	(inla==1) && /<symbol>/ {
+		t=$0
+		sub(/^.*<symbol>/,"",t)
+		sub(/<\/symbol>.*$/,"",t)
+		print "T " t
+		next
+	}
+	' < "$XML" > "$TOKENS"
+else
+	# No --xml in this bison: scrape the text report instead. Same
+	# information, but it has to be picked out of prose.
+	sed 's/%empty//g' "$YOUT" | @AWK@ '
+	/^[Ss]tate.*conflicts:/ {next}
+	/^[sS]tate/ { print "S " $2; instate=1; next }
+	(instate!=1) {next}
+	/\. / {
+		for (a=1;a<=NF;a++) {
+			if ($a==".") {
+				a++
+				x=substr($a,1,1)
+				# after the dot: only upper case names are
+				# terminals, lower case ones are nonterminals
+				if (x>="A"&&x<="Z") print "T " $a
+				# a [...] list is the lookahead set of a
+				# reduction in this state
+				if (x=="[") {
+					for (b=a;b<=NF;b++) {
+						if (b==a) x=substr($b,2)
+						else x=$b
+						gsub(",","",x)
+						gsub("]","",x)
+						if (x!="") print "T " x
+					}
+				}
+			}
+		}
+	}
+	' > "$TOKENS"
+fi
+
+# ---------------------------------------------------------------------------
+# Step 2: turn that stream into the C tables. Shared by both routes above.
+# ---------------------------------------------------------------------------
+@AWK@ '
+function add_tok(s) {
+	# $end/$default/$accept and the mid-rule $@n markers are never things the
+	# lexer asks about; error is not a real token either.
+	if (substr(s,1,1)=="$") return
+	if (s=="error") return
+	if (s=="NAMED") s="NAMED_GEN"
+	arr[s]=1
+}
+
+# Emit the token group for the state just finished. Called both on the next
+# state and from END - without the END call the highest numbered state was
+# never emitted, leaving token_groups[] one short and token_groups[last]
+# pointing at the terminating 0.
+function flush_state(   a, i, j, n, tmp, keys, val) {
+	if (state=="") return
+	# Sort before building the dedup key. "for (a in arr)" walks the array in
+	# an unspecified order, so the same set of tokens could produce different
+	# key strings on different runs - states that should share a group got
+	# separate ones, and the generated file was not reproducible. Insertion
+	# sort rather than asorti() so this does not depend on gawk.
+	n=0
+	for (a in arr) { n++; keys[n]=a }
+	for (i=2;i<=n;i++) {
+		tmp=keys[i]
+		j=i-1
+		while (j>0 && keys[j]>tmp) { keys[j+1]=keys[j]; j-- }
+		keys[j+1]=tmp
+	}
+	val=""
+	for (i=1;i<=n;i++) {
+		if (val) val=val "," keys[i]
+		else val=keys[i]
+	}
+	if (val=="") val="-1"
+	if (arr_vals[val]!="") this_val=arr_vals[val]
+	else {
+		this_val=cnt;
+		arr_vals[val]=cnt++;
+	}
+	print "    token_group_" this_val "," > "rules/generated/mk_states_1.h"
+	nstates++
+}
+
+BEGIN  {
+	cnt=0
+	state=""
+	print "#include \"a4gl_4glc_int.h\""
+	print "#ifdef SIMPLIFIED"
+	print "#include \"y_tab.h\""
+	print "#else"
+	print "#include \"y.tab.h\""
+	print "#endif"
+	print "const int *token_groups[]={" > "rules/generated/mk_states_1.h";
+}
+
+/^S / {
+	flush_state()
+	state=$2
+	for (a in arr) delete arr[a]
+	next
+}
+
+(state=="") {next}
+
+/^T / { add_tok($2); next }
+
+END {
+   flush_state()
+   print "   0};" > "rules/generated/mk_states_1.h"
+   print " "
+
+   for (a in arr_vals) {
+      if (printed[arr_vals[a]]!="") continue; printed[arr_vals[a]]="YES"
+      if (a=="") a="-1"
+      print "const int token_group_" arr_vals[a] "[]={" a ",-1};"
+      print " "
+   }
+   print "#include \"mk_states_1.h\""
+   print "#include \"mk_states_opt.c\""
+
+        print "#define A4GL_NPARSE_STATES " nstates
+        print "int FGLPARSE_allow_token_state(int yystate,int yytoken) {"
+        print "int a;"
+        print "int c;"
+        print "const int *token_group;";
+        print "  if (yytoken<0) return 1;"
+        print "  /*Out of range means the table and the parser disagree - allow the"
+        print "    keyword rather than silently turning it into an identifier.*/"
+        print "  if (yystate<0 || yystate>=A4GL_NPARSE_STATES) return 1;"
+        print "  token_group=token_groups[yystate];";
+        print "  if (token_group==0) return 1;"
+        print "  a=0;"
+        print "  c=token_group[a];"
+        print "  while (c>=0) {"
+        print "    if (c==yytoken) return 1;"
+        print "    c=token_group[++a];";
+        print "  }"
+        print "  return 0;"
+        print "}"
+}'  < "$TOKENS" > rules/generated/mk_states.c
+
+rm -f "$TOKENS"
+touch rules/generated/mk_states.h

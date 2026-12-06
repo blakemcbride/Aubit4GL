@@ -1,0 +1,55 @@
+[
+{"name":"fgldemo/fgldemo", "path":"fgldemo/fgldemo.4ae"}
+,
+{"name": "c1"}
+,
+{"name": "carlos"}
+,
+{"name": "cassens1"}
+,
+{"name": "customer", "ssh": { "host": "192.168.2.104", "path": "/home/aubit4gl/aubit4glsrc/node/baseProgs/customer.4ae" }  }
+,
+{"name": "displayAt"}
+,
+{"name": "displayToSrec"}
+,
+{"name": "eval"}
+,
+{"name": "getKey"}
+,
+{"name": "hello2"}
+,
+{"name": "main"}
+,
+{"name": "menuLine"}
+,
+{"name": "msgBox"}
+,
+{"name": "openWindow"}
+,
+{"name": "prompt"}
+,
+{"name": "run1"}
+,
+{"name": "run2"}
+,
+{"name": "testp1"}
+,
+{"name": "testp2"}
+,
+{"name": "testportal"}
+,
+{"name": "twoFormWindows"}
+,
+{"name": "twoWindows"}
+,
+{"name": "uiMode"}
+,
+{"name": "user"}
+,
+{"name": "jsontest1"}
+,
+{"name": "fcalltest"}
+,
+{"name": "iarrtest"}
+]

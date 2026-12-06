@@ -1,0 +1,61 @@
+
+/* ============== dialog.rule ================= */
+dialog_cmd : 
+	DIALOG { push_blockcommand("DIALOG");} opt_attributes
+		dialog_commands_as_list
+		events_dialog
+	END_DIALOG { pop_blockcommand("DIALOG"); $<cmd>$=new_dialog_cmd($<commands>4); A4GL_warn("DIALOG command not implemented yet"); }
+;
+
+
+
+subdialog_name: identifier
+	| identifier KW_DOT identifier {
+                        SPRINTF2($<str>$,"%s.%s",$<str>1,$<str>3);
+		}
+;
+
+subdialog_cmd : SUBDIALOG subdialog_name {
+		A4GL_assertion(1,"Not implemented yet");
+	}
+;
+
+dialog_command: 
+  	input_cmd
+	| input_array_cmd
+	| display_array_cmd
+	| construct_cmd
+	| subdialog_cmd
+;
+
+
+
+
+dialog_commands_as_list :  push_commands dialog_commands_as_list1 pop_commands {$<commands>$=$<commands>2;
+}
+;
+
+
+
+
+dialog_commands_as_list1 :  atline dialog_command atline opt_semi {
+                $<commands>$=malloc(sizeof(s_commands));
+                $<commands>$->cmds.cmds_len=1;
+                $<commands>$->cmds.cmds_val=malloc(sizeof($<commands>$->cmds.cmds_val[0]) * $<commands>$->cmds.cmds_len);
+                $<commands>$->cmds.cmds_val[$<commands>$->cmds.cmds_len-1]=$<cmd>2;
+					 $<commands>$->first_lineno=$<integer_val>1;
+					 $<commands>$->last_lineno=$<integer_val>3;
+                lastlineno=yylineno;
+
+        }
+        |  dialog_commands_as_list1 dialog_command atline opt_semi {
+                $<commands>$=$<commands>1;
+                $<commands>$->cmds.cmds_len=$<commands>1->cmds.cmds_len+1;
+                $<commands>$->cmds.cmds_val=realloc($<commands>1->cmds.cmds_val, sizeof($<commands>$->cmds.cmds_val[0]) * $<commands>$->cmds.cmds_len);
+                $<commands>$->cmds.cmds_val[$<commands>$->cmds.cmds_len-1]=$<cmd>2;
+                lastlineno=yylineno;
+					 $<commands>$->last_lineno=$<integer_val>3;
+        }
+;
+
+/* ============== end of dialog.rule ================= */

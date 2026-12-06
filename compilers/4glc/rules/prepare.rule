@@ -1,0 +1,23 @@
+/*
+=====================================================================
+                        Source: prepare.rule
+=====================================================================
+*/
+
+
+prepare_cmd : opt_use2_p PREPARE stmt_id_p FROM char_or_var_vl_or_object_or_sqlblock
+{
+		$<cmd>$=new_prepare_cmd($<ptr>1, $<ptr>3, $<ptr>5);
+		add_feature("PREPARE");
+} 
+
+;
+
+char_or_var_vl_or_object_or_sqlblock: char_or_var_vl_or_object  {
+	$<ptr>$=$<ptr>1;
+}
+| KW_SQL { sql_mode=1; } sql_block END_SQL {
+	sql_mode=0;
+	$<ptr>$=A4GL_new_expr_sqlblock($<ptr_list>3);
+}
+;

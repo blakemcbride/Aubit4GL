@@ -1,0 +1,2 @@
++create () THISOBJECT
++chrwx ( fname DTYPE_CHAR perm DTYPE_CHAR ) 

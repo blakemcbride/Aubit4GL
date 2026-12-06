@@ -1,0 +1,2 @@
++create () THISOBJECT
++search ( str DTYPE_CHAR regex DTYPE_CHAR ) 

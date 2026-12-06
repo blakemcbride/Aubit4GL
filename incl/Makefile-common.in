@@ -1,0 +1,1285 @@
+# +----------------------------------------------------------------------+
+# | Aubit 4gl Language Compiler Version $.0   common makefile include    |
+# | This file should be included in ALL Aubit 4gl compiler make files    |
+# | that are used to compile Aubit compiler itself                       |
+# +----------------------------------------------------------------------+
+# | Copyright (c) 2000-5 Aubit Development Team (See Credits file)       |
+# +----------------------------------------------------------------------+
+# | This program is free software; you can redistribute it and/or modify |
+# | it under the terms of one of the following licenses:                 |
+# |                                                                      |
+# |  A) the GNU General Public License as published by the Free Software |
+# |     Foundation; either version 2 of the License, or (at your option) |
+# |     any later version.                                               |
+# |                                                                      |
+# |  B) the Aubit License as published by the Aubit Development Team and |
+# |     included in the distribution in the file: LICENSE                |
+# |                                                                      |
+# | This program is distributed in the hope that it will be useful,      |
+# | but WITHOUT ANY WARRANTY; without even the implied warranty of       |
+# | MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the        |
+# | GNU General Public License for more details.                         |
+# |                                                                      |
+# | You should have received a copy of both licenses referred to here.   |
+# | If you did not, or have any questions about Aubit licensing, please  |
+# | contact afalout@ihug.co.nz                                           |
+# +----------------------------------------------------------------------+
+#
+# $Id: Makefile-common.in,v 1.250 2015-09-02 10:36:54 mikeaubury Exp $
+#
+
+#WARNING: __NEVER__ use environment vatiable called "TMP" - Informix
+#esql compiler will use it without checking to put it's temp files there
+#and fail!
+
+
+#Make sure we are not picking things from environment that make uses
+#automatcally:
+CFLAGS=
+LIBS=
+
+#MUST be here - it will be used by make "shell" commands
+SH				=@SH@
+SHELL			:=${SH}
+LTPIC=@LTPIC@
+
+#Workaround for Informix installers messing up libphtread:
+LD_LIBRARY_PATH			:=/lib:${LD_LIBRARY_PATH}
+
+#Name we will use in many places, for consistency:
+AUBITNAME			=@SHORTNAME@
+
+#If we later need to know if this makefile was included or not:
+MAKEFILE_COMMON_INCLUDED	=1
+
+#############
+#this internal variable points to default location of Aubit config files
+#Default=/etc/opt/${AUBITNAME}
+#...unless user does not have sufficinet rights to install it there, as 
+#determined by Autoconf when running ./configure
+AUBITETC			=@AUBITETC@
+CC 					=@CC@
+
+#WARNING! configure is not creating this file when in binary tree,
+#it is copied in state as configured for source code distribution,
+#so in binary tree AUBIT_SRC_ROOT cannot be used since it's wrong,
+#together with most other @xxx@ stuff - but we are using makefiles installed
+#with binary distro only to install/deinstall and compile stuff in tools/test
+#so I guess it's OK - if not, we will have to pack Makefile-common.in with
+#binary distro and modify configure to create it for binary build too.
+ifneq "${AUBIT_BIN_INSTALL}" "1"
+	AUBIT_SRC_ROOT		=@aubitdir@
+endif
+AUBIT_VERSION		=@AUBIT_VERSION@
+AUBIT_BUILD			=@AUBIT_BUILD@
+COMPILE_DATE		=@COMPILE_DATE@
+
+# Canonical host, set by AC_CANONICAL_HOST in configure.ac, normalized by
+# the case $host_os dispatch to one of: linux, darwin, freebsd, mingw.
+AC_TARGET			=@host@
+AC_TARGET_OS		=@AUBIT_HOST_OS@
+TARGET				=@host@
+TARGET_OS			=@AUBIT_HOST_OS@
+HOST_CPU			=@AUBIT_HOST_CPU@
+
+# Shared-library / exe extensions and link flags, also from configure.ac.
+AUBIT_SHARED_EXT	=@AUBIT_SHARED_EXT@
+AUBIT_EXE_EXT		=@AUBIT_EXE_EXT@
+AUBIT_SHARED_FLAG	=@AUBIT_SHARED_FLAG@
+AUBIT_PIC_FLAG		=@AUBIT_PIC_FLAG@
+AUBIT_RPATH_FLAG	=@AUBIT_RPATH_FLAG@
+
+#While compiling source code, force priority of 'aubitrc' present in this
+#source code tree. Also applies to aubit-config calls made from makefiles.
+A4GL_INIFILE		=${AUBIT_SRC_ROOT}/etc/aubitrc
+
+SUBDIR:=$(shell pwd)
+
+## ==================================================================
+##                    Read configuration file(s)
+## ==================================================================
+
+
+ifndef NOINCL
+	NOINCL=0
+endif
+
+#    if expression ; \
+#     then command ; \
+#          ... ; \
+#     else command ; \
+#          ... ; \
+#     fi
+
+
+#save current stuff in environment so we can override configuration files
+ENV_A4GL_SQLTYPE:=${A4GL_SQLTYPE}
+ENV_A4GL_LEXTYPE:=${A4GL_LEXTYPE}
+ENV_A4GL_LEXDIALECT:=${A4GL_LEXDIALECT}
+
+ifeq "$(NOINCL)" "0"
+
+	NOERR=2>/dev/null
+
+	AUBITRCFILE:=$(shell ls ${AUBITETC}/aubitrc ${NOERR})
+	ifneq "${AUBITRCFILE}" ""
+		include ${AUBITRCFILE}
+		A1:=${AUBITRCFILE}
+	endif
+
+	#override AUBITDIR set in gloabal aubitrc, in case it is pointing
+	#to some other location then this source code tree; there is no point
+	#to have AUBITDIR set in any other way then by "configure", when
+    #compiling Aibt compiler source code; it can cause bad combination of
+    #libraries, and in this place, it may cause completely wron include
+    #of aubitrc configured different then we want it while compiling
+
+	#check if this file is included from make file in Aubit source tree or
+	#not. If we are not, we should not override AUBITDIR
+    ifneq "${AUBIT_BIN_INSTALL}" "1"
+        AUBITDIR=${AUBIT_SRC_ROOT}
+    else
+		ifeq "${AUBITDIR}" ""
+			#this should happen ONLY when initially installing binary build,
+            #unless install of aubitrc to /etc/opt/${AUBITNAME}/aubitrc fails:
+			AUBITRCFILE:=$(shell ls ./etc/aubitrc-bin ${NOERR})
+			ifneq "${AUBITRCFILE}" ""
+				include ${AUBITRCFILE}
+				A2:=${AUBITRCFILE}
+			endif
+        endif
+	endif
+
+	ifneq "${AUBITDIR}" ""
+		AUBITRCFILE:=$(shell ls ${AUBITDIR}/etc/aubitrc ${NOERR})
+		ifneq "${AUBITRCFILE}" ""
+			include ${AUBITRCFILE}
+			A2:=${AUBITRCFILE}
+		endif
+    endif
+
+    #check if now AUBITDIR points to Aubit source tree or not. We will have
+    #${AUBITDIR}/compilers directory only if it points to source code tree:
+	TMP_VAR:=$(shell ls ${AUBITDIR}/compilers ${NOERR})
+	ifeq "${TMP_VAR}" ""
+        AUBITDIR_SRC=0
+    else
+        AUBITDIR_SRC=1
+		C_DFLAGS        +=-DSRC_TREE
+	endif
+
+    export AUBITDIR_SRC
+
+	AUBITRCFILE:=$(shell ls ~/.${AUBITNAME}/aubitrc ${NOERR})
+	ifneq "${AUBITRCFILE}" ""
+		include ${AUBITRCFILE}
+		A5:=${AUBITRCFILE}
+    endif
+
+	AUBITRCFILE:=$(shell ls ./.aubitrc ${NOERR})
+	ifneq "${AUBITRCFILE}" ""
+		include ${AUBITRCFILE}
+		A6:=${AUBITRCFILE}
+    endif
+
+	ifdef A4GL_INIFILE
+		#In binary install, this will point to wrong place,
+		#so we better first check if we have it
+		IS_THERE:=$(shell ls ${A4GL_INIFILE} ${NOERR})
+		ifneq "${IS_THERE}" ""
+			include $(A4GL_INIFILE)
+			A7:=$(A4GL_INIFILE)
+		endif
+	endif
+
+endif
+
+# remove any quotes...
+ifeq ($(CC),"gcc")
+        CC=gcc
+endif
+
+#in all cases, override AUBITDIR set in any other way then by "configure"
+#for compiling Aubit compiler from source code
+ifneq "${AUBIT_BIN_INSTALL}" "1"
+	AUBITDIR=${AUBIT_SRC_ROOT}
+endif
+
+A4GL_VERSION_STRING=@AUBIT_VERSION@.@AUBIT_BUILD@
+MAJOR_VERSION=$(shell echo "${A4GL_VERSION_STRING}" | cut -d. -f1)
+
+ifneq "${ROOT}" ""
+PLUGINDIR=${ROOT}/plugins-${A4GL_VERSION_STRING}
+	LIBROOT=${ROOT}/lib
+endif
+
+
+# If we can use AUBIT_SRC_ROOT - even better...
+ifneq "${AUBIT_SRC_ROOT}" ""
+	PLUGINDIR=${AUBIT_SRC_ROOT}/plugins-${A4GL_VERSION_STRING}
+	LIBROOT=${AUBIT_SRC_ROOT}/lib
+endif
+export PLUGINDIR
+
+#optionally, override things set in environment:
+ifneq "${ENVOVERRIDE}" "NO"
+	#if ENVOVERRIDE is not set to NO, then...
+	ifneq "${ENV_A4GL_SQLTYPE}" ""
+		A4GL_SQLTYPE=${ENV_A4GL_SQLTYPE}
+    endif
+	ifneq "${ENV_A4GL_LEXTYPE}" ""
+		A4GL_LEXTYPE=${ENV_A4GL_LEXTYPE}
+    endif
+	ifneq "${ENV_A4GL_LEXDIALECT}" ""
+		A4GL_LEXDIALECT=${ENV_A4GL_LEXDIALECT}
+    endif
+	
+	#A4GL_UI=CONSOLE
+    export A4GL_SQLTYPE A4GL_LEXTYPE A4GL_LEXDIALECT A4GL_UI
+endif
+
+ifneq "${ENVOVERRIDE}" "YES"
+	#We should ignore A4GL_LEXTYPE while compiling the compiler
+	A4GL_LEXTYPE=C
+	export A4GL_LEXTYPE 
+endif
+
+
+#this is needed when not using LEXTYPE=C, but do we really want to 
+#use any other LEXTYPE when building Aubit?
+#ifeq "${A4GL_LEXTYPE}" "EC"
+#	ifeq "$A4GL_LEXDIALECT" "POSTGRES"
+#		FGLC_OUTPUT_EXT=cpc
+#        NCC="ecpg_wrap"
+#	else
+#		FGLC_OUTPUT_EXT=ec
+#        NCC="esql"
+#    endif
+#endif
+
+
+
+## ==================================================================
+##                   Global Makefile variables
+## ==================================================================
+
+# Kept as empty substitutions — a handful of legacy targets in
+# Makefile-install.mki still reference these names on Windows installs.
+WINDOWS_DRIVE		=
+CYGWIN_PATH			=
+WIN_CYGPATH			=
+GCC_MINGW			=@GCC_MINGW@
+
+ifneq "${AUBIT_BIN_INSTALL}" "1"
+	PATH:=${AUBITDIR}/bin:${PATH}
+endif
+
+CONFIGURE_COMMAND=@CONFIGURE_COMMAND@
+
+####################
+#commands to use:
+MAKE				=@MAKE@
+GMAKE				=@GMAKE@
+MKDIR 				=mkdir
+CD 					=cd
+CP 					=cp
+MV                  =mv
+CAT                 =cat
+RM 					=rm -f
+RMDIR				=rm -rf
+#CC	 				=c++
+#/bin/sh /usr/local/src/php/php-4.2.3/libtool --silent --mode=compile gcc
+#LINK.c				=${CC}
+#LN_S 				=ln --symbolic --force
+LN_S 				=ln -s -f
+LN_H                =ln -f
+AR 					=ar rc
+RANLIB				=ranlib
+
+#BISON will contatin full path to bison executable. It will already include
+#-y flag set from autoconf, or "no" if not found or disabled:
+BISON               =@BISON@
+BISON_EXE			=@BISON_EXE@
+#YACC is variable name we use all over the make files, for Bison command
+YACC                =$(strip ${BISON} @DEBUG_BISON@)
+#-x when bison can write an XML report, empty otherwise - see m4/aubit_tools.m4
+YACC_XML            =@BISON_XML_FLAG@
+
+LEX					=@LEX@
+ifneq "${LEX}" "no"
+	#-i needed to create case insensitive scanner:
+	LEX				:=${LEX} -i
+endif
+
+NICE                =nice -20
+INSTALL_USR			=nobody
+INSTALL_GRP 		=nobody
+INSTALL_CMD 		=install
+INSTALL     		=${INSTALL_CMD} -c -o ${INSTALL_USR} -g ${INSTALL_GRP}
+MKPATH      		=mkdir -p
+CPPFLAGS 			=
+LDFLAGS             =@LDFLAGS@
+LDFLAGS_SHARED		=@LDFLAGS_SHARED@
+AWK                 =@AWK@
+STRIP               =@STRIP@
+FIND				=find
+UNZIP				=unzip
+
+#Default strip difference :
+#-rwxr-xr-x    1 root     root       701702 Jan 28 18:25 bin/4glc
+#-rwxr-xr-x    1 root     root       424636 Jan 28 18:25 bin/4glc-strip
+
+#Do we want to strip executables: yes/no
+STRIP_EXECUTABLES   =@STRIP_EXECUTABLES@
+
+# -rdynamic adds the full symbol table to the executable so symbols
+# referenced from dlopen()'d plugins resolve at runtime. GNU ld accepts
+# it as a driver alias for --export-dynamic; clang/ld64 does not.
+RDYNAMIC=@RDYNAMIC_FLAG@
+ifeq "${TARGET_OS}" "linux"
+	RDYNAMIC		=-rdynamic
+endif
+ifeq "${TARGET_OS}" "freebsd"
+	RDYNAMIC		=-rdynamic
+endif
+ifeq "${TARGET_OS}" "darwin"
+	# clang/ld64 doesn't understand -rdynamic; -Wl,-export_dynamic is the
+	# Mach-O equivalent when exporting all symbols is actually needed.
+	RDYNAMIC		=
+endif
+ifeq "${TARGET_OS}" "mingw"
+	RDYNAMIC		=
+endif
+
+
+#LD Command to use for linking libraries:
+LD              =${CC} ${CFLAGS}
+
+#LD Command to use for linking executables:
+LD_EXE          =${CC} ${RDYNAMIC} ${CFLAGS} ${LDFLAGS}
+
+# @USE_LIBDL@ is -ldl on Linux and FreeBSD, empty where dlopen lives in libc.
+#
+# 4glc calls dlclose() directly (the .spec-generated API_lex.c declares its own
+# prototype for it), so it has to link against libdl itself rather than relying
+# on libaubit4gl having pulled it in. Missing, that shows up only where libdl is
+# still a separate object: glibc 2.34 merged it into libc, so Debian and Ubuntu
+# link fine and RHEL 8 fails with
+#
+#   undefined reference to symbol 'dlclose@@GLIBC_2.2.5'
+#   /usr/lib64/libdl.so.2: error adding symbols: DSO missing from command line
+EXTRASYSTEMLIBS = @EXTRALIBS@ @PYTHON_LIBS@ @USE_LIBDL@
+ifeq "${TARGET_OS}" "darwin"
+	LD_EXE      =${CC} ${LDFLAGS} -ldl ${RDYNAMIC} ${CFLAGS}
+	EXTRASYSTEMLIBS+=${LIBCURL_LIBS}
+endif
+
+
+
+ALL_LIBS			=@LIBS@
+AUTOCONF_CFLAGS     =@STD_CFLAGS@
+
+ifeq "${TARGET_OS}" "darwin"
+	# Mach-O shared libraries disallow common-block symbols.
+	AUTOCONF_CFLAGS+=-fno-common
+endif
+
+DDEBUG				=@DBGFLAG@
+#tipycally set by autoconf: AUTOCONF_CFLAGS     =-g -O2
+#fixme: set -DDEBUG and -g from configure:
+
+NON_PEDANTIC_OK		=1
+#cannot use -pedantic, too much warnings, using Splint instead
+
+WARN_ALL=-Wall
+WARN_NONOUSED=-Wno-unused
+
+#Warning flags for third-party code we ship unchanged (upstream drivers and
+#the like). There is little point -Wall'ing code we don't maintain, and the
+#noise hides warnings in our own files. The -Wno- flags after -w are not
+#redundant: from GCC 14 those diagnostics are errors by default rather than
+#warnings, and -w does not switch an error off.
+WARN_THIRDPARTY=-w -Wno-incompatible-pointer-types -Wno-int-conversion \
+	-Wno-implicit-function-declaration -Wno-implicit-int
+CWARN    		=-Wall -Wredundant-decls -Wmissing-declarations \
+					-Wmissing-prototypes -Wstrict-prototypes
+
+############################
+#If we need to disable unused variables warning, use this.
+#This is unfortunate, and we will no doubth accumulate significant 
+#ammount of unused variables in the future
+#For ID string, use:
+#	ifndef lint static char const module_id[] = "..."
+#CWARN	+=-Wno-unused-variable
+
+
+C_IFLAGS            =-I$(AUBITDIR)/incl -I$(AUBITDIR)
+
+ifeq "${TARGET_OS}" "darwin"
+	C_IFLAGS 		+=-I$(AUBITDIR)/tools
+endif
+ifeq "@GETOPT_LONG@" "no"
+	C_IFLAGS 			+=-I$(AUBITDIR)/tools/getopt
+endif
+
+HAS_LONG_LONG_DTYPE=@HAS_LONG_LONG_DTYPE@
+HAVE_ZLIB		=@HAVE_ZLIB@
+ZLIB_INC_PATH		=@ZLIB_INC_PATH@
+ZLIB_LIB_PATH		=@ZLIB_LIB_PATH@
+ifeq "${ZLIB_INC_PATH}" ""
+ZLIB_INC_PATH		=/usr/include
+endif
+ifeq "${ZLIB_LIB_PATH}" ""
+ZLIB_LIB_PATH		=/usr/lib
+endif
+YYDEBUG             =@YYDEBUG@
+# HAVE_CONFIG_H gates the '#include "a4gl_incl_config.h"' in
+# incl/a4gl_libaubit4gl.h -- without it the generated config header is never
+# included and every '#if HAVE_X' silently becomes 0. Do not remove.
+# It used to be '-DHAVE_CONFIG_H=${YYDEBUG}', which expanded to an EMPTY value:
+# fine for '#ifdef', but '#if HAVE_CONFIG_H' would have been a syntax error.
+C_DFLAGS			+=${DDEBUG} -DHAVE_CONFIG_H=1
+CFLAGS				+=${CWARN} ${AUTOCONF_CFLAGS} ${C_DFLAGS} ${C_IFLAGS} 
+ifneq "${ZLIB_INC_PATH}" ""
+	#CFLAGS+=-I${ZLIB_INC_PATH}
+endif
+
+#we are overriding LD_LIBRARY_PATH that might existed in environment:
+LD_LIBRARY_PATH		:=${AUBITDIR}/lib:/usr/local/lib:${LD_LIBRARY_PATH}
+
+################
+#Make sure we have access to Ifx libs - in case user did not configure
+#his env correctly. We can deal with PATH, -I and -L in 4glpc config files,
+#but Aubit plug-ins (needed by compiler) will fail to load unless this is allready set
+LD_LIBRARY_PATH		:=${LD_LIBRARY_PATH}:${INFORMIXDIR}/lib:${INFORMIXDIR}/lib/esql
+
+################
+#Make sure we can find Ifx executables - this is needed only for 4glc when
+#used directly - not for 4glpc, Since Amake still uses 4glc, we need this in 
+#cases user just dumped Informix CSDK without setting environment properly,
+#and then forced it to be configured with --with-informix=xxx
+PATH				:=${PATH}:${INFORMIXDIR}/bin
+
+
+#To let know 4glpc we are in process of making compiler, and not
+#compiling 4gl programs
+MAKINGAUBIT			=1
+
+
+#There are sutuations in which it's OK for some targets to fail to build.
+#Under normal circumstances, we would leave FAIL_OK empty
+FAIL_OK             =-
+
+#  -fPIC  If supported for the target machine, emit position-
+#         independent code,  suitable  for  dynamic  linking,
+#         even if branches need large displacements.
+#FIXME: is it OK to have -fPIC when creating executables, not libraries?
+
+PIC					=@APIC@
+USE_RPCGEN			=@USE_RPCGEN@
+HAVE_RPCLIB			=@HAVE_RPCLIB@
+RPCGEN				=@RPCGEN@
+RPCLIB_NAME			=@RPCLIB_NAME@
+RPCLIB_LFLAGS			=@RPCLIB_LFLAGS@
+HAVE_U_INT32			=@HAVE_U_INT32@
+HAVELIBCURL			=@HAVE_LIBCURL@
+LIBCURLCPPFLAGS			=@LIBCURL_CPPFLAGS@
+LIBCURL_LIBS			=@LIBCURL@
+
+#Embedded Python. All three are empty when configure found no usable
+#python3-dev, so they are safe to reference unconditionally.
+HAVE_PYTHON			=@HAVE_PYTHON@
+PYTHON_CFLAGS			=@PYTHON_CFLAGS@
+PYTHON_LIBS			=@PYTHON_LIBS@
+PYTHONBUILD			=@PYTHONBUILD@
+
+##################################################
+#definitions of names for binary distro file name:
+#This is also set in makefile-common by configure, but can change after
+#last configure run
+#AUBITVERSION:=$(shell cat $(SOURCE)/tools/project/version)
+#AUBITBUILD	:=$(shell cat $(SOURCE)/tools/project/build)
+AUBITVERSION=@AUBIT_VERSION@
+AUBITBUILD=@AUBIT_BUILD@
+AUBITLIBFULL=${AUBITNAME}
+COMPILEDATE	:=$(shell date +%d-%m-%Y)
+
+
+#How do we wanat compilers (4glc, mcompile, mkmess, fcompile) linked. this
+#flag is forwarded to 4glpc:
+#LINK_COMPILERS      =-static
+LINK_COMPILERS      =-dynamic
+#got core dumps when trying this:
+#LINK_COMPILERS      =-shared
+#which Aubit library we want to link Aubit executables/compiler with. This
+#flag is forwarded to C linker:
+AUBIT_LIB			=-l$(AUBITLIBFULL)
+
+
+########################
+#Define compilers to use for compiling Aubit compiler generated code
+#NCC=gcc
+FGLC_OUTPUT_EXT=c
+
+########################
+#do not install static libraries on CygWin:
+#we no longer compile static libs on any platform - remove this
+#STATICLIB_INST=no
+
+########################
+#This is extension for LOADABLE libraries - using dlopen():
+SO_EXT=@SO_EXT@
+
+########################
+#This is extension for LINKABLE libraries - linked at compile time. In Aubit
+#this is (or should be) only libaubit4gl:
+SO_EXT_LINKABLE=@SO_EXT_LINKABLE@
+
+ARCHEXT			=@ARCHEXT@
+DIRSEP          =/
+#on unix, we expect to have WWW set in environment
+#WWW            =/data2/htdocs
+GTKCONFIGTEXT   =echo "----- gtk-config --version ---------"
+GTKCONFIGCMD    =gtk-config --version
+LDDCMD          =ldd
+
+########################
+#FIXME: add -g from configure
+#FIXME: verify that we need -fPIC in CFLAGS
+CFLAGS      +=${PIC}
+
+########################
+#flags to linker, when making shared libraries:
+SO_LDFLAGS  =-shared
+
+########################
+#list of Aubit plug-ins (loadable modules) that are to be linked statically
+#with all external libraries (eg. libUI_TUI with Curses libraries)
+#PLUGIN_STATIC=esql
+
+########################
+#flags to CC when making and linking executables:
+ifeq "${TARGET_OS}" "darwin"
+EXE_CFLAGS  =${RDYNAMIC} ${CFLAGS}
+else
+EXE_CFLAGS  =${RDYNAMIC}
+endif
+
+EXEEXT      =
+LN          =${LN_H}
+
+########################
+#we should not use hard links when we are installing, because this
+#can cause errors like "Invalid cross-device link" when source
+#and destination is on different deveices:
+LN_S_LIB    =${LN_S}
+CPEXE       =${LN_H}
+
+
+## ==================================================================
+##                    Platform dependent Settings
+## ==================================================================
+
+ifeq "${TARGET_OS}" "darwin"
+	# Build loadable modules ("bundles") that can be dlopen()'d.
+	# libaubit4gl itself is linked as a normal dylib (see lib/libaubit4gl).
+	SO_LDFLAGS	=-flat_namespace -bundle -undefined suppress ${LDFLAGS} ${CFLAGS}
+endif
+
+ifeq "${TARGET_OS}" "mingw"
+	# MinGW-w64: DLLs are loaded by the Windows loader, not ld.so.
+	SOEXP_EXT			=${SO_EXT}.a
+	DLL_EXPORTLIB_EXT	=${SOEXP_EXT}
+	DIRSEP				=\\
+	LDDCMD				=ldd
+	CFLAGS				+=-mms-bitfields
+	EXEEXT				=.exe
+	EXE					=${EXEEXT}
+	DLL_CFLAGS			=-shared -Wl,--out-implib=TMP${SOEXP_EXT} -Wl,--export-all-symbols
+	SO_LDFLAGS			=${DLL_CFLAGS}
+	SO_GCCFLAGS			=-Xlinker ${RDYNAMIC}
+	LN					=cp
+	LN_S_LIB			=cp
+	CPEXE				=cp
+endif
+
+## ==================================================================
+##                              Libtool configuration
+## ==================================================================
+
+
+ifeq "@EFENCE@" "yes"
+#enable memeory debugging with Electric Fence
+	SO_LDFLAGS		+=-lefence
+	LD_EXE			+=-lefence
+endif
+
+
+
+#/bin/sh ../../libtool --mode=link gcc  -g -O2  -o mkmess  mkmess.o -laubit4gl -lcheck -lpanel -lform -ldl -lcurses -lc -lgmp
+
+#From Makefie:
+#LIBTOOL = $(SHELL) $(top_builddir)/libtool
+#LIBTOOL_DEPS = etc/config/ltmain.sh
+#...
+#LTCOMPILE = $(LIBTOOL) --mode=compile $(CC) $(DEFS) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
+#CCLD = $(CC)
+#LINK = $(LIBTOOL) --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@
+
+LIBTOOL = @LIBTOOL@
+LIBTOOL_DEPS = @LIBTOOL_DEPS@
+LTCOMPILE = $(LIBTOOL) --mode=compile $(CC) $(DEFS) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
+CCLD = $(CC)
+LINK = $(LIBTOOL) --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) $(LDFLAGS) -o $@
+
+
+#<options needed also for binary distro makefile========================>
+
+ifeq "${FGLPC}" "new"
+	FGLPC_NAME=4glpc_new
+	FGLPC_SH=
+else
+	FGLPC_NAME=4glc
+	FGLPC_SH=
+
+	#FGLPC_NAME=4glpc
+	#4glpc needs bash to run - old sh will not do. We need to fix this in "aubit" script	
+	#FGLPC_SH=${SH}
+endif
+
+
+#Option we need to pass to 4gl compiler used (4glc/4glpc/4glpc_new) to
+#make shared library WARNING: 4glpc -sahred option is not same as what traditionaly
+#it is for C compilers; in 4glpc it menas "use shared libraries for linking) and
+#--as-dll option is used to make shared library. Also, 4glpc accepts "-as-dll" and
+#--as-dll but 4glc accepts --as-dll or --shared, and NOT -as-dll. 4glpc_new takes 
+#--as-dll, but not --shared
+AS_DLL=--as-dll
+ifdef VERBOSE
+	VERBOSE_FLAG=--verbose
+endif
+
+
+FGLPCEXEC_NAME=${AUBIT_SRC_ROOT}/bin/4glpc
+ifneq "${AUBIT_BIN_INSTALL}" "1"
+	FCOMPILE	=${AUBIT_SRC_ROOT}/bin/fcompile
+	#MKMESS      =${AUBIT_SRC_ROOT}/bin/mkmess
+    MKMESS      =${AUBIT_SRC_ROOT}/bin/amkmessage
+	FGLPCEXEC	:=${FGLPC_SH} ${AUBIT_SRC_ROOT}/bin/${FGLPC_NAME}
+	MCOMPILE	=${AUBIT_SRC_ROOT}/bin/mcompile
+else
+	FCOMPILE	=aubit fcompile
+	#MKMESS      =aubit mkmess
+	MKMESS      =aubit amkmessage
+	FGLPCEXEC	=${FGLPC_SH} aubit ${FGLPC_SH} ${FGLPC_NAME}
+	MCOMPILE	=aubit mcompile
+endif
+
+
+#install location:
+ifeq "${TARGET_OS}" "mingw"
+	# On Windows, DLLs must be on PATH (there is no separate lib load path).
+	LIB_INSTALL_LINK=/usr/local/bin
+else
+	# FHS-ish: symlink-to-lib path that the dynamic loader already searches.
+	LIB_INSTALL_LINK=/usr/lib
+endif
+
+PREFIX=@prefix@
+BIN_INSTALL_LINK=/usr/bin
+#INSTALL_DIR=${PREFIX}/${AUBITNAME}
+INSTALL_DIR=${PREFIX}
+
+GREP_WORD=@GREP_WORD@
+
+#Set AUBITDIR in aubitrc settings:
+	TOREPLACE=^AUBITDIR
+
+	ifeq "${AUBIT_BIN_INSTALL}" "1"
+		LOOKFOR_INFILE:=${AUBITDIR}/etc/aubitrc-bin
+    else
+		LOOKFOR_INFILE:=${AUBITDIR}/etc/aubitrc
+    endif
+
+	INFILE:=$(shell ls ${LOOKFOR_INFILE} ${NOERR})
+
+	ifneq "${INFILE}" ""
+		OLDVALUE:=$(shell ${GREP_WORD} "${TOREPLACE}" ${INFILE} | awk '{print $1}' | sed -e "s/\//\\\\\//g")
+		NEWVALUE:=$(shell echo "AUBITDIR=$(INSTALL_DIR)" | sed -e "s/\//\\\\\//g")
+		STARTWITH=^${OLDVALUE}
+		REPLACEWITH=${NEWVALUE}
+    endif
+
+	#this DIRECTORY is created in configure
+	#ifneq "$(shell  if test -w ${AUBITETC} ; then echo 1; fi)" "1"
+	#	DUMMY:=$(shell ${MKPATH} ${AUBITETC})
+    #endif
+
+	#command line parameter to make : "make aubitrc=new"
+    #this will force ${AUBITETC}/aubitrc to be overwriten with new one
+	ifneq "${aubitrc}" "new"
+		AUBITRCFILEEXISTS:=$(shell ls ${AUBITETC}/aubitrc 2>/dev/null)
+    endif
+
+	#This DIRECTORY is created from configure
+	#ifeq "${AUBITRCFILEEXISTS}" ""
+	#	#create path
+	#	DUMMY:=$(shell ${MKPATH} ${AUBITETC})
+	#	#AUBITRCFILEEXISTS:=$(shell ls ${AUBITETC}/aubitrc 2>/dev/null)
+	#endif
+
+LDCONFIG=@LDCONFIG@
+ifneq "${LDCONFIG}" "no"
+	LD_SO_CONF=/etc/ld.so.conf
+	GREP_LD_SO_CONF:=$(shell grep ${INSTALL_DIR}/lib ${LD_SO_CONF})
+	GREP_LD_SO_CONF_REMOVE:=$(shell echo "${GREP_LD_SO_CONF}" | sed -e "s/\//\\\\\//g")
+endif
+
+#All paths to libraries, that configure script detected outside standard
+#library paths. We can use them when compiling, we can use them even in
+#4glpc, but when user try to run compiled program, they will unlimately
+#fail unless this paths are in LD_LIBRARY_PATH, or in Lunix, optionally in
+#/etc/ld.so.conf (don't forget ro run "ldconfig" is you change ld.so.conf
+#file manually!)
+#We have 2 choices to make user's life easier:
+#1) On linux only, we can stuff them in ld.so.conf, and re-run ldconfig.
+#   this will be done with "make ldconfig". This will work immediately,
+#   but it depenfd on user's rights to write to this file, and works only
+#   on Linux.
+#   NOTE: ld.so.conf apparently only applies to dynamic loader - but NOT
+#   compiler linker ?
+#
+#2) On non-Linux systems, we can try to stuff them in /etc/profile, (depending
+#	on user's rights) or $HOME/.bashrc (? $HOME/.profile), and source this
+#	file as ".$HOME/.bashrc". This should also work immediately.
+#
+#/usr/local/lib should always be in there !
+ADD_LD_LIBRARY_PATH=@ADD_LD_LIBRARY_PATH@:/usr/local/lib
+#ADD_LD_LIBRARY_PATH_SPACE=${ADD_LD_LIBRARY_PATH::/=--}
+#ADD_LD_LIBRARY_PATH_SPACE:=$(shell echo ${ADD_LD_LIBRARY_PATH} | sed -e "s%:% %g")
+ADD_LD_LIBRARY_PATH_SPACE:=$(shell echo "${ADD_LD_LIBRARY_PATH}" | sed -e "s/:/ /g" -e "s/;/ /g")
+
+#</options needed also for binary disrto makefile========================>
+
+
+
+
+#All varibales needed in environment, primarily because 4glpc cannot
+#read this file - all make files should include this file anyway:
+export MAKINGAUBIT
+ifneq "${AUBIT_BIN_INSTALL}" "1"
+	export AUBIT_SRC_ROOT
+endif
+export AUBITDIR
+#This one is needed to run Aubit compiled programs from build process:
+export LD_LIBRARY_PATH
+#AUBIT_BIN_INSTALL is needed for make files and 4glpc to know they are not
+#in Aubit compiler source code tree; it is added to this file by "make install"
+export AUBIT_BIN_INSTALL
+#Must be exported on MinGW, but don't seem to be working (put it in profile):
+export PATH
+
+
+## ==================================================================
+##            Convert Autoconf variables to Make variables
+## ==================================================================
+
+#Convert Autoconf variables into Make variables here, so we don't need to
+#process every make file with Autoconf:
+
+# Misc
+EXE_EXT				=@EXEEXT@
+GLIB_CFLAGS			=@GLIB_CFLAGS@
+FORMS_DESTINATION	=@FORMS_DESTINATION@
+HELP_DESTINATION	=@HELP_DESTINATION@
+COMP_FORM_EXT		=@COMP_FORM_EXT@
+LIBPQ_FE_H_IFLAGS	=@LIBPQ_FE_H_IFLAGS@
+RPM					=@RPM@
+RPM_A4GL_DEFAULT_PREFIX=@RPM_A4GL_DEFAULT_PREFIX@
+LIBTOOL_DEPS		=@LIBTOOL_DEPS@
+enable_minimal		=@enable_minimal@
+
+# Informix
+IFMX_ESQLC			=@IFMX_ESQLC@
+IFX_LIBS            =@IFX_LIBS@
+INFORMIXC			=@INFORMIXC@
+INFORMIXDIR			=@INFORMIXDIR@
+INFORMIXDIR_UNQUOTED=@INFORMIXDIR_UNQUOTED@
+export INFORMIXDIR
+
+# GTK+
+GTK_INC_PATH		=@GTK_INC_PATH@
+GTK_LIB_PATH		=@GTK_LIB_PATH@
+GTKLIBS				=@GTKLIBS@
+GTK_VERSION			=@GTK_VERSION@
+
+# Curses
+HAVE_CURSES     	=@HAVE_CURSES@
+HAVE_WIDE_NCURSES     	=@HAVE_WIDE_NCURSES@
+CURSES_INC_PATH 	=@CURSES_INC_PATH@
+CURSES_LIB_PATH		=@CURSES_LIB_PATH@
+CURSES_LIB_NAME 	=@CURSES_LIB_NAME@
+HAVE_LIBQRENCODE	=@HAVE_LIBQRENCODE@
+HAVE_STDCPP=@HAVE_STDCPP@
+HAVE_LIBDL		=@HAVE_LIBDL@
+USE_LIBDL=	@USE_LIBDL@
+
+
+
+# libPDF
+PDFLIB_L_FLAGS		=@PDFLIB_L_FLAGS@
+PDFLIB_I_FLAGS		=@PDFLIB_I_FLAGS@
+
+# Haru
+HARU_CFLAGS		=@HARU_CFLAGS@
+HARU_LIBS		=@HARU_LIBS@
+HAVE_HARU               =@HAVE_HARU@
+
+# PCRE
+PCRE_INC_PATH		=@PCRE_INC_PATH@
+PCRE_LIB_PATH		=@PCRE_LIB_PATH@
+
+# XML-RPC
+XMLRPC_LFLAGS		=@XMLRPC_LFLAGS@
+XMLRPC_IFLAGS		=@XMLRPC_IFLAGS@
+XMLRPC_LIBS			=@XMLRPC_LIBS@
+
+# SQLite
+SQLITE_LIBNAME		=@SQLITE_LIBNAME@
+SQLITE_LDPATH		=@SQLITE_LDPATH@
+SQLITE_LDPATH2		=@SQLITE_LDPATH2@
+
+SQLITE_ODBC			=@SQLITE_ODBC@
+SQLITE_ODBC_VER		=@SQLITE_ODBC_VER@
+SQLITE_ODBC_LIBNAME_SHARED	=@SQLITE_ODBC_LIBNAME_SHARED@
+SQLITE_ODBC_LIBNAME_STATIC	=@SQLITE_ODBC_LIBNAME_STATIC@
+SQLITE_ODBC_LIBDIR	=@SQLITE_ODBC_LIBDIR@
+
+# iODBC
+IODBC_INCLUDE		=@IODBC_INCLUDE@ 
+IODBC_LFLAGS		=@IODBC_LFLAGS@
+IODBC_LIBS			=@IODBC_LIBS@
+
+# UnixODBC
+UNIXODBC_LFLAGS		=@UNIXODBC_LFLAGS@
+UNIXODBC_INCLUDE	=@UNIXODBC_INCLUDE@
+UNIXODBC_LIBS		=@UNIXODBC_LIBS@ 
+
+# PostgreSQL
+PGODBC_INCLUDE		=@PGODBC_INCLUDE@ 
+PGODBC_LFLAGS		=@PGODBC_LFLAGS@	
+PGODBC_LIBNAME		=@PGODBC_LIBNAME@ 
+PGSQL_INCLUDE		=@PGSQL_INCLUDE@
+PGSQL_LFLAGS		=@PGSQL_LFLAGS@ 
+PGSQL_LIBS			=@PGSQL_LIBS@
+PGSQL_INCDIR		=@PGSQL_INCDIR@
+PGSQL_INCLUDE		=@PGSQL_INCLUDE@
+PGSQL_LIBDIR		=@PGSQL_LIBDIR@
+PG_ESQLC_V3             =@PG_ESQLC_HASV3@
+PG_ESQLC			=@PG_ESQLC@
+ECPG_HAVE_ECPGGET_PGCONN	=@ECPG_HAVE_ECPGGET_PGCONN@
+ECPG_INCDIR			=@ECPG_INCDIR@
+ECPG_LIBDIR			=@ECPG_LIBDIR@
+ECPG_LFLAGS			=@ECPG_LFLAGS@
+ECPG_IFLAGS			=@ECPG_IFLAGS@
+HAVE_PGSQL_LIB		=@HAVE_PGSQL_LIB@
+POSTGRESDIR			=@POSTGRESDIR@
+
+#MySQL
+MYSQL_LFLAGS		=@MYSQL_LFLAGS@
+MYSQL_IFLAGS		=@MYSQL_IFLAGS@
+SQL_MYSQL_EMB		=@SQL_MYSQL_EMB@
+SQL_MYSQL			=@SQL_MYSQL@
+
+# Doxy
+DOXYGEN				=@DOXYGEN@
+WWW_DOCUMENT_ROOT	=@WWW_DOCUMENT_ROOT@
+CGI_DIR				=@CGI_DIR@
+WWW_HOST_NAME		=@WWW_HOST_NAME@
+
+TUI_DIALOG			=@TUI_DIALOG@
+TUI_DIALOG_VERSION	=@TUI_DIALOG_VERSION@
+XDIALOG				=@XDIALOG@
+XDIALOG_VERSION		=@XDIALOG_VERSION@
+DIALOG				=@DIALOG@
+DIALOG_TYPE			=@DIALOG_TYPE@
+EXDATA_MPZ			=@EXDATA_MPZ@
+PERL				=@PERL@
+
+
+GETOPT_LONG			=@GETOPT_LONG@
+RPCLIB_INCLUDE		=@RPCLIB_INCLUDE@
+YYDEBUG				=@YYDEBUG@
+
+POP_INC_PATH		=@POP_INC_PATH@
+POP_LIB_PATH		=@POP_LIB_PATH@
+
+SMTP_INC_PATH		=@SMTP_INC_PATH@
+SMTP_LIB_PATH		=@SMTP_LIB_PATH@
+
+
+ifeq "${POP_INC_PATH}" ""
+POP_INC_PATH		=/usr/include
+endif
+ifeq "${POP_LIB_PATH}" ""
+POP_LIB_PATH		=/usr/lib
+endif
+
+
+ifeq "${SMTP_INC_PATH}" ""
+SMTP_INC_PATH		=/usr/include
+endif
+ifeq "${SMTP_LIB_PATH}" ""
+SMTP_LIB_PATH		=/usr/lib
+endif
+
+## ==================================================================
+##                      Moved from aubitrc:
+## ==================================================================
+
+PDFBUILD=@PDFBUILD@
+PERLBUILD=@PERLBUILD@
+GTKBUILD=@GTKBUILD@
+HAVE_UNIXODBC=@HAVE_UNIXODBC@
+HAVE_IODBC=@HAVE_IODBC@
+RPCLIB_NAME=@RPCLIB_NAME@
+
+###############################
+#GTK+ 2.0 configuration
+GTK_CONFIG="@GTK_CONFIG@"
+PKG_CONFIG="@PKG_CONFIG@"
+#package names reported by gtk-config or pkg-config:
+GTK_NAME="@GTK_NAME@"
+GDK_NAME="@GDK_NAME@"
+GLIB_NAME="@GLIB_NAME@"
+
+MANUAL_GTK="@GTKLIBS@ @GTK_LIB_PATH@ @GTK_INC_PATH@"
+
+## ==================================================================
+##                      Common rules
+## ==================================================================
+
+#Create make file in current directory:
+%.mak: Makefile.in
+	cd ${AUBITDIR} && $(SH) ./config.status --file $(SUBDIR)/Makefile
+
+#"new" for instance
+%ew: Makefile.in
+	cd ${AUBITDIR} && $(SH) ./config.status --file $(SUBDIR)/Makefile
+
+#causes strange makefile updates...
+#"makefile" for instance
+#%akefile: Makefile.in
+#	cd ${AUBITDIR} && $(SH) ./config.status --file $(SUBDIR)/Makefile
+
+
+## ==================================================================
+##                    Install Settings
+## ==================================================================
+
+################################
+#RPM setup:
+RPMBUILDROOT=@RPMBUILDROOT@
+
+BIN_PATH    =bin
+LIB_PATH    =lib
+DOC_PATH    =docs
+TEST_PATH   =tools/test
+FGLPC_SETTINGS_PATH   =tools/4glpc/settings
+ETC_PATH    =etc
+INCL_PATH   =incl
+IDE_PATH  	=tools/ide
+CONVSQL_PATH=etc/convertsql
+IMPORT_PATH=etc/import
+
+#installation files sourcing paths. This is generally the same as destination
+#paths, but with different SOURCE path.
+SOURCE 		=${AUBIT_SRC_ROOT}
+BIN_DIR     =$(SOURCE)/${BIN_PATH}
+LIB_DIR     =$(SOURCE)/${LIB_PATH}
+PLUGIN_DIR	=$(SOURCE)/plugins-${A4GL_VERSION_STRING}
+DOC_DIR    	=$(SOURCE)/${DOC_PATH}
+FGLPC_SETTINGS_DIR     =$(SOURCE)/$(FGLPC_SETTINGS_PATH)
+TEST_DIR    =$(SOURCE)/${TEST_PATH}
+TEST_DIR_STD=$(TEST_DIR)
+TEST_DIR_GUI=$(TEST_DIR)/gui
+ETC_DIR    	=$(SOURCE)/${ETC_PATH}
+HOME_DIR    =$(SOURCE)
+ROOT_DIR    =$(SOURCE)
+INCL_DIR    =$(SOURCE)/${INCL_PATH}
+IDE_DIR    	=$(SOURCE)/${IDE_PATH}
+CONVSQL_DIR =$(SOURCE)/${CONVSQL_PATH}
+IMPORT_DIR =$(SOURCE)/${IMPORT_PATH}
+
+#Paths to install to:
+BIN_DEST	=$(INSTALL_DIR)/${BIN_PATH}
+LIB_DEST	=$(INSTALL_DIR)/${LIB_PATH}
+PLUGIN_DEST	=$(INSTALL_DIR)/plugins-${A4GL_VERSION_STRING}
+FGLPC_SETTINGS_DEST	=$(INSTALL_DIR)/${FGLPC_SETTINGS_PATH}
+DOC_DEST   	=$(INSTALL_DIR)/${DOC_PATH}
+TEST_DEST   =$(INSTALL_DIR)/${TEST_PATH}
+TEST_DEST_STD =$(TEST_DEST)
+TEST_DEST_GUI =$(TEST_DEST)/gui
+ETC_DEST   	=$(INSTALL_DIR)/${ETC_PATH}
+HOME_DEST   =$(HOME)
+ROOT_DEST	=$(INSTALL_DIR)
+INCL_DEST	=$(INSTALL_DIR)/${INCL_PATH}
+# 2023-09-29 CDL - dataio includes are not needed in a binary install
+#DATAIOINCL_DEST	=$(INSTALL_DIR)/${INCL_PATH}/dataio
+IDE_DEST   	=$(INSTALL_DIR)/${IDE_PATH}
+CONVSQL_DEST=$(INSTALL_DIR)/${CONVSQL_PATH}
+IMPORT_DEST=$(INSTALL_DIR)/${IMPORT_PATH}
+
+
+## ==================================================================
+##                    To bin directory
+## ==================================================================
+
+AMAKE_BIN_SCRIPTS=@AMAKE_SH@
+AMAKE_BIN_EXE=@AMAKE_BIN_EXE@
+RUNTIME_EXE=@RUNTIME_EXE@
+BIN_SCRIPTS=@ALL_SH@
+BIN_PERL_MODULES=$(SOURCE)/compilers/ace/perl_runner/report.pm $(SOURCE)/compilers/ace/perl_runner/using.pm
+RUNTIME_RESOURCE=@RUNTIME_RESOURCE@
+COMP_EXE=@COMP_EXE@
+PCODE_ENABLED=@PCODE_ENABLED@
+BIN_EXE=${COMP_EXE} ${AMAKE_BIN_EXE} ${RUNTIME_EXE}
+
+#Building this is optional:
+ifneq "$(shell ls $(SOURCE)/bin/fdecompile-j${EXEEXT} 2> /dev/null)" ""
+	#needs missing source code
+	BIN_EXE		+=fdecompile-j${EXEEXT}
+endif
+#user's manual choice (make extra):
+ifneq "$(shell ls $(SOURCE)/bin/odbctest-unixODBC${EXE} 2> /dev/null)" ""
+	BIN_EXE		+=odbctest-unixODBC${EXE}
+endif
+ifneq "$(shell ls $(SOURCE)/bin/odbctest-iodbc3${EXE} 2> /dev/null)" ""
+	BIN_EXE		+=odbctest-iodbc3${EXE}
+endif
+ifneq "$(shell ls $(SOURCE)/bin/odbctest-iodbc2${EXE} 2> /dev/null)" ""
+	BIN_EXE		+=odbctest-iodbc2${EXE}
+endif
+
+#WARNING: watch out for files that allready have Aubit exe extension (.4ae)
+#On Windows, we cant just add .exe to them!
+#$(filter %.o,$(files))
+BIN_EXE_NOT_4AE=$(filter-out %.4ae,${BIN_EXE})
+BIN_EXE_4AE=$(filter %.4ae,${BIN_EXE})
+
+#4glpc compile settings files
+FGLPC_SETTINGS_FILES=@FGLPC_SETTINGS_FILES@
+
+BIN_FILES   =${BIN_SCRIPTS} ${RUNTIME_RESOURCE} ${BIN_EXE_4AE} \
+			$(addsuffix ${EXE_EXT},${BIN_EXE_NOT_4AE})
+AMAKE_BIN_FILES	=${AMAKE_BIN_SCRIPTS} $(addsuffix ${EXE_EXT},${AMAKE_BIN_EXE})
+
+
+#Additional files to allways remove from bin, even if we would not install
+#them under current configuration:
+BIN_ALLWAYSCLEAN=$(notdir @EXTRAFILE_2@) $(notdir @EXTRAFILE_1@) \
+	odbctest-iodbc2${EXE} odbctest-iodbc3${EXE} odbctest-unixODBC${EXE}
+
+## ==================================================================
+##                    To lib directory
+## ==================================================================
+
+#Only DLL we will actually link against - everything else is loaded at run-time:
+#LIB_EXPORTLIB 	+=libaubit4gl${SOEXP_EXT}
+LIB_EXPORTLIB   =@LIB_EXPORTLIB@
+
+#WARNING: Order here is important:
+TMP_LIBFILES	=$(addsuffix ${SO_EXT_LINKABLE}.${A4GL_VERSION_STRING},${LIB_EXPORTLIB})
+TMP_PLUGINFILES =$(addsuffix ${SO_EXT},@COMP_LIBS@ @ALL_LIBS@ @ALL_PLUGINS@)
+LIB_DEFAULT		=$(addprefix lib,${TMP_LIBFILES}) $(addprefix ${PLUGINDIR}/lib,${TMP_PLUGINFILES})
+LIB_SO			=$(addprefix ${LIB_DIR}/lib,$(addsuffix ${SO_EXT_LINKABLE}.${A4GL_VERSION_STRING},${LIB_EXPORTLIB}))
+PLUGIN_SO	=$(addprefix ${PLUGINDIR}/lib,${TMP_PLUGINFILES})
+
+#Lib files we build depending on available 3rd party support:
+#did not work by passing this directly to notdir:
+
+TMP_RPMFILES=$(addprefix ${PLUGINDIR}/lib,@PLUGIN_YES@ @PLUGIN_YES_LINKABLE@)
+LIB_OPTIONAL=$(addsuffix ${SO_EXT},${TMP_RPMFILES})
+
+LIB_FILES   		=${LIB_SO} 
+#PLUGIN_FILES   		=${PLUGIN_SO} ${LIB_OPTIONAL}
+PLUGIN_FILES   		=${notdir ${PLUGIN_SO} ${LIB_OPTIONAL}}
+
+ifeq "${TARGET_OS}" "mingw"
+	LIB_FILES 		+=$(addprefix ${LIB_DIR}/,lib4glc${SO_EXT}) \
+					$(addprefix ${LIB_DIR}/lib,$(addsuffix ${SOEXP_EXT}.${A4GL_VERSION_STRING},${LIB_EXPORTLIB}))
+	LIB_ALLWAYSCLEAN+=libUI_TUI.dll
+endif
+
+#Additional files to clean even if we would not install them under
+#current configuration:
+LIB_ALLWAYSCLEAN+=libA4GL_cint${SO_EXT}  libUI_GTK${SO_EXT} \
+	 libSQL_esqlSAP${SO_EXT}
+
+## ==================================================================
+##                    To docs directory
+## ==================================================================
+
+DOC_FILES		=@ALL_DOC@
+
+## ==================================================================
+##                    To test directory
+## ==================================================================
+
+TEST_STD=@ALL_EXAMP@
+TEST_GUI=@ALL_EXAMP_GUI@
+TEST_FILES=$(addprefix gui/,$(TEST_GUI)) $(TEST_STD)
+
+## ==================================================================
+##                    To etc directory
+## ==================================================================
+
+ETC_FILES       =@ETC_FILES@
+
+#This file is installed by copying etc/aubitrc.in to aubitrc-bin.in
+#but we still need to de-install it:
+ETC_DEINST      =aubitrc-bin.in
+
+## ==================================================================
+##                    To etc/convertsql directory
+## ==================================================================
+
+CONVSQL_FILES 	=@CONVSQL_FILES@
+IMPORT_FILES 	=@IMPORT_FILES@
+
+## ==================================================================
+##                    To user's HOME directory
+## ==================================================================
+
+#Do not install this by default, it can confuse user not expecting anything
+#to override the global aubitrc
+#HOME_FILES		=etc/aubitrc
+
+
+## ==================================================================
+##                    To incl directory
+## ==================================================================
+
+AMAKE_INCL_FILES	=@AMAKE_INCL_FILES@
+INCL_HEADERS 		=@ALL_INC@ 
+INCL_MAKE   		=@INCL_MAKE@
+# 2023-09-27 CDL - A binary install only needs headers in the include dir
+#INCL_FILES     =${INCL_MAKE} ${AMAKE_INCL_FILES} ${INCL_HEADERS} 
+INCL_FILES      =${INCL_HEADERS}
+DATAIO_INCLFILES=report.xs.h npcode.xs.h form_x.xs.h fgl.xs.h
+
+## ==================================================================
+##                    To Aubit binary installation root directory
+## ==================================================================
+
+ROOT_FILES      =@ROOT_FILES@
+ROOT_ALLWAYSCLEAN=libtool
+
+## ==================================================================
+##                    To ide directory
+## ==================================================================
+
+#FIXME: replace this with binary executables:
+#IDE_files       =$(IDEDIR)/*.4gl $(IDEDIR)/*.c $(IDEDIR)/*.sh $(IDEDIR)/*.msg $(IDEDIR)/*.per $(IDEDIR)/Makefile
+
+#IDE installs:
+#/usr/local/bin/ide
+#/usr/local/4glide/ide.4ae
+#/usr/local/4glide/d4glinpt.afr d4glopts.afr
+#/usr/local/4glide/d4glhelp.iem
+
+
+## ==================================================================
+##                    Derived files lists with paths
+## ==================================================================
+
+#installation files with paths:
+TOBIN		=$(addprefix $(BIN_DIR)/,		$(BIN_FILES)) 
+#TOLIB		=$(addprefix $(LIB_DIR)/,		$(LIB_FILES))
+TOLIB		=$(LIB_FILES)
+TOPLUGIN	=$(addprefix $(PLUGIN_DIR)/,	$(PLUGIN_FILES))
+TODOCS		=$(addprefix $(DOC_DIR)/,		$(DOC_FILES))
+TOTEST_STD  =$(addprefix $(TEST_DIR_STD)/,	$(TEST_STD))
+TOTEST_GUI	=$(addprefix $(TEST_DIR_GUI)/,	$(TEST_GUI))
+TOETC		=$(addprefix $(ETC_DIR)/,		$(ETC_FILES))
+TOHOME		=$(addprefix $(HOME_DIR)/,		$(HOME_FILES))
+TOROOT		=$(addprefix $(ROOT_DIR)/,		$(ROOT_FILES))
+TOINCL		=$(addprefix $(INCL_DIR)/,		$(INCL_FILES))
+# 2023-09-29 CDL - dataio includes are not needed in a binary install
+#TODATAIOINCL	=$(addprefix $(INCL_DIR)/dataio/,	$(DATAIO_INCLFILES))
+TOIDE       =$(addprefix $(IDE_DIR)/,		$(IDE_FILES))
+TOCONVSQL   =$(addprefix $(CONVSQL_DIR)/,	$(CONVSQL_FILES))
+TOSETTINGS   =$(addprefix $(FGLPC_SETTINGS_DIR)/,	$(FGLPC_SETTINGS_FILES))
+TOIMPORT	=$(addprefix $(IMPORT_DIR)/,	$(IMPORT_FILES))
+AMAKE_TOBIN	=$(addprefix $(BIN_DIR)/,		$(AMAKE_BIN_FILES))
+AMAKE_TOINCL=$(addprefix $(INCL_DIR)/,		$(AMAKE_INCL_FILES))
+
+ifeq "${TARGET_OS}" "mingw"
+	TOBIN	+=@EXTRAFILE_1@
+endif
+
+TOBIN		+=@EXTRAFILE_2@
+TOBIN		+=$(BIN_PERL_MODULES)
+
+#deinstallation files with paths:
+FROMBIN		=$(addprefix $(BIN_DEST)/,	$(BIN_FILES)) \
+			 $(addprefix $(BIN_DEST)/,	$(BIN_ALLWAYSCLEAN))
+FROMLIB		=$(addprefix $(LIB_DEST)/,	$(LIB_FILES)) \
+			 $(addprefix $(LIB_DEST)/,	$(LIB_ALLWAYSCLEAN))
+FROMPLUGIN	=$(addprefix $(PLUGIN_DEST)/,$(PLUGIN_FILES))
+FROMDOCS	=$(addprefix $(DOC_DEST)/,	$(DOC_FILES))
+FROMTEST	=$(addprefix $(TEST_DEST)/,	$(TEST_FILES))
+FROMETC		=$(addprefix $(ETC_DEST)/,	$(ETC_FILES)) \
+			 $(addprefix $(ETC_DEST)/,	$(ETC_FILES_LEGACY)) \
+			 $(addprefix $(ETC_DEST)/,	$(ETC_DEINST))
+FROMHOME	=$(addprefix $(HOME_DEST)/,	$(HOME_FILES))
+FROMROOT	=$(addprefix $(ROOT_DEST)/,	$(ROOT_FILES)) \
+			 $(addprefix $(ROOT_DEST)/,	$(ROOT_ALLWAYSCLEAN))
+FROMINCL	=$(addprefix $(INCL_DEST)/,	$(INCL_FILES)) \
+			 $(addprefix $(INCL_DEST)/,	$(INCL_FILES_LEGACY))
+FROMIDE     =$(addprefix $(IDE_DEST)/,	$(IDE_FILES))
+FROMCONVSQL =$(addprefix $(CONVSQL_DEST)/,$(CONVSQL_FILES))
+FROMSETTINGS=$(addprefix $(FGLPC_SETTINGS_DEST)/,	$(FGLPC_SETTINGS_FILES))
+FROMIMPORT 	=$(addprefix $(IMPORT_DEST)/,$(IMPORT_FILES))
+
+## ==================================================================
+##                    Automatic build Settings
+## ==================================================================
+
+AUBITCVSSFNAME		=${AUBITNAME}src
+NAMEVERBLD			=${AUBITCVSSFNAME}-${AUBITVERSION}-${AUBITBUILD}
+PLATFORMINFO		=${NAMEVERBLD}.txt
+SOURCETARBASENAME	=${NAMEVERBLD}.${ARCHEXT}
+BINTARBASENAME      =${AUBITNAME}bin-${TARGET}-${AUBITVERSION}-${AUBITBUILD}.${ARCHEXT}
+SOURCETARNAME		=$(SOURCE)/$(SOURCETARBASENAME)
+
+#Path under your web server HTDOCS dir, where to put Doxy generated files:
+DOXY_WWWPATH        =projects/Aubit4GL/doxy
+
+
+## ==================================================================
+##                    Third-party products installation settings
+## ==================================================================
+
+WGET				=@WGET@
+RPM					=@RPM@
+TIME                =$(shell date +%H-%M-%S)
+
+#List of all missing options as make targets to be installed, as determined
+#by autoconf:
+INSTALL_MISSING_OPTIONAL =@INSTALL_MISSING_OPTIONAL@
+A4GL_LOCALOUTPUT=N
+export A4GL_LOCALOUTPUT
+
+export CFLAGS
+CFLAGS_NOWARN   =$(subst ${CWARN},,${CFLAGS})
+
+#Ensure that the .afr.dat extension is used during compilation
+A4GL_FRM_BASE_EXT=.afr
+export A4GL_FRM_BASE_EXT
+A4GL_PACKED_EXT=
+export A4GL_PACKED_EXT
+
+
+#=================================== EOF ================================
+
