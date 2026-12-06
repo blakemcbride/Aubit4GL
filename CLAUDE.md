@@ -10,7 +10,7 @@ The project history is CVS, then SVN, now git. Old docs and scripts that mention
 
 ## Build
 
-The build happens in the source tree. There is no `.gitignore`, so build output (`bin/`, `plugins-<version>/`, `.o`/`.so`, generated headers, `etc/aubitrc`, `incl/Makefile-common`) shows up in `git status`. Don't commit it.
+The build happens in the source tree. `.gitignore` lists the build output: `bin/*` (the tracked wrapper scripts in `bin/` are unaffected), `plugins-<version>/`, objects, generated C and headers, and the files configure writes. If a build change produces a new generated file, add it to `.gitignore`. Name generated C files by path rather than with `*.c`, because generated and hand-written C often sit in the same directory.
 
 ```sh
 export AUBITDIR=$PWD
